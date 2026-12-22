@@ -19,13 +19,17 @@ var stalled := false
 var ended := false
 var status := "Offline"
 var wants_input: bool:
-	get: return ready and _queue.wants_input
+	get:
+		return ready and _queue.wants_input
 var frame: int:
-	get: return _queue.frame if _queue else 0
+	get:
+		return _queue.frame if _queue else 0
 var near: Command:
-	get: return _queue.near if _queue else null
+	get:
+		return _queue.near if _queue else null
 var far: Command:
-	get: return _queue.far if _queue else null
+	get:
+		return _queue.far if _queue else null
 
 var _listener: TCPServer
 var _peer: StreamPeerTCP
@@ -50,12 +54,16 @@ static func valid_address(address: String) -> bool:
 		if str(n) != field or n < 0 or n > 255:
 			return false
 	var second := fields[1].to_int()
-	return (fields[0] == "10" or (fields[0] == "172" and second >= 16 and second <= 31)
-		or (fields[0] == "192" and second == 168))
+	return (
+		fields[0] == "10"
+		or (fields[0] == "172" and second >= 16 and second <= 31)
+		or (fields[0] == "192" and second == 168)
+	)
 
 
-func host(seed_number := 27, format_id: int = Board.Format.QUICK,
-		bind_port := PORT, address := LOCAL) -> Error:
+func host(
+	seed_number := 27, format_id: int = Board.Format.QUICK, bind_port := PORT, address := LOCAL
+) -> Error:
 	close()
 	if not valid_address(address) or bind_port < 0 or bind_port > 65535:
 		return _finish("Choose a local address and port", ERR_INVALID_PARAMETER)
@@ -114,18 +122,14 @@ func _finish(message: String, error := ERR_CONNECTION_ERROR) -> Error:
 func poll(dt: float) -> void:
 	_frame_at_poll = frame
 	if _listener:
-		if not _listener.is_connection_available():
-			return
-		_peer = _listener.take_connection()
-		_listener.stop()
-		_listener = null
-		if not _peer or not valid_address(_peer.get_connected_host().trim_prefix("::ffff:")):
-			_finish("Only local connections are supported")
-			return
+		_accept_connection()
 	if not _peer:
 		return
 	_silence += maxf(dt, 0.0)
-	if _peer.poll() != OK or _peer.get_status() in [StreamPeerTCP.STATUS_NONE, StreamPeerTCP.STATUS_ERROR]:
+	if (
+		_peer.poll() != OK
+		or _peer.get_status() in [StreamPeerTCP.STATUS_NONE, StreamPeerTCP.STATUS_ERROR]
+	):
 		_finish("Connection closed")
 		return
 	if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
@@ -226,3 +230,13 @@ func catch_up(game: Simulation = null) -> bool:
 		return false
 	var held := _queue.catch_up_input()
 	return held != null and advance(held, game)
+
+
+func _accept_connection() -> void:
+	if not _listener.is_connection_available():
+		return
+	_peer = _listener.take_connection()
+	_listener.stop()
+	_listener = null
+	if not _peer or not valid_address(_peer.get_connected_host().trim_prefix("::ffff:")):
+		_finish("Only local connections are supported")

@@ -67,6 +67,9 @@ class Player:
 				return &"clear"
 		if in_reach <= timing or (game.velocity.y > 0 and game.bird.y < 2.25):
 			return &""
+		return _choose_shot(game)
+
+	func _choose_shot(game: Match) -> StringName:
 		attempted = true
 		aim = -signf(game.cpu.x) if absf(game.cpu.x) > 0.3 else -aim
 		if aim == 0.0:
@@ -83,8 +86,13 @@ class Player:
 	func steer(body: Vector3, target: Vector2) -> void:
 		var offset := target - Vector2(body.x, body.z)
 		sprint = offset.length() > 2.0
-		move = Vector2(signf(offset.x) if absf(offset.x) > 0.3 else 0.0,
-			signf(offset.y) if absf(offset.y) > 0.3 else 0.0).normalized()
+		move = (
+			Vector2(
+				signf(offset.x) if absf(offset.x) > 0.3 else 0.0,
+				signf(offset.y) if absf(offset.y) > 0.3 else 0.0
+			)
+			. normalized()
+		)
 
 
 func _initialize() -> void:
@@ -100,9 +108,23 @@ func _run() -> void:
 				for value: int in [0, 11, 27, 42]:
 					if not _session(value, tier, style, aggregate):
 						return
-				print("%s/%s  human %d CPU %d, clears %d, drops %d, smashes %d, drives %d, faults %d, strokes %d" % [
-					Tactics.LEVELS[tier], Tactics.STYLES[style], aggregate[0], aggregate[1],
-					aggregate[2], aggregate[3], aggregate[4], aggregate[5], aggregate[6], aggregate[7]])
+				print(
+					(
+						"%s/%s  human %d CPU %d, clears %d, drops %d, smashes %d, drives %d, faults %d, strokes %d"
+						% [
+							Tactics.LEVELS[tier],
+							Tactics.STYLES[style],
+							aggregate[0],
+							aggregate[1],
+							aggregate[2],
+							aggregate[3],
+							aggregate[4],
+							aggregate[5],
+							aggregate[6],
+							aggregate[7]
+						]
+					)
+				)
 		print("60 paired five-minute sessions complete")
 		quit(0)
 		return
@@ -149,9 +171,19 @@ func _window(label: String, frames: Array[int]) -> void:
 	frames.sort()
 	var mid := floori(frames.size() * 0.5)
 	var median := (frames[mid] + frames[frames.size() - 1 - mid]) * 0.5
-	print("%s %d/%d, min/median/max %.0f/%.0f/%.0f ms including misses" % [
-		label, frames.size() - frames.count(0), frames.size(),
-		frames.front() * DT * 1000, median * DT * 1000, frames.back() * DT * 1000])
+	print(
+		(
+			"%s %d/%d, min/median/max %.0f/%.0f/%.0f ms including misses"
+			% [
+				label,
+				frames.size() - frames.count(0),
+				frames.size(),
+				frames.front() * DT * 1000,
+				median * DT * 1000,
+				frames.back() * DT * 1000
+			]
+		)
+	)
 
 
 func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = []) -> bool:
@@ -174,12 +206,20 @@ func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = [
 		# Compare the same inputs at both rates. Only repeat held keys.
 		replay.step(DT / 2, player.move, player.aim, action, player.sprint)
 		replay.step(DT / 2, player.move, player.aim, &"", player.sprint)
-		if (game.receiver != replay.receiver or game.waiting != replay.waiting
-				or game.outcome != replay.outcome or game.score != replay.score
-				or game.board.games != replay.board.games or game.board.winner != replay.board.winner
-				or game.server != replay.server or game.strokes != replay.strokes
-				or game.human != replay.human or game.cpu != replay.cpu
-				or game.bird != replay.bird or game.velocity != replay.velocity):
+		if (
+			game.receiver != replay.receiver
+			or game.waiting != replay.waiting
+			or game.outcome != replay.outcome
+			or game.score != replay.score
+			or game.board.games != replay.board.games
+			or game.board.winner != replay.board.winner
+			or game.server != replay.server
+			or game.strokes != replay.strokes
+			or game.human != replay.human
+			or game.cpu != replay.cpu
+			or game.bird != replay.bird
+			or game.velocity != replay.velocity
+		):
 			push_error("60/120 Hz disagreement at input %d, action '%s'" % [tick, action])
 			return false
 		if not game.bird.is_finite() or not game.velocity.is_finite():
@@ -216,10 +256,15 @@ func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = [
 		aggregate[6] += faults
 		aggregate[7] += total
 		return true
-	print("%d s, seed %d, human %d CPU %d, %d net faults" % [
-		SECONDS, value, wins.x, wins.y, faults])
-	print("Strokes per completed point including serve, mean %.2f, longest %d" % [
-		total / float(maxi(1, points)), longest])
+	print(
+		"%d s, seed %d, human %d CPU %d, %d net faults" % [SECONDS, value, wins.x, wins.y, faults]
+	)
+	print(
+		(
+			"Strokes per completed point including serve, mean %.2f, longest %d"
+			% [total / float(maxi(1, points)), longest]
+		)
+	)
 	print("Human returns ", shots)
 	print("CPU returns ", replies)
 	print("60/120 Hz positions and outcomes agree for %d inputs" % (SECONDS * HZ))

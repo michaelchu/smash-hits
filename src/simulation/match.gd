@@ -3,7 +3,7 @@ extends RefCounted
 const Lineup := preload("res://src/simulation/lineup.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const Doubles := preload("res://src/simulation/doubles.gd")
-const Kind := Lineup.Kind
+const Kind := Lineup.Kind  # gdlint:ignore=constant-name
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Flight := preload("res://src/simulation/flight.gd")
@@ -23,25 +23,33 @@ var config: Config
 var cpu_enabled := true
 var lineup: Lineup
 var kind: Lineup.Kind:
-	get: return lineup.kind
+	get:
+		return lineup.kind
 var server_id: int:
-	get: return board.server_id() if board is Doubles else server
+	get:
+		return board.server_id() if board is Doubles else server
 var hitter := -1
 var human_feet: Footwork
 var cpu_feet: Footwork
 var human: Vector3:
-	get: return human_feet.position
-	set(value): human_feet.position = value
+	get:
+		return human_feet.position
+	set(value):
+		human_feet.position = value
 var cpu: Vector3:
-	get: return cpu_feet.position
-	set(value): cpu_feet.position = value
+	get:
+		return cpu_feet.position
+	set(value):
+		cpu_feet.position = value
 var bird: Vector3
 var velocity: Vector3
 var board: Board
 var score: Array[int]:
-	get: return board.score
+	get:
+		return board.score
 var server: int:
-	get: return board.server
+	get:
+		return board.server
 var serving := false
 var receiver: int
 var strokes := 0
@@ -54,9 +62,11 @@ var point_contact := Vector3.ZERO
 var clipped_tape := false
 
 var difficulty: int:
-	get: return _controller.difficulty
+	get:
+		return _controller.difficulty
 var style: int:
-	get: return _controller.style
+	get:
+		return _controller.style
 
 var _flight: Flight
 var _contacts: Contacts
@@ -67,8 +77,11 @@ var _single := Command.new()
 
 
 func _init(
-	seed_value: int = 11, settings: Config = null, mode := Board.Format.CLASSIC,
-	level := Tactics.Difficulty.NORMAL, profile := Tactics.Style.ALL_ROUNDER,
+	seed_value: int = 11,
+	settings: Config = null,
+	mode := Board.Format.CLASSIC,
+	level := Tactics.Difficulty.NORMAL,
+	profile := Tactics.Style.ALL_ROUNDER,
 	match_kind := Lineup.Kind.SINGLES
 ) -> void:
 	board = Doubles.new(mode) if match_kind == Lineup.Kind.DOUBLES else Board.new(mode)
@@ -172,12 +185,18 @@ func _finish(result: Rules.Outcome) -> void:
 	waiting = true
 	pause = 1.0
 	match result:
-		Rules.Outcome.NET: feedback = "Net"
-		Rules.Outcome.SHORT: feedback = "Fell short"
-		Rules.Outcome.DOWN: feedback = "In"
-		Rules.Outcome.OUT: feedback = "Out"
-		Rules.Outcome.SERVICE: feedback = "Service fault"
-		Rules.Outcome.RECEIVER_FAULT: feedback = "Wrong receiver"
+		Rules.Outcome.NET:
+			feedback = "Net"
+		Rules.Outcome.SHORT:
+			feedback = "Fell short"
+		Rules.Outcome.DOWN:
+			feedback = "In"
+		Rules.Outcome.OUT:
+			feedback = "Out"
+		Rules.Outcome.SERVICE:
+			feedback = "Service fault"
+		Rules.Outcome.RECEIVER_FAULT:
+			feedback = "Wrong receiver"
 	var label := "Your point" if server == HUMAN else "CPU point"
 	if kind == Kind.VERSUS:
 		label = "Mint point" if server == HUMAN else "Gold point"

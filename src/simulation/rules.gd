@@ -1,11 +1,11 @@
 extends RefCounted
 
+enum Outcome { LIVE, NET, SHORT, DOWN, OUT, SERVICE, RECEIVER_FAULT }
+
 const Config := preload("res://src/simulation/config.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const MAX_SERVE_HEIGHT := 1.15
 const SHUTTLE_LENGTH := 0.09
-
-enum Outcome { LIVE, NET, SHORT, DOWN, OUT, SERVICE, RECEIVER_FAULT }
 
 
 static func court_landing(

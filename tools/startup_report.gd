@@ -25,8 +25,12 @@ func _run() -> void:
 	app.settings_path = ""
 	app.career_path = ""
 	root.add_child(app)
-	print("Engine before scene %.1f ms, setup including initial court %.1f ms" % [
-		start * 0.001, _elapsed(start)])
+	print(
+		(
+			"Engine before scene %.1f ms, setup including initial court %.1f ms"
+			% [start * 0.001, _elapsed(start)]
+		)
+	)
 	await RenderingServer.frame_post_draw
 	print("First title draw at %.1f ms" % _elapsed(0))
 	var valid := app.menu.page == &"home" and not app.court.is_physics_processing()

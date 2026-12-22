@@ -12,7 +12,9 @@ func _ready() -> void:
 		for vertex: Vector3 in [a, b, Vector3.ZERO]:
 			shape.add_vertex(vertex)
 		shape.set_color(Color(1.0, 0.84, 0.33, 1.0))
-		for vertex: Vector3 in [a, b, b * 0.91, a * 0.91, a, b * 0.91, a * 0.16, b * 0.16, Vector3.ZERO]:
+		for vertex: Vector3 in [
+			a, b, b * 0.91, a * 0.91, a, b * 0.91, a * 0.16, b * 0.16, Vector3.ZERO
+		]:
 			shape.add_vertex(vertex)
 	mesh = shape.commit()
 	var material := StandardMaterial3D.new()

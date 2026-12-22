@@ -33,9 +33,7 @@ func _init(colour: Color = Art.MINT, far_side := false, partner: bool = false) -
 	_hand = -1.0 if colour == Art.GOLD else 1.0
 
 
-func sync(
-	anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: Pose = null
-) -> void:
+func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: Pose = null) -> void:
 	if pose == null:
 		pose = _idle
 	var court := basis.inverse()
@@ -118,7 +116,7 @@ func _torso(
 	var goal := target - hips
 	var span := ARM + FOREARM + Kit.GRIP_TO_CENTRE - 0.004
 	if intent > 0.0 and shoulder.distance_to(goal) > span:
-		var projection := (shoulder.length_squared() + goal.length_squared() - span * span)
+		var projection := shoulder.length_squared() + goal.length_squared() - span * span
 		projection /= 2.0 * shoulder.length() * goal.length()
 		var angle := shoulder.angle_to(goal) - acos(clampf(projection, -1.0, 1.0))
 		var axis := shoulder.cross(goal).normalized()
@@ -164,7 +162,9 @@ func _leg(
 		foot += stride * (smoothstep(0.0, 1.0, swing) - 0.5)
 	foot.y += lift * 0.19
 	var lead := side * reach.x > 0.10 or (absf(reach.x) <= 0.10 and side == _hand)
-	var lunge := Vector3(side * 0.218, ANKLE + up, 0.0) + reach.normalized() * (0.42 if lead else -0.3)
+	var lunge := (
+		Vector3(side * 0.218, ANKLE + up, 0.0) + reach.normalized() * (0.42 if lead else -0.3)
+	)
 	foot = foot.lerp(lunge, reach.length())
 	var tuck := smoothstep(0.04, 0.34, up)
 	foot += Vector3(0, 0.09, 0.11 + side * 0.083) * tuck
@@ -196,8 +196,14 @@ func _leg(
 
 
 func _arm(
-	i: int, side: float, pose: Pose, shuttle: Vector3, run: float,
-	weight: float, swing: float, approach: float
+	i: int,
+	side: float,
+	pose: Pose,
+	shuttle: Vector3,
+	run: float,
+	weight: float,
+	swing: float,
+	approach: float
 ) -> void:
 	var shoulder := kit.torso.transform * Vector3(side * 0.226, 0.474, 0)
 	var pump := run * cos(TAU * _cycle) * side
@@ -262,10 +268,14 @@ func _grip(shoulder: Vector3, target: Vector3) -> Vector3:
 func _finish(stroke: StringName, height: float) -> Vector3:
 	var end := Vector3(_hand * 0.06, 1.57, -0.82)
 	match stroke:
-		&"serve", &"lift": end = Vector3(_hand * 0.32, 1.84, -0.69)
-		&"smash", &"kill", &"jump_smash": end = Vector3(-_hand * 0.312, 0.828, -0.52)
-		&"drop", &"net", &"slice": end = Vector3(_hand * 0.36, 1.33, -0.94)
-		&"drive": end = Vector3(-_hand * 0.4, 1.35, -0.68)
+		&"serve", &"lift":
+			end = Vector3(_hand * 0.32, 1.84, -0.69)
+		&"smash", &"kill", &"jump_smash":
+			end = Vector3(-_hand * 0.312, 0.828, -0.52)
+		&"drop", &"net", &"slice":
+			end = Vector3(_hand * 0.36, 1.33, -0.94)
+		&"drive":
+			end = Vector3(-_hand * 0.4, 1.35, -0.68)
 	return end + Vector3.UP * height
 
 
@@ -278,10 +288,13 @@ static func _joint(
 		direction = Vector3.FORWARD
 	var bend := pole.slide(direction).normalized()
 	if bend.is_zero_approx():
-		bend = direction.cross(Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT).normalized()
+		bend = (
+			direction.cross(Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT).normalized()
+		)
 	var length := maxf(0.0001, start.distance_to(goal))
-	var along := clampf((length * length + first * first - second * second) / (2 * length),
-		-first, first)
+	var along := clampf(
+		(length * length + first * first - second * second) / (2 * length), -first, first
+	)
 	return start + direction * along + bend * sqrt(maxf(0.0, first * first - along * along))
 
 

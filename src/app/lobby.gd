@@ -3,7 +3,6 @@ extends RefCounted
 ## No socket is created until a player chooses Host or Connect. Addresses
 ## stay in memory. There is no matchmaking service or background discovery.
 const Menu := preload("res://src/ui/menu.gd")
-const Item := Menu.Entry
 const Pages := preload("res://src/ui/menu_pages.gd")
 const Session := preload("res://src/network/session.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
@@ -23,17 +22,25 @@ func _init(overlay: Menu) -> void:
 
 func show() -> void:
 	close()
-	menu.show_page(&"multiplayer", "Multiplayer", "Two-player singles", [
-		Item.new(&"local", "Share a keyboard", "", "Play together on this Mac."),
-		Item.new(&"host", "Host a match", "", "Invite a player on your private network."),
-		Item.new(&"join", "Join a match", "", "Connect using the host’s local IPv4 address."),
-		Item.new(&"back", "Back")
-	])
+	menu.show_page(
+		&"multiplayer",
+		"Multiplayer",
+		"Two-player singles",
+		[
+			Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on this Mac."),
+			Menu.Entry.new(&"host", "Host a match", "", "Invite a player on your private network."),
+			Menu.Entry.new(
+				&"join", "Join a match", "", "Connect using the host’s local IPv4 address."
+			),
+			Menu.Entry.new(&"back", "Back")
+		]
+	)
 
 
 func choose(action: StringName, direction: int) -> void:
 	match action:
-		&"local": _keyboard(0)
+		&"local":
+			_keyboard(0)
 		&"host":
 			_local = PackedStringArray([Session.LOCAL])
 			for ip in IP.get_local_addresses():
@@ -61,42 +68,95 @@ func choose(action: StringName, direction: int) -> void:
 		&"listen", &"connect":
 			close()
 			link = Session.new()
-			var result := link.host(11, format, port, address) if action == &"listen" else link.join(address, port)
+			var result := (
+				link.host(11, format, port, address)
+				if action == &"listen"
+				else link.join(address, port)
+			)
 			if result != OK:
 				problem(link.status)
 				return
-			menu.show_page(&"connecting", "Multiplayer", link.status, [Item.new(&"cancel", "Cancel")],
-				PackedStringArray(["Address|" + address, "TCP port|" + str(link.port)]))
-		&"cancel": show()
+			menu.show_page(
+				&"connecting",
+				"Multiplayer",
+				link.status,
+				[Menu.Entry.new(&"cancel", "Cancel")],
+				PackedStringArray(["Address|" + address, "TCP port|" + str(link.port)])
+			)
+		&"cancel":
+			show()
 
 
 func _keyboard(index: int) -> void:
-	menu.show_page(&"local", "Two players", "Shared court. Both players move in screen directions.", [
-		Item.new(&"start_local", "Start match"),
-		Item.new(&"pair_format", "Format", Pages.FORMATS[format], "", true),
-		Item.new(&"cancel", "Back"),
-	], Pages.shared_controls(), index)
+	(
+		menu
+		. show_page(
+			&"local",
+			"Two players",
+			"Shared court. Both players move in screen directions.",
+			[
+				Menu.Entry.new(&"start_local", "Start match"),
+				Menu.Entry.new(&"pair_format", "Format", Pages.FORMATS[format], "", true),
+				Menu.Entry.new(&"cancel", "Back"),
+			],
+			Pages.shared_controls(),
+			index
+		)
+	)
 
 
 func _host(index: int) -> void:
-	menu.show_page(&"host", "Host a match", "Use a trusted private network. One guest can join.", [
-		Item.new(&"bind", "Address", address, "127.0.0.1 connects two games on this Mac.", true),
-		Item.new(&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true),
-		Item.new(&"listen", "Start hosting"), Item.new(&"cancel", "Back"),
-	], PackedStringArray(), index)
+	(
+		menu
+		. show_page(
+			&"host",
+			"Host a match",
+			"Use a trusted private network. One guest can join.",
+			[
+				Menu.Entry.new(
+					&"bind", "Address", address, "127.0.0.1 connects two games on this Mac.", true
+				),
+				Menu.Entry.new(
+					&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true
+				),
+				Menu.Entry.new(&"listen", "Start hosting"),
+				Menu.Entry.new(&"cancel", "Back"),
+			],
+			PackedStringArray(),
+			index
+		)
+	)
 
 
 func _join(index: int) -> void:
-	var field := Item.new(&"address", "Address", address, "Type to replace. Backspace erases a digit.")
+	var field := Menu.Entry.new(
+		&"address", "Address", address, "Type to replace. Backspace erases a digit."
+	)
 	field.editable = true
-	menu.show_page(&"join", "Join a match", "Enter the host’s private IPv4 address.", [
-		field,
-		Item.new(&"connect", "Connect"), Item.new(&"cancel", "Back"),
-	], PackedStringArray(), index)
+	(
+		menu
+		. show_page(
+			&"join",
+			"Join a match",
+			"Enter the host’s private IPv4 address.",
+			[
+				field,
+				Menu.Entry.new(&"connect", "Connect"),
+				Menu.Entry.new(&"cancel", "Back"),
+			],
+			PackedStringArray(),
+			index
+		)
+	)
 
 
 func type_address(event: InputEvent) -> bool:
-	if menu.page != &"join" or menu.selected != 0 or event is not InputEventKey or not event.pressed:
+	if (
+		menu.page != &"join"
+		or menu.selected != 0
+		or event is not InputEventKey
+		or not event.pressed
+	):
 		return false
 	if event.keycode == KEY_BACKSPACE:
 		address = address.left(maxi(0, address.length() - 1))
@@ -113,7 +173,7 @@ func type_address(event: InputEvent) -> bool:
 
 func problem(status: String) -> void:
 	close()
-	menu.show_page(&"disconnected", "Multiplayer", status, [Item.new(&"cancel", "Back")])
+	menu.show_page(&"disconnected", "Multiplayer", status, [Menu.Entry.new(&"cancel", "Back")])
 
 
 func close() -> void:

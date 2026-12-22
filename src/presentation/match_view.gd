@@ -13,9 +13,9 @@ const Rules := preload("res://src/simulation/rules.gd")
 
 var target := TrainingTarget.new()
 var guide := ReturnGuide.new()
-var _court := Court.new()
 var light := DirectionalLight3D.new()
 var camera := MatchCamera.new()
+var _court := Court.new()
 var _actors := Actors.new()
 var _hud := MatchHud.new()
 
@@ -44,7 +44,15 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 	if restore:
 		_actors.display(frame)
 	else:
-		_actors.sync(frame.human, frame.cpu, frame.bird, frame.velocity, delta, frame.near_pose, frame.far_pose)
+		_actors.sync(
+			frame.human,
+			frame.cpu,
+			frame.bird,
+			frame.velocity,
+			delta,
+			frame.near_pose,
+			frame.far_pose
+		)
 		frame.attitude = _actors._shuttle.quaternion
 		if frame.doubles:
 			_actors._ally.sync(frame.ally, frame.bird, frame.velocity, delta, frame.ally_pose)
@@ -66,8 +74,19 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 			_hud.guide_progress = guide.progress
 	else:
 		guide.reset()
-		if not frame.live and frame.outcome in [Rules.Outcome.DOWN, Rules.Outcome.OUT,
-				Rules.Outcome.SHORT, Rules.Outcome.SERVICE] and is_zero_approx(frame.bird.y):
+		if (
+			not frame.live
+			and (
+				frame.outcome
+				in [
+					Rules.Outcome.DOWN,
+					Rules.Outcome.OUT,
+					Rules.Outcome.SHORT,
+					Rules.Outcome.SERVICE
+				]
+			)
+			and is_zero_approx(frame.bird.y)
+		):
 			_hud.review_point = camera.unproject_position(frame.bird)
 		elif _hud.show_contact:
 			_hud.review_point = camera.unproject_position(frame.hitter_pose().contact)

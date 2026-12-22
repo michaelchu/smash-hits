@@ -1,7 +1,18 @@
 extends RefCounted
 
 const Command := preload("res://src/simulation/player_command.gd")
-const ACTIONS := [&"restart", &"format", &"level", &"style", &"serve", &"clear", &"drop", &"smash", &"drive", &"slice"]
+const ACTIONS := [
+	&"restart",
+	&"format",
+	&"level",
+	&"style",
+	&"serve",
+	&"clear",
+	&"drop",
+	&"smash",
+	&"drive",
+	&"slice"
+]
 var _pending: StringName = &""
 
 

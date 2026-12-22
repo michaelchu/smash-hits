@@ -13,37 +13,59 @@ func run(check: Callable, _root: Window) -> bool:
 	var feet := Footwork.new(config, 1, config.human_speed)
 	feet.reset(ORIGIN)
 	var endpoint := feet.preview(Vector2.RIGHT, DT)
-	check.call(feet.position == ORIGIN and feet.velocity == Vector3.ZERO,
-		"Preview cannot move the athlete before collision resolution")
+	check.call(
+		feet.position == ORIGIN and feet.velocity == Vector3.ZERO,
+		"Preview cannot move the athlete before collision resolution"
+	)
 	feet.commit(0.5)
-	check.call(feet.position == ORIGIN.lerp(endpoint, 0.5)
-		and is_equal_approx(feet.velocity.x, config.acceleration * DT * 0.5),
-		"Early hit commits only consumed movement")
+	check.call(
+		(
+			feet.position == ORIGIN.lerp(endpoint, 0.5)
+			and is_equal_approx(feet.velocity.x, config.acceleration * DT * 0.5)
+		),
+		"Early hit commits only consumed movement"
+	)
 	_run(feet, Vector2.RIGHT, 24)
-	check.call(is_equal_approx(feet.velocity.x, config.human_speed), "Acceleration reaches run speed")
+	check.call(
+		is_equal_approx(feet.velocity.x, config.human_speed), "Acceleration reaches run speed"
+	)
 	var release := feet.position
 	_run(feet, Vector2.ZERO, 1)
-	check.call(feet.velocity.x > 0 and feet.velocity.x < config.human_speed, "Release brakes gradually")
+	check.call(
+		feet.velocity.x > 0 and feet.velocity.x < config.human_speed, "Release brakes gradually"
+	)
 	_run(feet, Vector2.ZERO, 20)
-	check.call(feet.velocity == Vector3.ZERO and feet.position.x > release.x
-		and feet.position.x - release.x < 0.40, "Braking stops in a bounded distance")
+	check.call(
+		(
+			feet.velocity == Vector3.ZERO
+			and feet.position.x > release.x
+			and feet.position.x - release.x < 0.40
+		),
+		"Braking stops in a bounded distance"
+	)
 	_run(feet, Vector2.LEFT, 25)
 	_run(feet, Vector2.RIGHT, 1)
 	check.call(feet.velocity.x < 0.0, "Reversing cannot instantly switch momentum")
 	feet.reset(ORIGIN)
 	_run(feet, Vector2(1, -1), 30, true)
-	check.call(is_equal_approx(feet.velocity.length(), config.human_speed * config.sprint_ratio),
-		"Diagonal sprint cannot stack axis speeds")
+	check.call(
+		is_equal_approx(feet.velocity.length(), config.human_speed * config.sprint_ratio),
+		"Diagonal sprint cannot stack axis speeds"
+	)
 	_run(feet, Vector2(1, -1), 150, true)
-	check.call(feet.position.is_equal_approx(Vector3(3.4, 0, 0.4))
-		and feet.velocity == Vector3.ZERO, "Front corner cancels outward velocity")
+	check.call(
+		feet.position.is_equal_approx(Vector3(3.4, 0, 0.4)) and feet.velocity == Vector3.ZERO,
+		"Front corner cancels outward velocity"
+	)
 	var rival := Footwork.new(config, -1, config.human_speed)
 	feet.reset(ORIGIN)
 	rival.reset(-ORIGIN)
 	for i in 90:
 		_run(feet, Vector2(0.6, 0.8), 1)
 		_run(rival, Vector2(-0.6, -0.8), 1)
-	check.call(feet.position.is_equal_approx(-rival.position), "Mirrored backpedal and back boundary")
+	check.call(
+		feet.position.is_equal_approx(-rival.position), "Mirrored backpedal and back boundary"
+	)
 	return _lunges(check) and _swing_endpoints(check) and _corners(check) and _recovery(check)
 
 
@@ -62,26 +84,44 @@ func _lunges(check: Callable) -> bool:
 	var feet := game.human_feet
 	check.call(not feet.start_lunge(game.bird, Vector2.LEFT), "Lunge requires committed direction")
 	check.call(not feet.start_lunge(game.bird + Vector3.UP, Vector2.RIGHT), "No high-ball lunge")
-	check.call(not feet.start_lunge(game.bird + Vector3.RIGHT, Vector2.RIGHT), "No unreachable lunge")
+	check.call(
+		not feet.start_lunge(game.bird + Vector3.RIGHT, Vector2.RIGHT), "No unreachable lunge"
+	)
 	game.step(DT, Vector2.RIGHT, -1, &"clear")
-	check.call(feet.lunging() and game.receiver == Match.HUMAN and game.human.x < 0.01,
-		"A lunge starts without teleporting or extending the racket")
+	check.call(
+		feet.lunging() and game.receiver == Match.HUMAN and game.human.x < 0.01,
+		"A lunge starts without teleporting or extending the racket"
+	)
 	for i in 22:
 		game.step(DT, Vector2.ZERO, 1.0, &"")
 		if game.receiver == Match.CPU:
 			break
-	check.call(game.receiver == Match.CPU and game.velocity.x < 0.0 and feet.stroke == &"lift",
-		"Lunge holds the first shot and aim until contact")
-	check.call(feet.recovery > 0.9 and feet.lunge.x > 0.9 and not feet.lunging(),
-		"Stretch transitions to recovery on actual contact")
-	check.call(not feet.start_lunge(feet.position + Vector3(1.6, 1, 0), Vector2.RIGHT),
-		"Recovery prevents a chained lunge")
+	check.call(
+		game.receiver == Match.CPU and game.velocity.x < 0.0 and feet.stroke == &"lift",
+		"Lunge holds the first shot and aim until contact"
+	)
+	check.call(
+		feet.recovery > 0.9 and feet.lunge.x > 0.9 and not feet.lunging(),
+		"Stretch transitions to recovery on actual contact"
+	)
+	check.call(
+		not feet.start_lunge(feet.position + Vector3(1.6, 1, 0), Vector2.RIGHT),
+		"Recovery prevents a chained lunge"
+	)
 	for i in 40:
 		game.step(DT, Vector2.ZERO, 0, &"")
-	check.call(feet.recovery == 0.0 and feet.lunge.is_zero_approx(), "Recovery restores ready stance")
+	check.call(
+		feet.recovery == 0.0 and feet.lunge.is_zero_approx(), "Recovery restores ready stance"
+	)
 	game.restart()
-	check.call(feet.velocity == Vector3.ZERO and feet.stroke == &"" and feet.position == ORIGIN + Vector3.RIGHT * game.config.service_stance,
-		"Restart clears motion and stroke history")
+	check.call(
+		(
+			feet.velocity == Vector3.ZERO
+			and feet.stroke == &""
+			and feet.position == ORIGIN + Vector3.RIGHT * game.config.service_stance
+		),
+		"Restart clears motion and stroke history"
+	)
 
 	game.waiting = false
 	game.receiver = Match.HUMAN
@@ -91,8 +131,10 @@ func _lunges(check: Callable) -> bool:
 	game.step(DT, Vector2.RIGHT, 0, &"drop")
 	for i in 22:
 		game.step(DT, Vector2.ZERO, 0, &"")
-	check.call(game.receiver == Match.HUMAN and feet.recovery > 0 and not feet.lunging(),
-		"Missed lunge costs recovery and cannot create a hit")
+	check.call(
+		game.receiver == Match.HUMAN and feet.recovery > 0 and not feet.lunging(),
+		"Missed lunge costs recovery and cannot create a hit"
+	)
 	return true
 
 
@@ -106,11 +148,20 @@ func _swing_endpoints(check: Callable) -> bool:
 	game.step_pair(183 * DT, idle, idle)
 	var drop := Command.new(Vector2(-1, -1), 1, &"drop")
 	game.step_pair(19 * DT, idle, drop)
-	check.call(game.cpu_feet.lunging() and game.cpu_feet.swing == &"drop",
-		"Lunge keeps the pressed drop until its last partial interval")
+	check.call(
+		game.cpu_feet.lunging() and game.cpu_feet.swing == &"drop",
+		"Lunge keeps the pressed drop until its last partial interval"
+	)
 	game.step_pair(DT, idle, Command.new(drop.movement))
-	check.call(game.strokes == 1 and game.hitter == 0 and game.cpu_feet.recovery > 0
-		and game.cpu_feet.swing == &"", "A contact past the lunge deadline cannot launch a shot")
+	check.call(
+		(
+			game.strokes == 1
+			and game.hitter == 0
+			and game.cpu_feet.recovery > 0
+			and game.cpu_feet.swing == &""
+		),
+		"A contact past the lunge deadline cannot launch a shot"
+	)
 
 	# Use exact metre offsets to put first contact at the inclusive endpoint.
 	var config := Config.new()
@@ -126,8 +177,10 @@ func _swing_endpoints(check: Callable) -> bool:
 	if fraction < 0:
 		return false
 	game.lineup.commit(fraction)
-	check.call(game.human_feet.swing == &"drop" and game.human_feet.swing_aim == -1,
-		"Committing an endpoint contact preserves the shot for resolution")
+	check.call(
+		game.human_feet.swing == &"drop" and game.human_feet.swing_aim == -1,
+		"Committing an endpoint contact preserves the shot for resolution"
+	)
 
 	# The first racket to reach the shuttle has already expired, but
 	# the partner's later contact is still legal in the same preview.
@@ -140,8 +193,10 @@ func _swing_endpoints(check: Callable) -> bool:
 	game.human_feet.commit()
 	partner.prepare(&"drop", 0, start, Vector2.ZERO)
 	fraction = game.lineup.preview(DT, 0, ORIGIN + Vector3.UP, start)
-	check.call(is_equal_approx(fraction, 0.8) and game.lineup.striker == 2,
-		"Expired swings cannot steal a partner's live contact")
+	check.call(
+		is_equal_approx(fraction, 0.8) and game.lineup.striker == 2,
+		"Expired swings cannot steal a partner's live contact"
+	)
 	return true
 
 
@@ -161,9 +216,14 @@ func _corners(check: Callable) -> bool:
 		ally.position = Vector3(wing * (limit - 0.46), 0, front)
 		ally.velocity = Vector3.RIGHT * wing * game.config.cpu_speed
 		game.step(DT, Vector2.UP, 0, &"")
-		check.call(game.human.distance_to(ally.position) >= game.config.teammate_spacing - 0.00001
-			and absf(game.human.x) <= limit + 0.00001 and ally.position.z >= front - 0.00001,
-			"Perpendicular walls preserve both teammate spacing and court limits")
+		check.call(
+			(
+				game.human.distance_to(ally.position) >= game.config.teammate_spacing - 0.00001
+				and absf(game.human.x) <= limit + 0.00001
+				and ally.position.z >= front - 0.00001
+			),
+			"Perpendicular walls preserve both teammate spacing and court limits"
+		)
 	# A glancing pass starts and ends outside the required spacing. A
 	# racket contact halfway through commits only its closest approach.
 	game = Match.new(11, null, Match.Board.Format.QUICK, 1, 0, Match.Kind.DOUBLES)
@@ -178,9 +238,13 @@ func _corners(check: Callable) -> bool:
 	if fraction < 0:
 		return false
 	game.lineup.commit(fraction)
-	check.call(absf(fraction - 0.5) < 0.001
-		and game.human.distance_to(ally.position) >= game.config.teammate_spacing - 0.00001,
-		"Partners remain separated at a mid-step contact")
+	check.call(
+		(
+			absf(fraction - 0.5) < 0.001
+			and game.human.distance_to(ally.position) >= game.config.teammate_spacing - 0.00001
+		),
+		"Partners remain separated at a mid-step contact"
+	)
 	return true
 
 
@@ -196,11 +260,15 @@ func _recovery(check: Callable) -> bool:
 	slow.step(2 * DT, Vector2.ZERO, 0, &"clear")
 	fast.step(DT, Vector2.ZERO, 0, &"clear")
 	fast.step(DT, Vector2.ZERO, 0, &"")
-	check.call(slow.receiver == fast.receiver and slow.receiver == Match.CPU and slow.bird == fast.bird,
-		"Button window is independent of the caller rate")
+	check.call(
+		slow.receiver == fast.receiver and slow.receiver == Match.CPU and slow.bird == fast.bird,
+		"Button window is independent of the caller rate"
+	)
 	fast.receiver = Match.HUMAN
 	fast.human_feet.strike(&"clear", fast.bird)
 	fast.step(DT, Vector2.ZERO, 0, &"drop")
-	check.call(fast.receiver == Match.HUMAN and fast.human_feet.stroke == &"clear",
-		"No second stroke during follow-through")
+	check.call(
+		fast.receiver == Match.HUMAN and fast.human_feet.stroke == &"clear",
+		"No second stroke during follow-through"
+	)
 	return true

@@ -39,8 +39,7 @@ static func _buffer(duration: float) -> PackedFloat32Array:
 
 ## A damped mode. Bend is an initial frequency offset that decays in 4 ms.
 static func _mode(
-	data: PackedFloat32Array, hz: float, strength: float, decay: float,
-	at := 0.0, bend := 0.0
+	data: PackedFloat32Array, hz: float, strength: float, decay: float, at := 0.0, bend := 0.0
 ) -> void:
 	var start := roundi(RATE * at)
 	var phase := 0.0
@@ -55,8 +54,13 @@ static func _mode(
 
 ## A band of noise with independent attack, damping and brightness.
 func _brush(
-	data: PackedFloat32Array, at: float, strength: float, attack: float, decay: float,
-	bright: float, low: float
+	data: PackedFloat32Array,
+	at: float,
+	strength: float,
+	attack: float,
+	decay: float,
+	bright: float,
+	low: float
 ) -> void:
 	var start := roundi(RATE * at)
 	var rise := 1.0
@@ -141,11 +145,11 @@ func _button(accepted: bool) -> PackedFloat32Array:
 func _applause(full: bool) -> PackedFloat32Array:
 	var data := _buffer(1.90 if full else 0.85)
 	# Individual listeners react at different times and clap at their own pace.
-	for listener in (32 if full else 12):
+	for listener in 32 if full else 12:
 		var at := _random.randf_range(0.105, 0.405 if full else 0.32)
 		var period := _random.randf_range(0.145, 0.275)
 		var loudness := _random.randf_range(0.22, 0.79) if listener > 2 else 1.34
-		for clap in (6 if full else 3):
+		for clap in 6 if full else 3:
 			_brush(data, at, loudness, 0.00015, 0.004, 0.71, 0.09)
 			_brush(data, at + 0.0027, loudness * 0.68, 0.0007, 0.011, 0.41, 0.067)
 			_mode(data, _random.randf_range(760, 1630), loudness * 0.25, 0.004, at)

@@ -21,12 +21,23 @@ func _inputs(check: Callable) -> void:
 		keys.capture(_key(key))
 	var a := keys.command(0)
 	var b := keys.command(1)
-	check.call(a.sprint and not b.sprint and a.movement.is_equal_approx(Vector2(1, -1).normalized())
-		and b.movement == -a.movement, "Two players can move independently and diagonally")
-	check.call(a.action == &"slice" and b.action == &"smash" and a.aim == -1 and b.aim == 1,
-		"Opposite simultaneous shots hold separate aim")
-	check.call(keys.command(0).action == &"" and keys.command(1).action == &"",
-		"Each keyboard consumes only one press")
+	check.call(
+		(
+			a.sprint
+			and not b.sprint
+			and a.movement.is_equal_approx(Vector2(1, -1).normalized())
+			and b.movement == -a.movement
+		),
+		"Two players can move independently and diagonally"
+	)
+	check.call(
+		a.action == &"slice" and b.action == &"smash" and a.aim == -1 and b.aim == 1,
+		"Opposite simultaneous shots hold separate aim"
+	)
+	check.call(
+		keys.command(0).action == &"" and keys.command(1).action == &"",
+		"Each keyboard consumes only one press"
+	)
 	keys.clear()
 	check.call(keys.command(0).movement == Vector2.ZERO, "Pause clears held local movement")
 
@@ -47,23 +58,29 @@ func _duel(check: Callable) -> void:
 		game.step_pair(DT, idle, Command.new(Vector2.ZERO, -1, action))
 		if hit:
 			break
-	check.call(hit and game.hitter == 1 and game.velocity.x < 0 and game.velocity.z > 0,
-		"Gold can return a serve without tactical AI")
+	check.call(
+		hit and game.hitter == 1 and game.velocity.x < 0 and game.velocity.z > 0,
+		"Gold can return a serve without tactical AI"
+	)
 	for tick in 450:
 		game.step_pair(DT, idle, idle)
 	check.call(game.score == [0, 1] and game.server == 1, "Unreturned Gold clear transfers service")
 	game.step_pair(DT, serve, idle)
 	check.call(game.waiting, "Mint cannot serve on Gold's turn")
 	game.step_pair(DT, idle, Command.new(Vector2.ZERO, 0, &"drop"))
-	check.call(game.serving and game.hitter == 1 and game.launch_speed < 20,
-		"Gold can choose short service")
+	check.call(
+		game.serving and game.hitter == 1 and game.launch_speed < 20,
+		"Gold can choose short service"
+	)
 	var a := game.human
 	var b := game.cpu
 	var moving := Command.new(Vector2.RIGHT, 0.0, &"", true)
 	for tick in 34:
 		game.step_pair(DT, moving, moving)
-	check.call(is_equal_approx((game.human - a).length(), (game.cpu - b).length()),
-		"Both human players use equal speed")
+	check.call(
+		is_equal_approx((game.human - a).length(), (game.cpu - b).length()),
+		"Both human players use equal speed"
+	)
 
 
 func _menus(check: Callable, root: Window) -> void:
@@ -78,18 +95,25 @@ func _menus(check: Callable, root: Window) -> void:
 		var input := _key(KEY_0)
 		input.unicode = digit.unicode_at(0)
 		app._input(input)
-	check.call(app.lobby.address == "192.168.5.12" and not app.lobby.link, "Enter a private address offline")
+	check.call(
+		app.lobby.address == "192.168.5.12" and not app.lobby.link,
+		"Enter a private address offline"
+	)
 	app._input(_key(KEY_ESCAPE))
 	app._input(_key(KEY_ENTER))
 	app._input(_key(KEY_ENTER))
 	var court := app.court
-	check.call(app.mode == &"local" and court.frame.ready and court.frame.versus
-		and not court.link, "Enter shared keyboard mode")
+	check.call(
+		app.mode == &"local" and court.frame.ready and court.frame.versus and not court.link,
+		"Enter shared keyboard mode"
+	)
 	court._unhandled_input(_key(KEY_SPACE))
 	court._physics_process(DT)
 	check.call(court.frame.live and court.frame.strokes == 1, "Mint starts a local match")
 	app._input(_key(KEY_ESCAPE))
-	check.call(app.menu.page == &"pause" and not court.is_physics_processing(), "Local match can pause")
+	check.call(
+		app.menu.page == &"pause" and not court.is_physics_processing(), "Local match can pause"
+	)
 	app.free()
 
 

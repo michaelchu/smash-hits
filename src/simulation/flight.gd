@@ -9,6 +9,7 @@ const SOLVE_ITERATIONS := 16
 const MIN_SHOT_SECONDS := 0.01
 const MAX_SHOT_SECONDS := 4.0
 
+
 class State:
 	var position: Vector3
 	var velocity: Vector3

@@ -36,9 +36,12 @@ func save(path: String) -> Error:
 
 func change(id: StringName, amount: int) -> void:
 	match id:
-		&"format": format = posmod(format + amount, Board.Format.size()) as Board.Format
-		&"difficulty": difficulty = posmod(difficulty + amount, Tactics.LEVELS.size()) as Tactics.Difficulty
-		&"style": style = posmod(style + amount, Tactics.STYLES.size()) as Tactics.Style
+		&"format":
+			format = posmod(format + amount, Board.Format.size()) as Board.Format
+		&"difficulty":
+			difficulty = posmod(difficulty + amount, Tactics.LEVELS.size()) as Tactics.Difficulty
+		&"style":
+			style = posmod(style + amount, Tactics.STYLES.size()) as Tactics.Style
 		_:
 			if id in OPTIONS:
 				set(id, not get(id))

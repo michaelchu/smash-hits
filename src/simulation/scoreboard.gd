@@ -2,12 +2,12 @@ extends RefCounted
 
 ## Side IDs stay fixed for the whole match. Camera-relative +Z always faces
 ## side 0. A change of ends moves the camera with that side.
+enum Format { CLASSIC, FIFTEEN, QUICK }
+
 const Config := preload("res://src/simulation/config.gd")
 const LINE_WIDTH := 0.040
 # Vector3 stores boundary coordinates as floats, Config stores doubles.
 const LINE_EPSILON := 0.000001
-
-enum Format { CLASSIC, FIFTEEN, QUICK }
 
 var format: Format
 var target := 21
@@ -126,6 +126,7 @@ func landing_in(point: Vector3, receiver: int, config: Config) -> bool:
 static func singles_in(point: Vector3, receiver: int, config: Config) -> bool:
 	var depth := point.z if receiver == 0 else -point.z
 	return (
-		depth > 0.0 and depth <= config.half_length + LINE_EPSILON
+		depth > 0.0
+		and depth <= config.half_length + LINE_EPSILON
 		and absf(point.x) <= config.half_width + LINE_EPSILON
 	)

@@ -23,8 +23,11 @@ func _check_pack() -> void:
 			return
 	var splash := String(ProjectSettings.get_setting("application/boot_splash/image", ""))
 	var logo := Image.new()
-	if not FileAccess.file_exists(splash) or logo.load_png_from_buffer(
-			FileAccess.get_file_as_bytes(splash)) != OK or logo.get_size() != Vector2i(1280, 800):
+	if (
+		not FileAccess.file_exists(splash)
+		or logo.load_png_from_buffer(FileAccess.get_file_as_bytes(splash)) != OK
+		or logo.get_size() != Vector2i(1280, 800)
+	):
 		push_error("Pack is missing the boot splash PNG.")
 		return
 	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
@@ -35,8 +38,10 @@ func _check_pack() -> void:
 	root.add_child(app)
 	var court := app.court
 	var home := app.menu.page == &"home" and not court.is_physics_processing()
-	var models := court.view._court.has_node("Court01") and \
-			court.find_children("*", "Skeleton3D", true, false).size() >= 2
+	var models := (
+		court.view._court.has_node("Court01")
+		and court.find_children("*", "Skeleton3D", true, false).size() >= 2
+	)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	_press(KEY_SPACE)
@@ -46,8 +51,12 @@ func _check_pack() -> void:
 	_press(KEY_T)
 	_press(KEY_C)
 	_press(KEY_P)
-	var replay := court.replay.active and court.replay.frozen and court.frame.strokes >= 2 \
-			and court.view.camera.projection == Camera3D.PROJECTION_ORTHOGONAL
+	var replay := (
+		court.replay.active
+		and court.replay.frozen
+		and court.frame.strokes >= 2
+		and court.view.camera.projection == Camera3D.PROJECTION_ORTHOGONAL
+	)
 	_press(KEY_T)
 	_press(KEY_R)
 	court._physics_process(DT)
@@ -58,8 +67,11 @@ func _check_pack() -> void:
 	_press(KEY_ENTER)
 	_press(KEY_SPACE)
 	court._physics_process(DT)
-	var doubles := court.frame.doubles and court.frame.live and \
-			court.find_children("*", "Skeleton3D", true, false).size() == 4
+	var doubles := (
+		court.frame.doubles
+		and court.frame.live
+		and court.find_children("*", "Skeleton3D", true, false).size() == 4
+	)
 	_home()
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
@@ -81,10 +93,27 @@ func _check_pack() -> void:
 	court._physics_process(DT)
 	var pair := court.frame.versus and court.frame.live and court.link == null
 	app.free()
-	var checks := {"title": home, "models": models, "rally": live, "replay": replay, "reset": reset,
-		"doubles": doubles, "drill": drill, "tour": tour, "keyboard": pair}
+	var checks := {
+		"title": home,
+		"models": models,
+		"rally": live,
+		"replay": replay,
+		"reset": reset,
+		"doubles": doubles,
+		"drill": drill,
+		"tour": tour,
+		"keyboard": pair
+	}
 	if not paths.is_empty() and not checks.values().has(false):
-		print("Packed game OK. Verified %d models, splash, title, singles, return, replay, restart, doubles, training, tour and shared keyboard." % paths.size())
+		print(
+			(
+				(
+					"Packed game OK. Verified %d models, splash, title, singles, return, replay,"
+					+ " restart, doubles, training, tour and shared keyboard."
+				)
+				% paths.size()
+			)
+		)
 		quit(0)
 	else:
 		push_error("Pack check failed. %s" % [checks])

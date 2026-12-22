@@ -49,8 +49,7 @@ static func _sector(surface: SurfaceTool, index: int) -> void:
 	surface.add_vertex(a)
 	surface.add_vertex(b)
 	var rings := [
-		Vector2(0.046, -0.014), Vector2(0.046, 0.019),
-		Vector2(0.047, 0.037), Vector2(0.047, 0.048)
+		Vector2(0.046, -0.014), Vector2(0.046, 0.019), Vector2(0.047, 0.037), Vector2(0.047, 0.048)
 	]
 	var colors := [Color("fffcdf"), Color.WHITE, Art.INK, Art.MINT]
 	for i in rings.size():
@@ -68,10 +67,17 @@ static func _sector(surface: SurfaceTool, index: int) -> void:
 	# Each shaft opens into a broad vane ending in a scalloped rim.
 	var u := left * 0.068 + Vector3.UP * 0.113
 	var v := right * 0.068 + Vector3.UP * 0.113
-	_panel(surface, a.lerp(b, 0.28), b.lerp(a, 0.28),
-		u.lerp(v, 0.28), v.lerp(u, 0.28), Color("c6f3ed"))
-	_panel(surface, left * 0.064 + Vector3.UP * 0.094, right * 0.064 + Vector3.UP * 0.094,
-		left * 0.066 + Vector3.UP * 0.10, right * 0.066 + Vector3.UP * 0.10, Color.WHITE)
+	_panel(
+		surface, a.lerp(b, 0.28), b.lerp(a, 0.28), u.lerp(v, 0.28), v.lerp(u, 0.28), Color("c6f3ed")
+	)
+	_panel(
+		surface,
+		left * 0.064 + Vector3.UP * 0.094,
+		right * 0.064 + Vector3.UP * 0.094,
+		left * 0.066 + Vector3.UP * 0.10,
+		right * 0.066 + Vector3.UP * 0.10,
+		Color.WHITE
+	)
 	var p := left * 0.107 + Vector3.UP * 0.217
 	var q := right * 0.107 + Vector3.UP * 0.217
 	var tip := mid * 0.111 + Vector3.UP * 0.233

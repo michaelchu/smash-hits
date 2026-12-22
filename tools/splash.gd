@@ -4,7 +4,10 @@ extends SceneTree
 ## 1280 × 800. This requires a rendering window, not a headless import.
 const Canvas := preload("res://src/ui/canvas.gd")
 
-class Logo extends Canvas:
+
+class Logo:
+	extends Canvas
+
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("071929"))
 		var px := 84

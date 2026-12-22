@@ -98,6 +98,7 @@ func landing_in(point: Vector3, receiver: int, config: Config) -> bool:
 static func doubles_in(point: Vector3, receiver: int, config: Config) -> bool:
 	var depth := point.z if receiver == 0 else -point.z
 	return (
-		depth > 0.0 and depth <= config.half_length + LINE_EPSILON
+		depth > 0.0
+		and depth <= config.half_length + LINE_EPSILON
 		and absf(point.x) <= config.doubles_half_width + LINE_EPSILON
 	)

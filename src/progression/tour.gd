@@ -14,16 +14,28 @@ const HUMAN := 0
 
 # Player IDs double as preseason seed order, strongest last. This breaks
 # points ties during a season without using a random sort comparator.
-const NAMES := ["You", "Rin Vale", "Teo Park", "Jae Sol", "Ali Neri", "Kit Hale", "Noa Idris", "Eli Sato"]
+const NAMES := [
+	"You", "Rin Vale", "Teo Park", "Jae Sol", "Ali Neri", "Kit Hale", "Noa Idris", "Eli Sato"
+]
 const STYLES := [
-	Tactics.Style.ALL_ROUNDER, Tactics.Style.DEFENDER, Tactics.Style.ALL_ROUNDER,
-	Tactics.Style.TECHNICIAN, Tactics.Style.ATTACKER, Tactics.Style.COUNTERATTACKER,
-	Tactics.Style.TECHNICIAN, Tactics.Style.ATTACKER,
+	Tactics.Style.ALL_ROUNDER,
+	Tactics.Style.DEFENDER,
+	Tactics.Style.ALL_ROUNDER,
+	Tactics.Style.TECHNICIAN,
+	Tactics.Style.ATTACKER,
+	Tactics.Style.COUNTERATTACKER,
+	Tactics.Style.TECHNICIAN,
+	Tactics.Style.ATTACKER,
 ]
 const TIERS := [
-	Tactics.Difficulty.EASY, Tactics.Difficulty.EASY, Tactics.Difficulty.EASY,
-	Tactics.Difficulty.NORMAL, Tactics.Difficulty.NORMAL, Tactics.Difficulty.NORMAL,
-	Tactics.Difficulty.HARD, Tactics.Difficulty.HARD,
+	Tactics.Difficulty.EASY,
+	Tactics.Difficulty.EASY,
+	Tactics.Difficulty.EASY,
+	Tactics.Difficulty.NORMAL,
+	Tactics.Difficulty.NORMAL,
+	Tactics.Difficulty.NORMAL,
+	Tactics.Difficulty.HARD,
+	Tactics.Difficulty.HARD,
 ]
 
 
@@ -38,14 +50,18 @@ class Fixture:
 var season: int
 var event_index: int
 var event_name: String:
-	get: return EVENTS[event_index]
+	get:
+		return EVENTS[event_index]
 var round_name: String:
-	get: return "Season complete" if complete else ROUNDS[_draw.size() - 1]
+	get:
+		return "Season complete" if complete else ROUNDS[_draw.size() - 1]
 var complete: bool
 var rank: int:
-	get: return _ranking().find(HUMAN) + 1
+	get:
+		return _ranking().find(HUMAN) + 1
 var points: int:
-	get: return _points[HUMAN]
+	get:
+		return _points[HUMAN]
 var wins: int
 var losses: int
 var titles: int
@@ -154,8 +170,10 @@ func _start(seed_value: int, number: int) -> void:
 func _ranking() -> Array[int]:
 	var order: Array[int] = []
 	order.assign(range(NAMES.size()))
-	order.sort_custom(func(a: int, b: int) -> bool:
-		return a > b if _points[a] == _points[b] else _points[a] > _points[b])
+	order.sort_custom(
+		func(a: int, b: int) -> bool:
+			return a > b if _points[a] == _points[b] else _points[a] > _points[b]
+	)
 	return order
 
 

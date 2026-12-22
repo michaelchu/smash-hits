@@ -10,44 +10,90 @@ const Rules := preload("res://src/simulation/rules.gd")
 
 func run(check: Callable, _root: Window) -> bool:
 	var config := Config.new()
-	check.call(is_equal_approx(config.tape_height(0), 1.524)
-		and is_equal_approx(config.tape_height(-3.05), 1.55)
-		and is_equal_approx(config.tape_height(3.05), 1.55), "Net rises towards both posts")
+	check.call(
+		(
+			is_equal_approx(config.tape_height(0), 1.524)
+			and is_equal_approx(config.tape_height(-3.05), 1.55)
+			and is_equal_approx(config.tape_height(3.05), 1.55)
+		),
+		"Net rises towards both posts"
+	)
 	var trace := Contacts.new(Flight.new(config))
 	var duration := trace.trace(Vector3(0, 0.02, 0.1), Vector3(0, -10, -10), 0.02)
-	check.call(trace.surface == Contacts.Surface.FLOOR and trace.end.position.z > 0.0
-		and trace.end.position.y == 0.0 and duration < 0.003, "Floor before net within one step")
+	check.call(
+		(
+			trace.surface == Contacts.Surface.FLOOR
+			and trace.end.position.z > 0.0
+			and trace.end.position.y == 0.0
+			and duration < 0.003
+		),
+		"Floor before net within one step"
+	)
 	trace.trace(Vector3(0, 0.1, 0.02), Vector3(0, -10, -10), 0.02)
-	check.call(trace.surface == Contacts.Surface.NET_PLANE and trace.end.position.y > 0.0
-		and trace.end.position.z == 0.0, "Net before floor within one step")
+	check.call(
+		(
+			trace.surface == Contacts.Surface.NET_PLANE
+			and trace.end.position.y > 0.0
+			and trace.end.position.z == 0.0
+		),
+		"Net before floor within one step"
+	)
 
 	for side: int in [-1, 1]:
 		var fault := _cross(side, 0.0, 1.51)
 		var receiver := Match.CPU if side == 1 else Match.HUMAN
-		check.call(fault.outcome == Rules.Outcome.NET and fault.score[receiver] == 1
-			and fault.point_contact.z == 0.0, "Fast low crossing stopped on side %d" % side)
+		check.call(
+			(
+				fault.outcome == Rules.Outcome.NET
+				and fault.score[receiver] == 1
+				and fault.point_contact.z == 0.0
+			),
+			"Fast low crossing stopped on side %d" % side
+		)
 		for tick in 90:
 			fault.step(1.0 / 120.0, Vector2.ZERO, 0.0, &"clear")
-		check.call(fault.bird.y == 0.0 and fault.bird.z * side > 0.0 and fault.score[receiver] == 1,
-			"Dead shuttle falls back without a second point from side %d" % side)
-		check.call(not _cross(side, 3.5, 1.0).waiting, "No invisible mesh beyond post on side %d" % side)
+		check.call(
+			fault.bird.y == 0.0 and fault.bird.z * side > 0.0 and fault.score[receiver] == 1,
+			"Dead shuttle falls back without a second point from side %d" % side
+		)
+		check.call(
+			not _cross(side, 3.5, 1.0).waiting, "No invisible mesh beyond post on side %d" % side
+		)
 		var clean := _cross(side, 0.0, 1.54)
 		var clipped := _cross(side, 0.0, 1.53)
-		check.call(not clean.waiting and not clean.clipped_tape and clean.bird.z * side < 0.0,
-			"Fast crossing clears centre from side %d" % side)
-		check.call(not clipped.waiting and clipped.clipped_tape and clipped.bird.z * side < 0.0
-			and clipped.velocity.length() < clean.velocity.length(), "Cord slows shot from side %d" % side)
+		check.call(
+			not clean.waiting and not clean.clipped_tape and clean.bird.z * side < 0.0,
+			"Fast crossing clears centre from side %d" % side
+		)
+		check.call(
+			(
+				not clipped.waiting
+				and clipped.clipped_tape
+				and clipped.bird.z * side < 0.0
+				and clipped.velocity.length() < clean.velocity.length()
+			),
+			"Cord slows shot from side %d" % side
+		)
 		for tick in 120:
 			clipped.step(1.0 / 120.0, Vector2.ZERO, 0, &"")
 			if clipped.waiting:
 				break
-		check.call(clipped.outcome == Rules.Outcome.OUT and clipped.score[receiver] == 1
-			and absf(clipped.point_contact.z) > config.half_length,
-			"Clip stays live and is called out after landing long from side %d" % side)
-		check.call(_cross(side, 2.5, 1.54).outcome == Rules.Outcome.NET,
-			"Same height fails near post from side %d" % side)
-		check.call(Rules.landing(side, receiver) == Rules.Outcome.SHORT,
-			"Landing on striker's side loses the point")
+		check.call(
+			(
+				clipped.outcome == Rules.Outcome.OUT
+				and clipped.score[receiver] == 1
+				and absf(clipped.point_contact.z) > config.half_length
+			),
+			"Clip stays live and is called out after landing long from side %d" % side
+		)
+		check.call(
+			_cross(side, 2.5, 1.54).outcome == Rules.Outcome.NET,
+			"Same height fails near post from side %d" % side
+		)
+		check.call(
+			Rules.landing(side, receiver) == Rules.Outcome.SHORT,
+			"Landing on striker's side loses the point"
+		)
 
 	# Isolate exact thresholds from gravitational drop.
 	config.gravity = 0.0
@@ -79,18 +125,40 @@ func _rackets(check: Callable) -> bool:
 	var finish := Vector3(2, 1, 2)
 	var fraction := Movement.contact_fraction(body, body, start, finish, 1.0, 0.25, 2.95)
 	check.call(is_equal_approx(fraction, 0.25), "Swept contact with both endpoints out of reach")
-	check.call(Movement.contact_fraction(body, Vector3(1, 0, 2), finish, finish, 1.35, 0.25, 2.95) > 0.6,
-		"Player crosses into reach during swing")
-	check.call(Movement.contact_fraction(body, body, Vector3(-2, 2, 2), Vector3(2, 5, 2),
-		1.0, 0.25, 2.5) < 0.0, "Height and radius must overlap at the same instant")
-	check.call(Movement.contact_fraction(body, body, Vector3(1.35, 1, 1), Vector3(1.35, 1, 3),
-		1.35, 0.25, 2.95) >= 0.0, "Tangent at configured reach")
-	check.call(Movement.reachable(body, Vector3(0, 2.65, 2), Config.new()),
-		"Configured contact ceiling is inclusive")
-	check.call(not Movement.reachable(body, Vector3(1.2, 2.6, 2), Config.new()),
-		"Full overhead and lateral extension cannot be combined")
-	check.call(not Movement.reachable(Vector3(0, 0, 0.4), Vector3(0, 2, -0.25), Config.new()),
-		"Cannot hit through the net")
+	check.call(
+		Movement.contact_fraction(body, Vector3(1, 0, 2), finish, finish, 1.35, 0.25, 2.95) > 0.6,
+		"Player crosses into reach during swing"
+	)
+	check.call(
+		(
+			Movement.contact_fraction(
+				body, body, Vector3(-2, 2, 2), Vector3(2, 5, 2), 1.0, 0.25, 2.5
+			)
+			< 0.0
+		),
+		"Height and radius must overlap at the same instant"
+	)
+	check.call(
+		(
+			Movement.contact_fraction(
+				body, body, Vector3(1.35, 1, 1), Vector3(1.35, 1, 3), 1.35, 0.25, 2.95
+			)
+			>= 0.0
+		),
+		"Tangent at configured reach"
+	)
+	check.call(
+		Movement.reachable(body, Vector3(0, 2.65, 2), Config.new()),
+		"Configured contact ceiling is inclusive"
+	)
+	check.call(
+		not Movement.reachable(body, Vector3(1.2, 2.6, 2), Config.new()),
+		"Full overhead and lateral extension cannot be combined"
+	)
+	check.call(
+		not Movement.reachable(Vector3(0, 0, 0.4), Vector3(0, 2, -0.25), Config.new()),
+		"Cannot hit through the net"
+	)
 
 	# The swept interval near a tangent lasts less than one physics tick.
 	var game := Match.new()
@@ -100,8 +168,10 @@ func _rackets(check: Callable) -> bool:
 	game.bird = Vector3(-0.30, 1.2, 3.34)
 	game.velocity = Vector3(85, -1, 0)
 	game.step(1.0 / 120, Vector2.ZERO, 0, &"clear")
-	check.call(game.receiver == Match.CPU and game.velocity.z < 0.0,
-		"Human intercepts a fast passing shot between frames")
+	check.call(
+		game.receiver == Match.CPU and game.velocity.z < 0.0,
+		"Human intercepts a fast passing shot between frames"
+	)
 	game.restart()
 	game.waiting = false
 	game.receiver = Match.CPU
@@ -110,6 +180,8 @@ func _rackets(check: Callable) -> bool:
 	game.cpu_feet.prepare(&"clear", 0.0, game.bird, Vector2.ZERO)
 	game.velocity = Vector3(85, -1, 0)
 	game.step(1.0 / 120, Vector2.ZERO, 0, &"")
-	check.call(game.receiver == Match.HUMAN and game.velocity.z > 0.0,
-		"CPU intercepts a fast passing shot between frames")
+	check.call(
+		game.receiver == Match.HUMAN and game.velocity.z > 0.0,
+		"CPU intercepts a fast passing shot between frames"
+	)
 	return true

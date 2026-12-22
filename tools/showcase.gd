@@ -88,7 +88,9 @@ func _singles() -> void:
 			for key: Key in held:
 				if shots.has(key):
 					action = shots[key]
-		var move := Vector2(int(KEY_D in held) - int(KEY_A in held), int(KEY_S in held) - int(KEY_W in held))
+		var move := Vector2(
+			int(KEY_D in held) - int(KEY_A in held), int(KEY_S in held) - int(KEY_W in held)
+		)
 		var aim := int(KEY_RIGHT in held) - int(KEY_LEFT in held)
 		court.simulation.step(DT, move.normalized(), aim, action, KEY_SHIFT in held)
 		court._present(DT)

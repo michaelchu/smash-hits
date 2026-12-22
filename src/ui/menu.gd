@@ -8,6 +8,7 @@ const WIDTH := 468.0
 const FIRST := 218.0
 const ROW := 58.0
 
+
 class Entry:
 	var id: StringName
 	var title: String
@@ -38,9 +39,15 @@ func _ready() -> void:
 	super()
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.31, 0.42, 0.58, 1.0])
-	fade.colors = PackedColorArray([
-		Color("051626ff"), Color("061727f9"), Color("071c2ec7"), Color("08203919"), Color("08203900")
-	])
+	fade.colors = PackedColorArray(
+		[
+			Color("051626ff"),
+			Color("061727f9"),
+			Color("071c2ec7"),
+			Color("08203919"),
+			Color("08203900")
+		]
+	)
 	_veil.gradient = fade
 	_veil.width = 512
 	_veil.height = 4
@@ -48,7 +55,11 @@ func _ready() -> void:
 
 
 func show_page(
-	id: StringName, title: String, note: String, items: Array[Entry], lines := PackedStringArray(),
+	id: StringName,
+	title: String,
+	note: String,
+	items: Array[Entry],
+	lines := PackedStringArray(),
 	focus_index := 0
 ) -> void:
 	if page != id:
@@ -89,7 +100,11 @@ func handle(event: InputEvent) -> void:
 		if row < 0 or row >= rows.size() or at.x < LEFT or at.x > LEFT + WIDTH:
 			return
 		_select(row)
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if (
+			event is InputEventMouseButton
+			and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT
+		):
 			if rows[row].editable:
 				chosen.emit(rows[row].id, 0)
 				return
@@ -160,10 +175,17 @@ func _row(entry: Entry, y: float, active: bool) -> void:
 	var left := LEFT + 1.0
 	var right := LEFT + WIDTH
 	if active:
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(left + 5, y), Vector2(right + 6, y),
-			Vector2(right - 3, y + ROW - 5), Vector2(left - 4, y + ROW - 5)
-		]), MINT)
+		draw_colored_polygon(
+			PackedVector2Array(
+				[
+					Vector2(left + 5, y),
+					Vector2(right + 6, y),
+					Vector2(right - 3, y + ROW - 5),
+					Vector2(left - 4, y + ROW - 5)
+				]
+			),
+			MINT
+		)
 	else:
 		block(left + 14, y + ROW - 3, WIDTH - 29, 1, Color(LINE, 0.63))
 	label(entry.title, left + 25, y + 36, 23, fg, bold)
@@ -178,7 +200,7 @@ func _row(entry: Entry, y: float, active: bool) -> void:
 
 
 func _chevron(x: float, y: float, side: float, color: Color) -> void:
-	var points := PackedVector2Array([
-		Vector2(x - side * 3, y - 6), Vector2(x + side * 3, y), Vector2(x - side * 3, y + 6)
-	])
+	var points := PackedVector2Array(
+		[Vector2(x - side * 3, y - 6), Vector2(x + side * 3, y), Vector2(x - side * 3, y + 6)]
+	)
 	draw_polyline(points, color, 2.5, true)

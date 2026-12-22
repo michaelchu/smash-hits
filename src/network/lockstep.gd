@@ -11,7 +11,7 @@ const RATE := 120
 const LEAD := 6
 const CHECK_PERIOD := 240
 const SIZE := 20
-const MAGIC := 0x4853 # SH
+const MAGIC := 0x4853  # SH
 const HELLO := 1
 const INPUT := 2
 const SCALE := 32767
@@ -24,7 +24,8 @@ var near: Command
 var far: Command
 var desync_frame := -1
 var wants_input: bool:
-	get: return desync_frame < 0 and _local.size() == LEAD
+	get:
+		return desync_frame < 0 and _local.size() == LEAD
 
 var _side: int
 var _local: Array[PackedByteArray] = []
@@ -96,9 +97,12 @@ func receive(bytes: PackedByteArray) -> bool:
 		return false
 	var x := bytes.decode_s16(8)
 	var y := bytes.decode_s16(10)
-	if absi(x) > SCALE or absi(y) > SCALE or absi(bytes.decode_s16(12)) > SCALE:
-		return false
-	if x * x + y * y > (SCALE + 1) * (SCALE + 1):
+	if (
+		absi(x) > SCALE
+		or absi(y) > SCALE
+		or absi(bytes.decode_s16(12)) > SCALE
+		or x * x + y * y > (SCALE + 1) * (SCALE + 1)
+	):
 		return false
 	if bytes.decode_u32(16) != 0 and (index <= LEAD or (index - LEAD) % CHECK_PERIOD != 0):
 		return false
@@ -132,16 +136,47 @@ func catch_up_input() -> Command:
 
 static func _decode(bytes: PackedByteArray) -> Command:
 	var move := Vector2(bytes.decode_s16(8), bytes.decode_s16(10)) / SCALE
-	return Command.new(move, float(bytes.decode_s16(12)) / SCALE, ACTIONS[bytes[14]], bytes[15] == 1)
+	return Command.new(
+		move, float(bytes.decode_s16(12)) / SCALE, ACTIONS[bytes[14]], bytes[15] == 1
+	)
 
 
 static func _state_tag(game: Simulation) -> int:
 	var board := game.board
-	var state := [game.kind, game.bird, game.velocity, game.receiver, game.waiting, game.serving, game.pause,
-		game.hitter, game.strokes, game.outcome, board.format, board.server, board.score, board.games, board.history,
-		board.winner, board.ends_swapped, board.game_over]
+	var state := [
+		game.kind,
+		game.bird,
+		game.velocity,
+		game.receiver,
+		game.waiting,
+		game.serving,
+		game.pause,
+		game.hitter,
+		game.strokes,
+		game.outcome,
+		board.format,
+		board.server,
+		board.score,
+		board.games,
+		board.history,
+		board.winner,
+		board.ends_swapped,
+		board.game_over
+	]
 	for feet in [game.human_feet, game.cpu_feet]:
-		state.append_array([feet.position, feet.velocity, feet.energy, feet.jump_height, feet.recovery,
-			feet.stroke, feet.stroke_age, feet.swing, feet.swing_aim, feet.lunge])
+		state.append_array(
+			[
+				feet.position,
+				feet.velocity,
+				feet.energy,
+				feet.jump_height,
+				feet.recovery,
+				feet.stroke,
+				feet.stroke_age,
+				feet.swing,
+				feet.swing_aim,
+				feet.lunge
+			]
+		)
 	# Zero denotes a frame without a comparison.
 	return maxi(1, hash(state) & 0xffffffff)

@@ -12,10 +12,14 @@ func run(check: Callable, _root: Window) -> bool:
 	# Quadratic-drag reference at t=0.5 s. See docs/physics.md.
 	for tick in 29:
 		game.step(DT, Vector2.ZERO, 0, &"")
-	check.call(game.bird.distance_to(Vector3(0.001432, 4.566901, -1.495423)) < 0.001,
-		"Serve follows calibrated trajectory")
-	check.call(game.cpu.x < 0 and game.cpu.z < -game.config.start_depth - 0.2,
-		"CPU moves back and reads the diagonal high serve")
+	check.call(
+		game.bird.distance_to(Vector3(0.001432, 4.566901, -1.495423)) < 0.001,
+		"Serve follows calibrated trajectory"
+	)
+	check.call(
+		game.cpu.x < 0 and game.cpu.z < -game.config.start_depth - 0.2,
+		"CPU moves back and reads the diagonal high serve"
+	)
 	var returned := false
 	for tick in 300:
 		game.step(DT, Vector2.ZERO, 0, &"")
@@ -43,8 +47,10 @@ func run(check: Callable, _root: Window) -> bool:
 		game.hit(1, 0, 5, 2)
 		game.bird = game.human + Vector3.UP * 2.5
 		game.step(DT, Vector2.ZERO, -1, shot)
-		check.call(game.receiver == 1 and game.velocity.x < 0 and game.velocity.z < 0,
-			"%s sends shuttle left and across" % shot)
+		check.call(
+			game.receiver == 1 and game.velocity.x < 0 and game.velocity.z < 0,
+			"%s sends shuttle left and across" % shot
+		)
 
 	var a := Match.new(73)
 	var b := Match.new(73)

@@ -27,10 +27,18 @@ func _ready() -> void:
 
 
 func label(
-	s: String, x: float, y: float, px: int, color := PAPER, font: Font = null,
-	align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0
+	s: String,
+	x: float,
+	y: float,
+	px: int,
+	color := PAPER,
+	font: Font = null,
+	align := HORIZONTAL_ALIGNMENT_LEFT,
+	width := -1.0
 ) -> void:
-	draw_string(font if font else regular, Vector2(roundf(x), roundf(y)), s, align, width, px, color)
+	draw_string(
+		font if font else regular, Vector2(roundf(x), roundf(y)), s, align, width, px, color
+	)
 
 
 func measure(s: String, px: int, font: Font = null) -> float:
@@ -51,9 +59,12 @@ func emblem(x: float, y: float, scale_factor: float = 1.0) -> void:
 	for j in 3:
 		var a := -11.0 + j * 8.0
 		var b := -5.0 + j * 3.7
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(a, -13), Vector2(a + 6.0, -13), Vector2(b + 2.8, 4), Vector2(b, 4)
-		]), tint)
+		draw_colored_polygon(
+			PackedVector2Array(
+				[Vector2(a, -13), Vector2(a + 6.0, -13), Vector2(b + 2.8, 4), Vector2(b, 4)]
+			),
+			tint
+		)
 		tint = PAPER
 	draw_circle(Vector2(0, 10), 5.0, GOLD, true, -1.0, true)
 	draw_set_transform(Vector2.ZERO)

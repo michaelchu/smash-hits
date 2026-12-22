@@ -20,13 +20,17 @@ func run(check: Callable, root: Window) -> bool:
 	for tick in 18:
 		pose.jump_height = (tick + 1) * 0.28 / 18.0
 		player.sync(Vector3.ZERO, bird, Vector3.ZERO, DT, pose)
-	check.call(player.kit.shoes[1].position.y > 0.35 and player.position.y == 0.0,
-		"Jump lifts shoes while match anchor remains on the court")
+	check.call(
+		player.kit.shoes[1].position.y > 0.35 and player.position.y == 0.0,
+		"Jump lifts shoes while match anchor remains on the court"
+	)
 	pose.jump_height = 0.0
 	pose.lunge = Vector3.RIGHT
 	player.sync(Vector3.ZERO, bird, Vector3.ZERO, 0.0, pose)
-	check.call(player.kit.torso.position.y < ready - 0.1 and player.kit.shoes[1].position.x > 0.5,
-		"Lunge lowers hips and reaches with the lead foot")
+	check.call(
+		player.kit.torso.position.y < ready - 0.1 and player.kit.shoes[1].position.x > 0.5,
+		"Lunge lowers hips and reaches with the lead foot"
+	)
 	_footwork(check, player)
 	_contacts(check, player, 1.0)
 	_skinning(check, player, 1.0)
@@ -48,13 +52,21 @@ func _partner(check: Callable, captain: Athlete, side: float) -> void:
 	captain.get_parent().add_child(partner)
 	var paint: PackedColorArray = partner.kit.skin.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var original: PackedColorArray = captain.kit.skin.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	check.call(_count_colour(paint, kit) > paint.size() * 0.1 and _count_colour(paint, club) > 0
-		and _count_colour(original, kit) == 0, "Distinct partner kit with shared trim on side %d" % side)
+	check.call(
+		(
+			_count_colour(paint, kit) > paint.size() * 0.1
+			and _count_colour(paint, club) > 0
+			and _count_colour(original, kit) == 0
+		),
+		"Distinct partner kit with shared trim on side %d" % side
+	)
 	var grip := captain.kit.rig.find_bone("Grip.R" if side > 0 else "Grip.L")
 	var before := captain.kit.rig.get_bone_global_pose(grip)
 	_skinning(check, partner, side)
-	check.call(captain.kit.rig.get_bone_global_pose(grip).is_equal_approx(before),
-		"Partner strokes leave the other racket alone on side %d" % side)
+	check.call(
+		captain.kit.rig.get_bone_global_pose(grip).is_equal_approx(before),
+		"Partner strokes leave the other racket alone on side %d" % side
+	)
 	partner.free()
 
 
@@ -89,7 +101,9 @@ func _footwork(check: Callable, player: Athlete) -> void:
 		if shoes[0].position.y > 0.17:
 			lifted += 1
 	check.call(gap > 0.2, "Lateral sprint keeps ankles from crossing")
-	check.call(planted >= 5 and lifted >= 5, "Foot alternates between a world-space plant and swing")
+	check.call(
+		planted >= 5 and lifted >= 5, "Foot alternates between a world-space plant and swing"
+	)
 
 
 func _contacts(check: Callable, player: Athlete, side: float) -> void:
@@ -101,8 +115,10 @@ func _contacts(check: Callable, player: Athlete, side: float) -> void:
 	pose.stroke_age = 0.0
 	player.sync(anchor, contact, Vector3.ZERO, 0.0, pose)
 	var centre := player.kit.racket.global_transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
-	check.call(centre.distance_to(contact) < 0.003 and pose.contact == contact,
-		"Racket finds reachable contact without changing the snapshot on side %d" % side)
+	check.call(
+		centre.distance_to(contact) < 0.003 and pose.contact == contact,
+		"Racket finds reachable contact without changing the snapshot on side %d" % side
+	)
 	for tick in 23:
 		pose.stroke_age += DT
 		player.sync(anchor, Vector3.ZERO, Vector3.ZERO, DT, pose)
@@ -114,8 +130,14 @@ func _skinning(check: Callable, player: Athlete, side: float) -> void:
 	var rig := player.kit.rig
 	var body := player.kit.skin
 	var skin := body.skin
-	check.call(body.get_node(body.skeleton) == rig and rig.get_bone_count() == 15
-		and skin.get_bind_count() == 15, "Full Blender skeleton drives the athlete on side %d" % side)
+	check.call(
+		(
+			body.get_node(body.skeleton) == rig
+			and rig.get_bone_count() == 15
+			and skin.get_bind_count() == 15
+		),
+		"Full Blender skeleton drives the athlete on side %d" % side
+	)
 
 	# Find a real vertex at the racket rim. The editor uses named skin binds
 	# while a GLTFDocument may use indices before the first editor import.
@@ -133,7 +155,11 @@ func _skinning(check: Callable, player: Athlete, side: float) -> void:
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var vertex := -1
 	for i in vertices.size():
-		if bones[i * 4] == slot and weights[i * 4] > 0.99 and vertices[i].distance_to(rest_tip) < 0.02:
+		if (
+			bones[i * 4] == slot
+			and weights[i * 4] > 0.99
+			and vertices[i].distance_to(rest_tip) < 0.02
+		):
 			vertex = i
 			break
 	check.call(vertex >= 0, "Racket geometry is bound to the hitting hand on side %d" % side)
@@ -162,5 +188,7 @@ func _skinning(check: Callable, player: Athlete, side: float) -> void:
 		var hand := rig.global_transform * rig.get_bone_global_pose(grip)
 		var error := (hand * local_tip).distance_to(player.kit.racket.global_transform * rim)
 		var centre := hand * (Vector3.UP * Kit.GRIP_TO_CENTRE)
-		check.call(error < 0.021 and centre.distance_to(pose.contact) < 0.03,
-			"%s aligns the skinned rim with the grip and shuttle on side %d" % [pose.stroke, side])
+		check.call(
+			error < 0.021 and centre.distance_to(pose.contact) < 0.03,
+			"%s aligns the skinned rim with the grip and shuttle on side %d" % [pose.stroke, side]
+		)

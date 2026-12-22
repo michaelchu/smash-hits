@@ -21,7 +21,11 @@ func _init(config: Config) -> void:
 ## first and second are positions of players team and team + 2. On serves
 ## the caller must use the designated receiver instead of this forecast.
 func chaser(
-	team: int, first: Vector3, second: Vector3, bird: Vector3, velocity: Vector3,
+	team: int,
+	first: Vector3,
+	second: Vector3,
+	bird: Vector3,
+	velocity: Vector3,
 	human_claim := false
 ) -> int:
 	var side := 1 if team == 0 else -1
@@ -83,7 +87,9 @@ func cover(id: int, own: Vector3, partner: Vector3, attacking: bool) -> Vector3:
 	if attacking:
 		var front := absf(own.z) < absf(partner.z) or (own.z == partner.z and id < 2)
 		width = _config.service_stance
-		depth = _config.short_service if front else (_config.start_depth + _config.long_service) * 0.5
+		depth = (
+			_config.short_service if front else (_config.start_depth + _config.long_service) * 0.5
+		)
 	return Vector3(wing * width, 0.0, side * depth)
 
 
@@ -105,8 +111,11 @@ func steer(id: int, own: Vector3, partner: Vector3, desired_direction: Vector2) 
 	# position here could reverse the sidestep halfway through the pass.
 	var step := Vector2(partner.x, partner.z) + tangent * _config.lunge_distance
 	var depth := step.y if id % 2 == 0 else -step.y
-	if absf(step.x) > _config.doubles_half_width + _config.side_runoff \
-			or depth < _config.net_standoff or depth > _config.half_length + _config.back_runoff:
+	if (
+		absf(step.x) > _config.doubles_half_width + _config.side_runoff
+		or depth < _config.net_standoff
+		or depth > _config.half_length + _config.back_runoff
+	):
 		tangent = -tangent
 	var bypass := 1.0 - smoothstep(_config.reach, 2.0 * _config.reach, gap)
 	var close := 1.0 - smoothstep(_config.reach * 0.5, _config.reach, gap)

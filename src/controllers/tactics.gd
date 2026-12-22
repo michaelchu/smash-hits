@@ -2,12 +2,12 @@ extends RefCounted
 
 ## A CPU on the -Z side. Observe once per live tick, then send its requests
 ## through the same footwork, contact and shot resolution as a human's.
+enum Difficulty { EASY, NORMAL, HARD }
+enum Style { ALL_ROUNDER, ATTACKER, DEFENDER, TECHNICIAN, COUNTERATTACKER }
+
 const Config := preload("res://src/simulation/config.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Movement := preload("res://src/simulation/movement.gd")
-
-enum Difficulty { EASY, NORMAL, HARD }
-enum Style { ALL_ROUNDER, ATTACKER, DEFENDER, TECHNICIAN, COUNTERATTACKER }
 
 const STYLES := ["All-rounder", "Attacker", "Defender", "Technician", "Counter"]
 const LEVELS := ["Easy", "Normal", "Hard"]
@@ -47,7 +47,10 @@ var _previous: StringName = &""
 
 
 func _init(
-	config: Config, seed_value: int, level: int = Difficulty.NORMAL, profile: int = Style.ALL_ROUNDER
+	config: Config,
+	seed_value: int,
+	level: int = Difficulty.NORMAL,
+	profile: int = Style.ALL_ROUNDER
 ) -> void:
 	_config = config
 	_flight = Flight.new(config)
@@ -193,7 +196,9 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, opponen
 	_previous = &"drop" if action == &"slice" else action
 
 
-func _choose_shot(bird: Vector3, velocity: Vector3, opponent: Vector3, stretch: float) -> StringName:
+func _choose_shot(
+	bird: Vector3, velocity: Vector3, opponent: Vector3, stretch: float
+) -> StringName:
 	var weights: Vector4 = PREFERENCES[style]
 	var front := -bird.z <= _config.net_play_depth
 	if opponent.z < 2.5:
@@ -220,8 +225,13 @@ func _choose_shot(bird: Vector3, velocity: Vector3, opponent: Vector3, stretch: 
 	for i in SHOTS.size():
 		roll -= weights[i]
 		if roll < 0.0:
-			if SHOTS[i] == &"drop" and style == Style.TECHNICIAN and not front \
-					and bird.y >= _config.slice_height and _rng.randf() < 0.4:
+			if (
+				SHOTS[i] == &"drop"
+				and style == Style.TECHNICIAN
+				and not front
+				and bird.y >= _config.slice_height
+				and _rng.randf() < 0.4
+			):
 				return &"slice"
 			return SHOTS[i]
 	return &"clear"

@@ -2,9 +2,10 @@ extends RefCounted
 
 ## Eight feeds on a dedicated singles court. The coach sets the initial
 ## flight and judges the resulting stroke and official landing.
+enum Drill { CLEAR, DROP, SMASH, FOOTWORK }
+
 const Simulation := preload("res://src/simulation/match.gd")
 const Rules := preload("res://src/simulation/rules.gd")
-enum Drill { CLEAR, DROP, SMASH, FOOTWORK }
 const LABELS := ["Clears", "Drops", "Smashes", "Footwork"]
 const TOTAL := 8
 const STROKES := [&"clear", &"drop", &"smash", &"clear"]
@@ -25,7 +26,8 @@ var timed: int
 var clean: int
 var score: int
 var complete: bool:
-	get: return attempts == TOTAL
+	get:
+		return attempts == TOTAL
 
 var _game: Simulation
 var _started: bool
@@ -63,7 +65,9 @@ func _set_up(position: Vector3) -> void:
 		depth = config.drop.x
 	elif drill == Drill.SMASH:
 		depth = config.smash.x
-	target = Vector3(side * (config.half_width - radius), 0, -minf(depth, config.half_length - radius))
+	target = Vector3(
+		side * (config.half_width - radius), 0, -minf(depth, config.half_length - radius)
+	)
 	_game.board.restart(Simulation.CPU)
 	_game.receiver = Simulation.HUMAN
 	_game.human = position
@@ -97,15 +101,19 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 		var interval := minf(dt, Simulation.MAX_INTERVAL)
 		var resting := _game.waiting
 		var position := _game.human
-		if not resting and _game.receiver == Simulation.HUMAN and action in [
-			&"clear", &"drop", &"smash", &"drive", &"slice"
-		]:
+		if (
+			not resting
+			and _game.receiver == Simulation.HUMAN
+			and action in [&"clear", &"drop", &"smash", &"drive", &"slice"]
+		):
 			_note = _miss_hint()
 		_game.step(interval, movement, aim, action, sprint)
 		if not resting and _game.waiting:
 			_judge()
 		elif resting and _game.pause == 0:
-			_set_up(position if drill == Drill.FOOTWORK else Vector3(0, 0, _game.config.start_depth))
+			_set_up(
+				position if drill == Drill.FOOTWORK else Vector3(0, 0, _game.config.start_depth)
+			)
 			if not complete:
 				_feed()
 		action = &""
@@ -113,7 +121,10 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 
 
 func _miss_hint() -> String:
-	if _game.velocity.y > 0 or _game.bird.y > _game.config.max_contact + _game.human_feet.jump_height:
+	if (
+		_game.velocity.y > 0
+		or _game.bird.y > _game.config.max_contact + _game.human_feet.jump_height
+	):
 		return "Early   •   Wait for the shuttle to drop"
 	if _game.bird.y < _timing_height:
 		return "Late   •   Swing earlier"
@@ -136,7 +147,9 @@ func _judge() -> void:
 	elif _game.outcome == Rules.Outcome.OUT:
 		_note = "Out   •   Set your feet before swinging"
 	elif _game.outcome != Rules.Outcome.DOWN:
-		_note = "Net   •   Take the shuttle higher" if _game.outcome == Rules.Outcome.NET else "Short"
+		_note = (
+			"Net   •   Take the shuttle higher" if _game.outcome == Rules.Outcome.NET else "Short"
+		)
 	elif _game.point_contact.distance_to(target) > radius:
 		_note = "In   •   Aim for the ring with the arrow keys"
 	else:
@@ -155,6 +168,10 @@ func hint() -> String:
 	if _game.receiver == Simulation.CPU:
 		var timing := "On time" if _game.human_feet.contact.y >= _timing_height else "Late"
 		return "%s   •   %d%% quality" % [timing, roundi(_game.human_feet.quality * 100)]
+	return _approach_hint(cue)
+
+
+func _approach_hint(cue: String) -> String:
 	if _game.reachable(_game.human) and _game.bird.y >= _timing_height:
 		return "NOW   •   " + cue
 	if _game.velocity.y < 0 and _game.bird.y < _timing_height:
@@ -171,15 +188,26 @@ func hint() -> String:
 ## Cursor, opening height and closing height in a left-to-right display.
 ## The window measures height. Feet and balance still determine a real hit.
 func timing_meter() -> Vector3:
-	if not _started or complete or _game.waiting or _game.receiver != Simulation.HUMAN or _game.velocity.y >= 0:
+	if (
+		not _started
+		or complete
+		or _game.waiting
+		or _game.receiver != Simulation.HUMAN
+		or _game.velocity.y >= 0
+	):
 		return Vector3(-1, 0, 0)
 	var high := _game.config.max_contact + _game.human_feet.jump_height
 	var start := high + METER_APPROACH
 	var end := _timing_height - METER_LATE
-	return Vector3(clampf(inverse_lerp(start, end, _game.bird.y), 0.0, 1.0),
-		inverse_lerp(start, end, high), inverse_lerp(start, end, _timing_height))
+	return Vector3(
+		clampf(inverse_lerp(start, end, _game.bird.y), 0.0, 1.0),
+		inverse_lerp(start, end, high),
+		inverse_lerp(start, end, _timing_height)
+	)
 
 
 func summary() -> String:
-	return "%d/%d targets   •   %d hits   •   %d on time   •   %d clean" % [
-		score, TOTAL, hits, timed, clean]
+	return (
+		"%d/%d targets   •   %d hits   •   %d on time   •   %d clean"
+		% [score, TOTAL, hits, timed, clean]
+	)

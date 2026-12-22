@@ -36,13 +36,22 @@ func run(check: Callable, root: Window) -> bool:
 	var first_pitch := a.pitch_scale
 	var first_gain := a.volume_linear
 	audio.impact(&"jump_smash", 90.0, right)
-	check.call(a.playing and b.playing and a.stream == audio._bank.stream(&"touch", -1)
-			and b.stream == audio._bank.stream(&"smash", 1), "Near and far racket tails overlap")
+	check.call(
+		(
+			a.playing
+			and b.playing
+			and a.stream == audio._bank.stream(&"touch", -1)
+			and b.stream == audio._bank.stream(&"smash", 1)
+		),
+		"Near and far racket tails overlap"
+	)
 	check.call(b.volume_linear > 2.0 * first_gain, "Smash is stronger than a net touch")
 	audio.stop_all()
 	audio.impact(&"net", 5.0, left)
-	check.call(a.pitch_scale == first_pitch and a.volume_linear == first_gain and not b.playing,
-			"Restart resets voice selection and cue variation")
+	check.call(
+		a.pitch_scale == first_pitch and a.volume_linear == first_gain and not b.playing,
+		"Restart resets voice selection and cue variation"
+	)
 
 	var contact := audio.get_node("CONTACT") as AudioStreamPlayer
 	audio.net(left)
@@ -66,8 +75,10 @@ func run(check: Callable, root: Window) -> bool:
 	var gain := 0.0
 	for player: AudioStreamPlayer in audio.get_children():
 		gain += player.volume_linear
-	check.call(audio.get_child_count() == 7 and gain * Bank.PEAK < 0.9,
-			"Repeated events use bounded voices with mix headroom")
+	check.call(
+		audio.get_child_count() == 7 and gain * Bank.PEAK < 0.9,
+		"Repeated events use bounded voices with mix headroom"
+	)
 	audio.set_enabled(false)
 	audio.impact(&"clear", 30.0, left)
 	audio.ui(true)
@@ -75,8 +86,10 @@ func run(check: Callable, root: Window) -> bool:
 	audio.free()
 	# Let the mixer retire stopped voices while we compare PCM buffers.
 	_test_samples(bank, check)
-	check.call(AudioServer.bus_count == bus_count and AudioServer.is_bus_mute(0) == master_mute,
-			"Match audio leaves the global bus layout and mute state alone")
+	check.call(
+		AudioServer.bus_count == bus_count and AudioServer.is_bus_mute(0) == master_mute,
+		"Match audio leaves the global bus layout and mute state alone"
+	)
 	return _impact_events(check)
 
 
@@ -92,8 +105,14 @@ func _impact_events(check: Callable) -> bool:
 		audio.sync(frame, DT)
 		if coach.complete:
 			break
-	check.call(coach.complete and audio.events.size() == Training.TOTAL
-		and audio.events.count(&"lift") == Training.TOTAL, "Every missed practice feed has one impact")
+	check.call(
+		(
+			coach.complete
+			and audio.events.size() == Training.TOTAL
+			and audio.events.count(&"lift") == Training.TOTAL
+		),
+		"Every missed practice feed has one impact"
+	)
 
 	audio.reset()
 	audio.events.clear()
@@ -112,8 +131,10 @@ func _impact_events(check: Callable) -> bool:
 		audio.sync(frame, 0.0)
 		if game.score[1] == 2:
 			break
-	check.call(game.score == [0, 2] and audio.events == [&"serve", &"clear", &"serve"],
-		"Service, return and the next serve each sound once across repeated frames")
+	check.call(
+		game.score == [0, 2] and audio.events == [&"serve", &"clear", &"serve"],
+		"Service, return and the next serve each sound once across repeated frames"
+	)
 	audio.free()
 	return true
 
@@ -130,15 +151,27 @@ func _test_samples(bank: Bank, check: Callable) -> void:
 	for key: StringName in bank._sounds:
 		var wav := bank.stream(key)
 		var pcm := wav.data
-		check.call(wav.stereo and wav.format == AudioStreamWAV.FORMAT_16_BITS
-				and wav.mix_rate == Bank.RATE and other.stream(key).data == pcm,
-				"%s synthesizes repeatable stereo PCM" % key)
+		check.call(
+			(
+				wav.stereo
+				and wav.format == AudioStreamWAV.FORMAT_16_BITS
+				and wav.mix_rate == Bank.RATE
+				and other.stream(key).data == pcm
+			),
+			"%s synthesizes repeatable stereo PCM" % key
+		)
 		var peak := 0
 		for i in range(0, pcm.size(), 2):
 			peak = maxi(peak, absi(pcm.decode_s16(i)))
-		check.call(pcm.decode_u32(0) == 0 and pcm.decode_u32(pcm.size() - 4) == 0
-				and peak > 0 and peak <= roundi(Bank.PEAK * 32767.0),
-				"%s has audible samples, bounded peaks and quiet endpoints" % key)
+		check.call(
+			(
+				pcm.decode_u32(0) == 0
+				and pcm.decode_u32(pcm.size() - 4) == 0
+				and peak > 0
+				and peak <= roundi(Bank.PEAK * 32767.0)
+			),
+			"%s has audible samples, bounded peaks and quiet endpoints" % key
+		)
 	var left := bank.stream(&"clear", -1).data
 	var right := bank.stream(&"clear", 1).data
 	var mirrored := true

@@ -7,8 +7,22 @@ const KEYS := [
 	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_U, KEY_P, KEY_N],
 ]
 const ACTIONS := [
-	{KEY_SPACE: &"serve", KEY_F: &"clear", KEY_G: &"drop", KEY_H: &"smash", KEY_R: &"drive", KEY_T: &"slice"},
-	{KEY_ENTER: &"serve", KEY_J: &"clear", KEY_K: &"drop", KEY_L: &"smash", KEY_I: &"drive", KEY_O: &"slice"},
+	{
+		KEY_SPACE: &"serve",
+		KEY_F: &"clear",
+		KEY_G: &"drop",
+		KEY_H: &"smash",
+		KEY_R: &"drive",
+		KEY_T: &"slice"
+	},
+	{
+		KEY_ENTER: &"serve",
+		KEY_J: &"clear",
+		KEY_K: &"drop",
+		KEY_L: &"smash",
+		KEY_I: &"drive",
+		KEY_O: &"slice"
+	},
 ]
 
 var _held: Dictionary[int, bool] = {}

@@ -2,6 +2,8 @@ extends RefCounted
 
 ## Stable athlete IDs. Parity selects the scoring side. XOR 2 selects
 ## a doubles partner. Every participant uses the same physical feet.
+enum Kind { SINGLES, DOUBLES, VERSUS }
+
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Command := preload("res://src/simulation/player_command.gd")
@@ -12,7 +14,6 @@ const Tactics := preload("res://src/controllers/tactics.gd")
 const Movement := preload("res://src/simulation/movement.gd")
 const Shots := preload("res://src/simulation/shots.gd")
 
-enum Kind { SINGLES, DOUBLES, VERSUS }
 const ALLY := 2
 
 var kind: Kind
@@ -33,7 +34,7 @@ func _init(config: Config, seed_value: int, level: int, style: int, format: Kind
 	kind = format
 	if kind == Kind.DOUBLES:
 		_coverage = Coverage.new(config)
-	for id in (4 if _coverage else 2):
+	for id in 4 if _coverage else 2:
 		var controlled := id == 0 or kind == Kind.VERSUS
 		var speed := config.human_speed if controlled else config.cpu_speed
 		players.append(Footwork.new(config, 1.0 if id % 2 == 0 else -1.0, speed))
@@ -72,16 +73,27 @@ func next_shot(team: int, bird: Vector3, velocity: Vector3, board: Board, servin
 	var possession_changed := assigned % 2 != team
 	assigned = team
 	if board is Doubles:
-		assigned = board.receiver_id() if serving else _coverage.chaser(
-			team, players[team].position, players[team + 2].position, bird, velocity)
+		assigned = (
+			board.receiver_id()
+			if serving
+			else _coverage.chaser(
+				team, players[team].position, players[team + 2].position, bird, velocity
+			)
+		)
 		if possession_changed:
 			for feet in players:
 				feet.cancel_swing()
 
 
 func prepare(
-	dt: float, team: int, bird: Vector3, velocity: Vector3, cpu_enabled: bool,
-	near: Command, far: Command, new_press: bool
+	dt: float,
+	team: int,
+	bird: Vector3,
+	velocity: Vector3,
+	cpu_enabled: bool,
+	near: Command,
+	far: Command,
+	new_press: bool
 ) -> void:
 	for id in players.size():
 		var feet := players[id]
@@ -106,7 +118,9 @@ func prepare(
 				feet.prepare(command.action, command.aim, bird, command.movement)
 
 
-func _observe(id: int, dt: float, team: int, bird: Vector3, velocity: Vector3, out: Command) -> void:
+func _observe(
+	id: int, dt: float, team: int, bird: Vector3, velocity: Vector3, out: Command
+) -> void:
 	var ai := controllers[id]
 	var receiving := id == assigned if _coverage else id == team
 	var own := players[id].position
@@ -148,8 +162,17 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 		var start := bird - Vector3.UP * feet.jump_height
 		var finish := end - Vector3.UP * feet.height_after(time)
 		var available := maxf(0.0, _config.swing_cooldown - feet.stroke_age) / time
-		var fraction := Movement.contact_fraction(feet.position, feet.predicted(), start, finish,
-			_config.reach, Shots.minimum(feet.swing, _config), _config.max_contact, available, _config)
+		var fraction := Movement.contact_fraction(
+			feet.position,
+			feet.predicted(),
+			start,
+			finish,
+			_config.reach,
+			Shots.minimum(feet.swing, _config),
+			_config.max_contact,
+			available,
+			_config
+		)
 		if fraction >= 0 and fraction < first and feet.swing_active_at(time * fraction):
 			first = fraction
 			striker = id

@@ -27,16 +27,16 @@ var competition := false
 var link: Session
 var keyboard := Keyboard.new()
 var network_blocked := false
-var _wait := 0.0
 var training: Training
 var replay := Replay.new()
 var sound := Audio.new()
 var sound_enabled := true
 var simulation := Simulation.new()
-var _forecast := Contacts.new(Flight.new(simulation.config))
 var controls := Human.new()
 var view := MatchView.new()
 var frame := Frame.new()
+var _forecast := Contacts.new(Flight.new(simulation.config))
+var _wait := 0.0
 
 
 func _ready() -> void:
@@ -118,7 +118,7 @@ func _replay_key(event: InputEvent) -> void:
 	if event.is_action_pressed(&"replay") or event.is_action_pressed(&"ui_cancel"):
 		stop_replay()
 		return
-	elif event.is_action_pressed(&"serve"):
+	if event.is_action_pressed(&"serve"):
 		replay.slow = not replay.slow
 	elif event.is_action_pressed(&"replay_pause"):
 		replay.frozen = not replay.frozen
@@ -219,36 +219,60 @@ func _present(delta: float) -> void:
 
 func _hint() -> String:
 	if simulation.waiting:
-		if simulation.board.game_over and simulation.pause == 0:
-			if competition and simulation.board.winner >= 0:
-				return "SPACE    Return to tour"
-			var shared := simulation.kind == Simulation.Kind.VERSUS and not link
-			var keys := "SPACE or ENTER" if shared else "SPACE"
-			return keys + ("    Rematch" if simulation.board.winner >= 0 else "    Next game")
-		if not simulation.feedback.is_empty():
-			return simulation.feedback
-		if simulation.kind == Simulation.Kind.VERSUS:
-			if link:
-				return "SPACE    High serve       K    Short serve" if simulation.server == link.side else "Waiting for service"
-			return "MINT     Space   High serve     G   Short" if simulation.server == 0 else "GOLD     Enter   High serve     K   Short"
-		if simulation.kind == Simulation.Kind.DOUBLES:
-			if simulation.server_id == 2:
-				return "SPACE    Partner serves"
-			if simulation.lineup.assigned == 2:
-				return "SPACE    Partner receives"
-		if simulation.server == Simulation.HUMAN:
-			return "SPACE    High serve       K    Short serve"
-		return "SPACE    Receive"
+		return _waiting_hint()
 	if simulation.kind == Simulation.Kind.VERSUS:
-		var side := simulation.receiver
-		if link and link.side != side:
-			return ""
-		if simulation.lineup.players[side].lunging():
-			return ""
-		return _stroke_hint(side)
+		return _versus_hint()
 	if simulation.receiver != Simulation.HUMAN:
 		return _recovery_hint()
 	return _return_hint()
+
+
+func _waiting_hint() -> String:
+	if simulation.board.game_over and simulation.pause == 0:
+		if competition and simulation.board.winner >= 0:
+			return "SPACE    Return to tour"
+		var shared := simulation.kind == Simulation.Kind.VERSUS and not link
+		var keys := "SPACE or ENTER" if shared else "SPACE"
+		return keys + ("    Rematch" if simulation.board.winner >= 0 else "    Next game")
+	if not simulation.feedback.is_empty():
+		return simulation.feedback
+	if simulation.kind == Simulation.Kind.VERSUS:
+		return _versus_serve_hint()
+	return _serve_hint()
+
+
+func _versus_serve_hint() -> String:
+	if link:
+		return (
+			"SPACE    High serve       K    Short serve"
+			if simulation.server == link.side
+			else "Waiting for service"
+		)
+	return (
+		"MINT     Space   High serve     G   Short"
+		if simulation.server == 0
+		else "GOLD     Enter   High serve     K   Short"
+	)
+
+
+func _serve_hint() -> String:
+	if simulation.kind == Simulation.Kind.DOUBLES:
+		if simulation.server_id == 2:
+			return "SPACE    Partner serves"
+		if simulation.lineup.assigned == 2:
+			return "SPACE    Partner receives"
+	if simulation.server == Simulation.HUMAN:
+		return "SPACE    High serve       K    Short serve"
+	return "SPACE    Receive"
+
+
+func _versus_hint() -> String:
+	var side := simulation.receiver
+	if link and link.side != side:
+		return ""
+	if simulation.lineup.players[side].lunging():
+		return ""
+	return _stroke_hint(side)
 
 
 func _recovery_hint() -> String:

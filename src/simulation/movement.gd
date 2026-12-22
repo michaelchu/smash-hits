@@ -6,16 +6,35 @@ const EPSILON := 0.000001
 
 
 static func reachable(body: Vector3, bird: Vector3, config: Config) -> bool:
-	return contact_fraction(body, body, bird, bird, config.reach, config.min_contact,
-		config.max_contact, 0.0, config) >= 0.0
+	return (
+		contact_fraction(
+			body,
+			body,
+			bird,
+			bird,
+			config.reach,
+			config.min_contact,
+			config.max_contact,
+			0.0,
+			config
+		)
+		>= 0.0
+	)
 
 
 ## Earliest fraction in [0, 1] where the moving shuttle enters the moving
 ## reach cylinder. Restrict height, court side and radius at the SAME time.
 ## A negative result indicates no intersection during the active swing.
 static func contact_fraction(
-	body: Vector3, next_body: Vector3, bird: Vector3, next_bird: Vector3,
-	radius: float, low: float, high: float, earliest := 0.0, config: Config = null
+	body: Vector3,
+	next_body: Vector3,
+	bird: Vector3,
+	next_bird: Vector3,
+	radius: float,
+	low: float,
+	high: float,
+	earliest := 0.0,
+	config: Config = null
 ) -> float:
 	# Allow a micrometre of rounding at inclusive Vector3 boundaries.
 	low -= EPSILON

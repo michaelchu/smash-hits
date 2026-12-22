@@ -167,7 +167,9 @@ func preview(input: Vector2, dt: float, sprint: bool = false) -> Vector3:
 	if direction.z * _side > 0.0:
 		speed *= lerpf(1.0, _config.backpedal_ratio, direction.z * _side)
 	if _sprinting:
-		speed *= lerpf(1.0, _config.sprint_ratio, smoothstep(0.0, _config.fatigue_threshold, energy))
+		speed *= lerpf(
+			1.0, _config.sprint_ratio, smoothstep(0.0, _config.fatigue_threshold, energy)
+		)
 	var target := direction * speed * lerpf(1.0, _config.recovery_ratio, recovery)
 	var braking := target.dot(velocity) < velocity.length_squared()
 	var acceleration := _config.braking if braking else _config.acceleration
@@ -179,7 +181,9 @@ func preview(input: Vector2, dt: float, sprint: bool = false) -> Vector3:
 	_end_position = position + 0.5 * (velocity + _end_velocity) * dt
 	var limit := _config.doubles_half_width + _config.side_runoff
 	var x := clampf(_end_position.x, -limit, limit)
-	var depth := clampf(_end_position.z * _side, _config.net_standoff, _config.half_length + _config.back_runoff)
+	var depth := clampf(
+		_end_position.z * _side, _config.net_standoff, _config.half_length + _config.back_runoff
+	)
 	if not is_equal_approx(x, _end_position.x):
 		_end_velocity.x = 0.0
 	if not is_equal_approx(depth, _end_position.z * _side):
@@ -194,7 +198,9 @@ func separate(normal: Vector3, distance: float) -> float:
 	var before := _end_position
 	var moved := before + normal * distance
 	var limit := _config.doubles_half_width + _config.side_runoff
-	var depth := clampf(moved.z * _side, _config.net_standoff, _config.half_length + _config.back_runoff)
+	var depth := clampf(
+		moved.z * _side, _config.net_standoff, _config.half_length + _config.back_runoff
+	)
 	_end_position = Vector3(clampf(moved.x, -limit, limit), 0, _side * depth)
 	if _end_velocity.dot(normal) < 0.0:
 		_end_velocity = _end_velocity.slide(normal)

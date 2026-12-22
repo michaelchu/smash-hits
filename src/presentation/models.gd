@@ -1,5 +1,6 @@
 extends RefCounted
 
+
 ## The exported game uses Godot's packed imports. A source checkout can
 ## also start via --script before the editor has built its import cache.
 static func instantiate(path: String) -> Node3D:

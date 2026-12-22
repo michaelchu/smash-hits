@@ -70,17 +70,23 @@ func hint_side() -> int:
 
 func hitter_pose() -> Pose:
 	match hitter:
-		2: return ally_pose
-		3: return rival_pose
-		1: return far_pose
+		2:
+			return ally_pose
+		3:
+			return rival_pose
+		1:
+			return far_pose
 	return near_pose
 
 
 func receiver_position() -> Vector3:
 	match assigned:
-		2: return ally
-		3: return rival
-		1: return cpu
+		2:
+			return ally
+		3:
+			return rival
+		1:
+			return cpu
 	return human
 
 

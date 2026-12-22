@@ -14,31 +14,46 @@ func run(check: Callable, _root: Window) -> bool:
 	flight.advance(state, 2.0)
 	var t := 2.0 * terminal / c.aerodynamic_length
 	check.call(absf(state.velocity.y + terminal * tanh(t)) < 0.0001, "Vertical drop velocity")
-	check.call(absf(state.position.y + c.aerodynamic_length * log(cosh(t))) < 0.0001,
-		"Vertical drop distance")
+	check.call(
+		absf(state.position.y + c.aerodynamic_length * log(cosh(t))) < 0.0001,
+		"Vertical drop distance"
+	)
 	flight.advance(state, 5.0)
 	check.call(absf(state.velocity.y + 6.7179) < 0.001, "Terminal speed in still air")
-	check.call(flight.acceleration(Vector3(30, 40, 0)).is_equal_approx(
-		Vector3.DOWN * c.gravity - Vector3(30, 40, 0) * (50.0 / 4.6)), "Drag uses full speed")
+	check.call(
+		flight.acceleration(Vector3(30, 40, 0)).is_equal_approx(
+			Vector3.DOWN * c.gravity - Vector3(30, 40, 0) * (50.0 / 4.6)
+		),
+		"Drag uses full speed"
+	)
 
 	# Cohen et al., Fig. 10 initial conditions. Coordinates are independent
 	# numerical reference solutions of the model, not experimental samples.
-	for case: Vector4 in [Vector4(37.6, 38, 5.999660, 3.878777), Vector4(32.3, 12, 6.808025, 0.631749)]:
+	for case: Vector4 in [
+		Vector4(37.6, 38, 5.999660, 3.878777), Vector4(32.3, 12, 6.808025, 0.631749)
+	]:
 		var angle := deg_to_rad(case.y)
 		var initial := Vector3(cos(angle), sin(angle), 0) * case.x
 		for hz: int in [60, 120]:
 			state.reset(Vector3.ZERO, initial)
 			for tick in hz / 2:
 				flight.advance(state, 1.0 / hz)
-			check.call(state.position.distance_to(Vector3(case.z, case.w, 0)) < 0.0002,
-				"Reference flight at %.1f m/s, %d Hz" % [case.x, hz])
+			check.call(
+				state.position.distance_to(Vector3(case.z, case.w, 0)) < 0.0002,
+				"Reference flight at %.1f m/s, %d Hz" % [case.x, hz]
+			)
 
 	# A level smash without gravity loses half its speed after L * log(2).
 	c.gravity = 0.0
 	state.reset(Vector3.ZERO, Vector3.RIGHT * 100.0)
 	flight.advance(state, c.aerodynamic_length / 100.0)
-	check.call(absf(state.position.x - c.aerodynamic_length * log(2.0)) < 0.0001
-		and absf(state.velocity.x - 50.0) < 0.001, "Analytic drag-only half speed")
+	check.call(
+		(
+			absf(state.position.x - c.aerodynamic_length * log(2.0)) < 0.0001
+			and absf(state.velocity.x - 50.0) < 0.001
+		),
+		"Analytic drag-only half speed"
+	)
 	c.gravity = 9.81
 	var mirror := Vector3(-1, 1, -1)
 	for length: float in [3.5, 4.6, 6.0]:
@@ -49,12 +64,20 @@ func run(check: Callable, _root: Window) -> bool:
 		state.reset(origin, velocity)
 		for tick in 210:
 			flight.advance(state, 1.0 / 120.0)
-		check.call(state.position.distance_to(target) < 0.001, "Crosscourt solve at L=%.1f" % length)
-		check.call(flight.launch(origin * mirror, target * mirror, 1.75).is_equal_approx(
-			velocity * mirror), "Mirrored launch at L=%.1f" % length)
+		check.call(
+			state.position.distance_to(target) < 0.001, "Crosscourt solve at L=%.1f" % length
+		)
+		check.call(
+			flight.launch(origin * mirror, target * mirror, 1.75).is_equal_approx(
+				velocity * mirror
+			),
+			"Mirrored launch at L=%.1f" % length
+		)
 	for duration: float in [0.0, NAN, 1850.0]:
-		check.call(flight.launch(Vector3.UP, Vector3.ZERO, duration) == Vector3.ZERO,
-			"Invalid shot duration fails safely")
+		check.call(
+			flight.launch(Vector3.UP, Vector3.ZERO, duration) == Vector3.ZERO,
+			"Invalid shot duration fails safely"
+		)
 
 	# Expected values are apex, crossing height, floor depth and duration.
 	for rate: int in [60, 120]:
@@ -96,7 +119,9 @@ func _trajectory(check: Callable, hz: int, action: StringName, expected: Vector4
 	check.call(absf(apex - expected.x) < 0.002, label + " apex")
 	check.call(absf(net - expected.y) < 0.002, label + " crossing")
 	var x := -0.9 if action == &"serve" else 0.0
-	check.call(game.score == [1, 0] and game.bird.distance_to(Vector3(x, 0, -expected.z)) < 0.001,
-		label + " touchdown")
+	check.call(
+		game.score == [1, 0] and game.bird.distance_to(Vector3(x, 0, -expected.z)) < 0.001,
+		label + " touchdown"
+	)
 	check.call(absf(float(ticks) / hz - expected.w) <= 1.0 / hz + 0.0001, label + " duration")
 	return true

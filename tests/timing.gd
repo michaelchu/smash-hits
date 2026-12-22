@@ -66,8 +66,10 @@ func run(check: Callable, _root: Window) -> bool:
 	low.bird = low.human + Vector3(0, 1.5, -1.37)
 	low.velocity = Vector3.BACK * 6
 	low.step(DT, Vector2.ZERO, 0, &"smash")
-	check.call(low.receiver == Match.HUMAN and low.feedback == "Too low to smash",
-		"Low smash entering reach reports height, not distance")
+	check.call(
+		low.receiver == Match.HUMAN and low.feedback == "Too low to smash",
+		"Low smash entering reach reports height, not distance"
+	)
 	for tick in 12:
 		low.step(DT, Vector2.ZERO, 0, &"")
 	check.call(low.feedback == "Too low to smash", "Low contact feedback lasts more than one tick")
@@ -82,13 +84,17 @@ func run(check: Callable, _root: Window) -> bool:
 		short.step(DT, Vector2.ZERO, 0, &"")
 		if short.waiting:
 			break
-	check.call(short.outcome == Rules.Outcome.SHORT and short.score == [0, 1],
-		"An underpowered serve falling on the human side loses the point")
+	check.call(
+		short.outcome == Rules.Outcome.SHORT and short.score == [0, 1],
+		"An underpowered serve falling on the human side loses the point"
+	)
 
 	for shot: StringName in [&"clear", &"drop", &"smash"]:
 		for seed_value in [0, 1, 2, 27, 42]:
-			check.call(_same_rally(shot, seed_value),
-				"60 and 120 Hz agree on %s rally, seed %d" % [shot, seed_value])
+			check.call(
+				_same_rally(shot, seed_value),
+				"60 and 120 Hz agree on %s rally, seed %d" % [shot, seed_value]
+			)
 	return true
 
 
@@ -114,9 +120,16 @@ func _same_rally(shot: StringName, seed_value: int) -> bool:
 		slow.step(2.0 * DT, move, aim, action)
 		fast.step(DT, move, aim, action)
 		fast.step(DT, move, aim, &"")
-		if slow.score != fast.score or slow.receiver != fast.receiver or slow.waiting != fast.waiting:
+		if (
+			slow.score != fast.score
+			or slow.receiver != fast.receiver
+			or slow.waiting != fast.waiting
+		):
 			return false
-		if slow.bird.distance_to(fast.bird) > 0.001 or slow.velocity.distance_to(fast.velocity) > 0.001:
+		if (
+			slow.bird.distance_to(fast.bird) > 0.001
+			or slow.velocity.distance_to(fast.velocity) > 0.001
+		):
 			return false
 		if slow.waiting or returns == 4:
 			return returns > 0

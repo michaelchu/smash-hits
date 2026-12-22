@@ -22,8 +22,13 @@ func _ready() -> void:
 
 
 func sync(
-	human: Vector3, cpu: Vector3, bird: Vector3, velocity: Vector3, delta: float,
-	human_pose: Pose = null, cpu_pose: Pose = null
+	human: Vector3,
+	cpu: Vector3,
+	bird: Vector3,
+	velocity: Vector3,
+	delta: float,
+	human_pose: Pose = null,
+	cpu_pose: Pose = null
 ) -> void:
 	_human.sync(human, bird, velocity, delta, human_pose)
 	_cpu.sync(cpu, bird, velocity, delta, cpu_pose)

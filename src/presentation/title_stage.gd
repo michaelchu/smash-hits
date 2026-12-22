@@ -43,8 +43,13 @@ func enter(view: MatchView) -> void:
 	_hero.kit.skin.layers = HERO_LAYER
 	_hud_visible = view._hud.visible
 	view._hud.hide()
-	for node: Node3D in [view._actors._cpu, view._actors._marker, view._actors._shuttle,
-			view.guide, view._court._service_box]:
+	for node: Node3D in [
+		view._actors._cpu,
+		view._actors._marker,
+		view._actors._shuttle,
+		view.guide,
+		view._court._service_box
+	]:
 		if node.visible:
 			_hidden.append(node)
 			node.hide()
@@ -109,7 +114,9 @@ func _pose(kit: Kit) -> void:
 		var sign_x := -1.0 if i == 0 else 1.0
 		var hip := pelvis + Vector3(0.109 * sign_x, 0, 0)
 		var foot := Vector3(0.267 * sign_x, Athlete.ANKLE, -0.118 * sign_x)
-		var knee := Athlete._joint(hip, foot, Vector3(sign_x * 0.33, 0, -1), Athlete.LEG, Athlete.LEG)
+		var knee := Athlete._joint(
+			hip, foot, Vector3(sign_x * 0.33, 0, -1), Athlete.LEG, Athlete.LEG
+		)
 		Athlete._limb(kit.thighs[i], hip, knee)
 		Athlete._limb(kit.calves[i], knee, foot)
 		kit.shoes[i].transform = Transform3D(Basis(Vector3.UP, -0.23 * sign_x), foot)
@@ -120,8 +127,9 @@ func _pose(kit: Kit) -> void:
 			var shaft := Basis(Vector3.FORWARD, 0.317 + 0.018 * breath)
 			shaft *= Basis(Vector3.UP, -0.45 + 0.04 * weight)
 			kit.racket.transform = Transform3D(shaft, wrist)
-		var elbow := Athlete._joint(shoulder, wrist, Vector3(sign_x * 0.46, -1, 0.25),
-			Athlete.ARM, Athlete.FOREARM)
+		var elbow := Athlete._joint(
+			shoulder, wrist, Vector3(sign_x * 0.46, -1, 0.25), Athlete.ARM, Athlete.FOREARM
+		)
 		Athlete._limb(kit.arms[i], shoulder, elbow)
 		Athlete._limb(kit.forearms[i], elbow, wrist)
 	kit.forearms[0].basis *= Basis(Vector3.UP, -2.10)

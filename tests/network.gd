@@ -10,13 +10,30 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 
 func run(check: Callable, _root: Window) -> bool:
 	var offline := Session.new()
-	check.call(not offline.ready and not offline.wants_input and not offline.advance(Command.new()),
-		"Constructing a session starts no match")
+	check.call(
+		not offline.ready and not offline.wants_input and not offline.advance(Command.new()),
+		"Constructing a session starts no match"
+	)
 	for address: String in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.1.2", "192.168.0.2"]:
 		check.call(Session.valid_address(address), "Local numeric IPv4 allowed")
-	for address: String in ["", "*", "0.0.0.0", "localhost", "127.1", "10.0.0.256", "10.0.0.-1",
-			"172.15.0.1", "172.32.0.1", "192.169.2.1", "010.0.0.1", "192.168.2.1 ", "::1"]:
-		check.call(not Session.valid_address(address), "Reject wildcard, public or ambiguous addresses")
+	for address: String in [
+		"",
+		"*",
+		"0.0.0.0",
+		"localhost",
+		"127.1",
+		"10.0.0.256",
+		"10.0.0.-1",
+		"172.15.0.1",
+		"172.32.0.1",
+		"192.169.2.1",
+		"010.0.0.1",
+		"192.168.2.1 ",
+		"::1"
+	]:
+		check.call(
+			not Session.valid_address(address), "Reject wildcard, public or ambiguous addresses"
+		)
 	_records(check)
 	check.call(_delayed(), "A stall preserves each queued press and both court sides exactly once")
 	check.call(_catch_up(), "Only a delayed peer can repeat held controls without a second press")
@@ -27,8 +44,10 @@ func run(check: Callable, _root: Window) -> bool:
 func _records(check: Callable) -> void:
 	for mode in Board.Format.size():
 		var hello := Lockstep.hello(42, mode)
-		check.call(hello.size() == Lockstep.SIZE and Lockstep.valid_hello(hello),
-			"Each scoring format has a fixed handshake")
+		check.call(
+			hello.size() == Lockstep.SIZE and Lockstep.valid_hello(hello),
+			"Each scoring format has a fixed handshake"
+		)
 	var hello := Lockstep.hello(27, Board.Format.QUICK)
 	for offset: int in [0, 2, 3, 7, 8, 12, 13, 14, 16]:
 		var changed := hello.duplicate()
@@ -36,16 +55,24 @@ func _records(check: Callable) -> void:
 		check.call(not Lockstep.valid_hello(changed), "Reject incompatible match field %d" % offset)
 	var source := Lockstep.new(0)
 	for action: StringName in [&"restart", &"level", &"format", &"jump", &"style"]:
-		check.call(source.submit(Command.new(Vector2.ZERO, 0, action)).is_empty(),
-			"Only in-match actions can be sent")
+		check.call(
+			source.submit(Command.new(Vector2.ZERO, 0, action)).is_empty(),
+			"Only in-match actions can be sent"
+		)
 	var input := Command.new(Vector2(0.2, 0.8), 0.7, &"slice", true)
 	input.aim = NAN
 	check.call(source.submit(input).is_empty(), "Reject nonfinite inputs")
 	input.aim = 0.7
 	var valid := source.submit(input)
 	var receiver := Lockstep.new(1)
-	check.call(not receiver.receive(valid.slice(0, -1)) and not receiver.receive(valid + valid)
-		and not receiver.receive(hello), "Input records have a fixed size and type")
+	check.call(
+		(
+			not receiver.receive(valid.slice(0, -1))
+			and not receiver.receive(valid + valid)
+			and not receiver.receive(hello)
+		),
+		"Input records have a fixed size and type"
+	)
 	for offset: int in [0, 2, 4, 14, 15, 16]:
 		var invalid := valid.duplicate()
 		invalid[offset] = 255
@@ -79,8 +106,17 @@ func _delayed() -> bool:
 		far.action = &""
 		if not guest.consume():
 			return false
-		if i < Lockstep.LEAD and (not host.consume() or host.near.action != &"" or guest.far.sprint):
+		if (
+			i < Lockstep.LEAD
+			and (not host.consume() or host.near.action != &"" or guest.far.sprint)
+		):
 			return false
+	return _resume_delayed(host, guest, delayed, near, far)
+
+
+func _resume_delayed(
+	host: Lockstep, guest: Lockstep, delayed: Array[PackedByteArray], near: Command, far: Command
+) -> bool:
 	var pending := Command.new(Vector2.LEFT, -1, &"drive")
 	for i in 20:
 		if host.consume() or host.wants_input or not host.submit(pending).is_empty():
@@ -92,10 +128,19 @@ func _delayed() -> bool:
 		return false
 	if host.near.action != &"serve" or host.far.action != &"drop" or not host.near.sprint:
 		return false
-	if host.near.movement != guest.near.movement or host.far.aim != guest.far.aim:
+	if (
+		host.near.movement != guest.near.movement
+		or host.far.aim != guest.far.aim
+		or host.near.movement.distance_to(near.movement) > 0.00005
+		or absf(host.far.aim - far.aim) > 0.00005
+	):
 		return false
-	if host.near.movement.distance_to(near.movement) > 0.00005 or absf(host.far.aim - far.aim) > 0.00005:
-		return false
+	return _check_pending(host, guest, pending, near, far)
+
+
+func _check_pending(
+	host: Lockstep, guest: Lockstep, pending: Command, near: Command, far: Command
+) -> bool:
 	for i in Lockstep.LEAD + 2:
 		var next := pending if i == 0 else near
 		if not host.receive(guest.submit(far)) or not guest.receive(host.submit(next)):
@@ -124,8 +169,13 @@ func _comparison() -> bool:
 		if b.consume() != running:
 			return false
 		if not running:
-			return (a.frame == changed + Lockstep.LEAD and a.desync_frame == changed
-				and b.desync_frame == changed and not a.wants_input and not b.consume())
+			return (
+				a.frame == changed + Lockstep.LEAD
+				and a.desync_frame == changed
+				and b.desync_frame == changed
+				and not a.wants_input
+				and not b.consume()
+			)
 	return false
 
 
@@ -139,5 +189,12 @@ func _catch_up() -> bool:
 	if not fast.receive(slow.submit(shot)) or not slow.consume():
 		return false
 	var extra := slow.catch_up_input()
-	return (fast.catch_up_input() == null and extra != null and extra.movement == shot.movement
-		and extra.sprint and extra.aim == shot.aim and extra.action == &"" and shot.action == &"smash")
+	return (
+		fast.catch_up_input() == null
+		and extra != null
+		and extra.movement == shot.movement
+		and extra.sprint
+		and extra.aim == shot.aim
+		and extra.action == &""
+		and shot.action == &"smash"
+	)

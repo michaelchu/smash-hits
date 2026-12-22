@@ -14,6 +14,7 @@ const DT := 1.0 / RATE
 const SIM_MS := 0.5
 const SCENE_MS := 2.0
 
+
 class Samples:
 	var ticks := PackedInt64Array()
 	var frames := PackedInt64Array()
@@ -62,8 +63,17 @@ func _configure() -> bool:
 		root.size = SIZE
 		Engine.max_fps = 0
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	print("Godot %s  %s %s  %s" % [
-		Engine.get_version_info().string, OS.get_name(), OS.get_version(), OS.get_processor_name()])
+	print(
+		(
+			"Godot %s  %s %s  %s"
+			% [
+				Engine.get_version_info().string,
+				OS.get_name(),
+				OS.get_version(),
+				OS.get_processor_name()
+			]
+		)
+	)
 	print("One warmup + %d measured rallies, %d ticks each at %d Hz" % [_runs, TICKS, RATE])
 	return true
 
@@ -80,9 +90,19 @@ func _run() -> void:
 	_game = _court.simulation
 	print("Singles scene load and setup %.2f ms" % ((Time.get_ticks_usec() - start) * 0.001))
 	if _graphics:
-		print("%s  %s  %s  %dx%d  %d fps workload" % [
-			RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(),
-			RenderingServer.get_current_rendering_driver_name(), SIZE.x, SIZE.y, _hz])
+		print(
+			(
+				"%s  %s  %s  %dx%d  %d fps workload"
+				% [
+					RenderingServer.get_video_adapter_name(),
+					RenderingServer.get_current_rendering_method(),
+					RenderingServer.get_current_rendering_driver_name(),
+					SIZE.x,
+					SIZE.y,
+					_hz
+				]
+			)
+		)
 	var valid := await _measure("Scene", SCENE_MS)
 	_set_keys([])
 	# Keep no strong references. The audio thread retires stopped voices
@@ -121,14 +141,30 @@ func _measure(label: String, tick_limit: float) -> bool:
 	_times(label + " tick", sample.ticks, tick_limit)
 	if _graphics:
 		_times("Graphics frame", sample.frames, 1000.0 / _hz, true)
-		print("Per frame  draw calls %d–%d  primitives %d–%d" % [
-			sample.calls.min(), sample.calls.max(), sample.primitives.min(), sample.primitives.max()])
+		print(
+			(
+				"Per frame  draw calls %d–%d  primitives %d–%d"
+				% [
+					sample.calls.min(),
+					sample.calls.max(),
+					sample.primitives.min(),
+					sample.primitives.max()
+				]
+			)
+		)
 	if _court:
-		print("Memory  Godot static %s  peak %s  renderer %s  textures %s  buffers %s" % [
-			_mib(OS.get_static_memory_usage()), _mib(OS.get_static_memory_peak_usage()),
-			_mib(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
-			_mib(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)),
-			_mib(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED))])
+		print(
+			(
+				"Memory  Godot static %s  peak %s  renderer %s  textures %s  buffers %s"
+				% [
+					_mib(OS.get_static_memory_usage()),
+					_mib(OS.get_static_memory_peak_usage()),
+					_mib(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
+					_mib(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)),
+					_mib(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED))
+				]
+			)
+		)
 	return true
 
 
@@ -156,21 +192,37 @@ func _point(data: Samples) -> bool:
 			var now := Time.get_ticks_usec()
 			data.frames.append(now - previous)
 			previous = now
-			data.calls.append(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
-			data.primitives.append(int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
-	if _game.score != [1, 0] or _game.strokes != 7 or absf(_game.point_contact.z + 5.9) > 0.02 \
-			or _game.point_contact.x <= 2.0 or _game.point_contact.x >= 2.59:
+			data.calls.append(
+				int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			)
+			data.primitives.append(
+				int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+			)
+	if (
+		_game.score != [1, 0]
+		or _game.strokes != 7
+		or absf(_game.point_contact.z + 5.9) > 0.02
+		or _game.point_contact.x <= 2.0
+		or _game.point_contact.x >= 2.59
+	):
 		push_error("Rally diverged. Expected seven strokes and a 1–0 finish in the rear court.")
 		return false
-	if _court and (not camera or camera != root.get_camera_3d() or transform != camera.global_transform):
+	if (
+		_court
+		and (not camera or camera != root.get_camera_3d() or transform != camera.global_transform)
+	):
 		push_error("Expected the fixed singles camera for the entire rally.")
 		return false
 	if _graphics:
 		var size := Vector2i(root.get_texture().get_size())
 		var drawn := Engine.get_frames_drawn() - first_draw
 		if drawn * per_frame != TICKS or size != SIZE or data.calls.min() == 0:
-			push_error("Invalid render sample. Drew %d frames at %s with up to %d calls." % [
-				drawn, size, data.calls.max()])
+			push_error(
+				(
+					"Invalid render sample. Drew %d frames at %s with up to %d calls."
+					% [drawn, size, data.calls.max()]
+				)
+			)
 			return false
 	return true
 
@@ -191,7 +243,7 @@ func _tick() -> int:
 
 func _set_keys(next: Array) -> void:
 	for pressed in [false, true]:
-		for code: int in (next if pressed else _held):
+		for code: int in next if pressed else _held:
 			var event := InputEventKey.new()
 			event.physical_keycode = code
 			event.pressed = pressed
@@ -224,8 +276,12 @@ func _times(label: String, values: PackedInt64Array, budget := 0.0, frames := fa
 		var late := count - values.bsearch(floori(1000.0 * budget), false)
 		note += "  %.1f fps  %d over budget" % [1000.0 / mean, late]
 	var tick := worst * (2 if frames and _hz == 60 else 1) % TICKS
-	print("%s  n=%d  mean %.3f  p50 %.3f  p95 %.3f  p99 %.3f  max %.3f ms at tick %d%s" % [
-		label, count, mean, median, p95, p99, values[-1] * 0.001, tick, note])
+	print(
+		(
+			"%s  n=%d  mean %.3f  p50 %.3f  p95 %.3f  p99 %.3f  max %.3f ms at tick %d%s"
+			% [label, count, mean, median, p95, p99, values[-1] * 0.001, tick, note]
+		)
+	)
 
 
 func _mib(bytes: float) -> String:

@@ -45,13 +45,19 @@ func write(base: int, number: int, log_text: String) -> Error:
 		var existing := FileAccess.open(_path, FileAccess.READ)
 		if existing == null:
 			return FileAccess.get_open_error()
-		if _revision.is_empty() or existing.get_length() > MAX_BYTES or existing.get_as_text() != _revision:
+		if (
+			_revision.is_empty()
+			or existing.get_length() > MAX_BYTES
+			or existing.get_as_text() != _revision
+		):
 			return ERR_BUSY
 		existing.close()
 	elif not _revision.is_empty():
 		return ERR_FILE_NOT_FOUND
 
-	var text := JSON.stringify({"version": VERSION, "seed": base, "season": number, "results": log_text})
+	var text := JSON.stringify(
+		{"version": VERSION, "seed": base, "season": number, "results": log_text}
+	)
 	var temp := _path + ".%d.%d.tmp" % [OS.get_process_id(), get_instance_id()]
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -64,13 +70,17 @@ func write(base: int, number: int, log_text: String) -> Error:
 		status = DirAccess.rename_absolute(temp, _path)
 	if status != OK:
 		DirAccess.remove_absolute(temp)
-		return status
-	_revision = text
-	return OK
+	else:
+		_revision = text
+	return status
 
 
 static func _valid(data: Variant) -> bool:
-	if not data is Dictionary or data.size() != 4 or not data.has_all(["version", "seed", "season", "results"]):
+	if (
+		not data is Dictionary
+		or data.size() != 4
+		or not data.has_all(["version", "seed", "season", "results"])
+	):
 		return false
 	if not _integer(data.version, VERSION, VERSION) or not _integer(data.season, 1, MAX_SEASON):
 		return false
@@ -89,4 +99,9 @@ static func _valid(data: Variant) -> bool:
 
 
 static func _integer(value: Variant, low: int, high: int) -> bool:
-	return (value is int or value is float) and value >= low and value <= high and value == floor(value)
+	return (
+		(value is int or value is float)
+		and value >= low
+		and value <= high
+		and value == floor(value)
+	)

@@ -6,8 +6,17 @@ const Guide := preload("res://src/presentation/return_guide.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const KEYS := [
-	["WASD", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["← →", "Aim"],
-	["J", "Clear"], ["K", "Drop"], ["L", "Smash"], ["I", "Drive"], ["O", "Slice"], ["H", "Guide"], ["T", "Replay"]
+	["WASD", "Move"],
+	["Shift", "Sprint"],
+	["Space", "Jump"],
+	["← →", "Aim"],
+	["J", "Clear"],
+	["K", "Drop"],
+	["L", "Smash"],
+	["I", "Drive"],
+	["O", "Slice"],
+	["H", "Guide"],
+	["T", "Replay"]
 ]
 
 var frame: Frame
@@ -144,12 +153,19 @@ func _score() -> void:
 		for game in frame.games[side]:
 			block(x + 173 + game * 9, top + 15, 5, 12, tint)
 		block(x + 198, top, 54, 41, tint if side == serving else NAVY)
-		center(str(frame.score[side]), x + 225, top + 30, 26, INK if side == serving else PAPER, bold)
+		center(
+			str(frame.score[side]), x + 225, top + 30, 26, INK if side == serving else PAPER, bold
+		)
 	block(x + 4, y + 73, 194, 1, LINE)
 	if not frame.versus:
 		block(x, y + 116, 252, 4, LINE)
-		block(x, y + 116, roundf(frame.near_pose.energy * 252), 4,
-			MINT if frame.near_pose.energy >= frame.fatigue_threshold else GOLD)
+		block(
+			x,
+			y + 116,
+			roundf(frame.near_pose.energy * 252),
+			4,
+			MINT if frame.near_pose.energy >= frame.fatigue_threshold else GOLD
+		)
 	var target: int = [21, 15, 11][frame.format]
 	var lead := maxi(frame.score.x, frame.score.y)
 	if not frame.game_over and lead >= target - 1:
@@ -173,9 +189,20 @@ func _shot() -> void:
 			label(mode, x + 18, 82, 15, SOFT, bold)
 			label("MINT    /    GOLD", x + 18, 116, 18, PAPER, italic)
 			return
-		var editable := not frame.doubles and not frame.competition and frame.game_number == 1 and frame.score == Vector2i.ZERO
+		var editable := (
+			not frame.doubles
+			and not frame.competition
+			and frame.game_number == 1
+			and frame.score == Vector2i.ZERO
+		)
 		label(("C     " if editable else "") + Tactics.STYLES[frame.style], x + 18, 78, 15, PAPER)
-		label(("V     " if editable else "") + Tactics.LEVELS[frame.difficulty], x + 18, 102, 15, PAPER)
+		label(
+			("V     " if editable else "") + Tactics.LEVELS[frame.difficulty],
+			x + 18,
+			102,
+			15,
+			PAPER
+		)
 		if editable:
 			label("F     " + FORMATS[frame.format], x + 18, 126, 15, PAPER)
 		else:
@@ -195,17 +222,37 @@ func _shot() -> void:
 	label("%d" % frame.speed, x + 15, 93, 33, PAPER, italic)
 	label("km/h", x + 86, 91, 16, SOFT)
 	if frame.strokes > 1:
-		var quality := "CLEAN" if pose.quality >= 0.88 else ("RUSHED" if pose.quality < 0.68 else "SOLID")
+		var quality := (
+			"CLEAN" if pose.quality >= 0.88 else ("RUSHED" if pose.quality < 0.68 else "SOLID")
+		)
 		label(quality, x + 144, 89, 14, PAPER, bold)
 
 
 func _controls() -> void:
 	if frame.versus and frame.network_side < 0:
 		block(0, size.y - 52, size.x, 52, PANEL)
-		label("MINT    WASD  Move    Q E  Aim    F G H  Shots    R T  Drive / Slice    C  Sprint    Space  Jump",
-			22, size.y - 20, 14, MINT, bold)
-		label("GOLD    ←↑↓→  Move    U P  Aim    J K L  Shots    I O  Drive / Slice    N  Sprint    Enter  Jump",
-			660, size.y - 20, 14, GOLD, bold)
+		label(
+			(
+				"MINT    WASD  Move    Q E  Aim    F G H  Shots"
+				+ "    R T  Drive / Slice    C  Sprint    Space  Jump"
+			),
+			22,
+			size.y - 20,
+			14,
+			MINT,
+			bold
+		)
+		label(
+			(
+				"GOLD    ←↑↓→  Move    U P  Aim    J K L  Shots"
+				+ "    I O  Drive / Slice    N  Sprint    Enter  Jump"
+			),
+			660,
+			size.y - 20,
+			14,
+			GOLD,
+			bold
+		)
 		return
 	var keys: Array = KEYS.slice(0, -1) if frame.network_side >= 0 else KEYS
 	var total := -20.0
@@ -236,8 +283,14 @@ func _result() -> void:
 	var x := 0.5 * size.x
 	block(x - 238, 248, 476, 214, PANEL)
 	block(x - 238, 248, 476, 4, MINT if frame.server == 0 else GOLD)
-	center("GAME %d    /    %s" % [frame.game_number, FORMATS[frame.format].to_upper()],
-		x, 296, 15, SOFT, bold)
+	center(
+		"GAME %d    /    %s" % [frame.game_number, FORMATS[frame.format].to_upper()],
+		x,
+		296,
+		15,
+		SOFT,
+		bold
+	)
 	center(frame.result, x, 356, 32, PAPER, italic)
 	var scores := PackedStringArray()
 	for points in frame.history:

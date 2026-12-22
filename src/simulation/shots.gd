@@ -35,20 +35,27 @@ static func smash(x: float, contact: Vector3, config: Config) -> Vector2:
 	# Very long shots can fall short once the launch speed is capped.
 	var target := Vector3(x, 0.0, -signf(contact.z) * profile.x)
 	var length := config.aerodynamic_length
-	var seconds := length * (exp(contact.distance_to(target) / length) - 1.0) / config.max_launch_speed
+	var seconds := (
+		length * (exp(contact.distance_to(target) / length) - 1.0) / config.max_launch_speed
+	)
 	profile.y = clampf(seconds, config.min_smash_time, profile.y)
 	return profile
 
 
 static func minimum(action: StringName, config: Config) -> float:
 	match action:
-		&"smash": return config.smash_height
-		&"drive": return config.drive_height
-		&"slice": return config.slice_height
+		&"smash":
+			return config.smash_height
+		&"drive":
+			return config.drive_height
+		&"slice":
+			return config.slice_height
 	return config.min_contact
 
 
-static func classify(action: StringName, point: Vector3, height: float, config: Config) -> StringName:
+static func classify(
+	action: StringName, point: Vector3, height: float, config: Config
+) -> StringName:
 	var front := absf(point.z) <= config.net_play_depth
 	match action:
 		&"clear":
@@ -65,20 +72,16 @@ static func classify(action: StringName, point: Vector3, height: float, config: 
 	return action
 
 
-static func profile(
-	kind: StringName, x: float, point: Vector3, config: Config
-) -> Vector2:
+static func profile(kind: StringName, x: float, point: Vector3, config: Config) -> Vector2:
 	match kind:
 		&"lift":
 			return config.lift
-		&"drop":
-			return drop(config.drop, point, config)
+		&"drop", &"slice":
+			return drop(config.drop if kind == &"drop" else config.slice, point, config)
 		&"net":
 			var touch := config.net_shot
 			touch.y -= 0.195 * point.y
 			return touch
-		&"slice":
-			return drop(config.slice, point, config)
 		&"drive":
 			var flat := config.drive
 			flat.y += 0.2 * (1.8 - point.y)
@@ -104,7 +107,9 @@ static func resolve(
 	var minimum_height := minimum(action, config) + feet.jump_height
 	var late := 1.0 - smoothstep(minimum_height, minimum_height + 0.45, point.y)
 	var tired := 1.0 - smoothstep(0.0, config.fatigue_threshold, feet.energy)
-	var penalty := 0.22 * stretched + 0.19 * rushed + 0.25 * late + 0.14 * feet.recovery + 0.2 * tired
+	var penalty := (
+		0.22 * stretched + 0.19 * rushed + 0.25 * late + 0.14 * feet.recovery + 0.2 * tired
+	)
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
 	result.backhand = offset.x < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)

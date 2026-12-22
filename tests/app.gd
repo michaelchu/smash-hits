@@ -14,28 +14,48 @@ func run(check: Callable, root: Window) -> bool:
 	app.settings_path = temp.get_current_dir().path_join("options.cfg")
 	root.add_child(app)
 	var court := app.court
-	check.call(app.menu.page == &"home" and not court.is_physics_processing(), "Title holds the court")
+	check.call(
+		app.menu.page == &"home" and not court.is_physics_processing(), "Title holds the court"
+	)
 	_press(KEY_ENTER)
 	check.call(app.menu.page == &"singles", "Keyboard opens singles setup")
 	_press(KEY_DOWN)
 	_press(KEY_LEFT)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
-	check.call(not app.menu.visible and court.simulation.board.target == 11 and court.frame.ready,
-		"Start a Quick match without leaking the menu button")
+	check.call(
+		not app.menu.visible and court.simulation.board.target == 11 and court.frame.ready,
+		"Start a Quick match without leaking the menu button"
+	)
 	_press(KEY_SPACE)
 	court._physics_process(DT)
 	_press(KEY_ESCAPE)
-	check.call(app.menu.page == &"pause" and app.menu.visible and not court.is_physics_processing()
-		and not court.frame.ready, "Escape pauses an active rally")
+	check.call(
+		(
+			app.menu.page == &"pause"
+			and app.menu.visible
+			and not court.is_physics_processing()
+			and not court.frame.ready
+		),
+		"Escape pauses an active rally"
+	)
 	_press(KEY_ENTER)
-	check.call(court.is_physics_processing() and not app.menu.visible, "Resume returns to the rally")
+	check.call(
+		court.is_physics_processing() and not app.menu.visible, "Resume returns to the rally"
+	)
 	_press(KEY_M)
 	_press(KEY_H)
 	var config := Game.Options.new()
 	config.restore(app.settings_path)
-	check.call(not config.sound and not config.guide and not court.sound_enabled
-		and not court.view.guide.enabled, "Mute and guide shortcuts persist")
+	check.call(
+		(
+			not config.sound
+			and not config.guide
+			and not court.sound_enabled
+			and not court.view.guide.enabled
+		),
+		"Mute and guide shortcuts persist"
+	)
 	_press(KEY_ESCAPE)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
@@ -51,13 +71,17 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_DOWN)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
-	check.call(app.mode == &"training" and court.training != null and court.view.target.visible,
-		"Mouse opens practice and the first drill displays a target")
+	check.call(
+		app.mode == &"training" and court.training != null and court.view.target.visible,
+		"Mouse opens practice and the first drill displays a target"
+	)
 	check.call(court.frame.practice_speed == 0.5, "Training setup selects half speed")
 	_press(KEY_SPACE)
 	court._physics_process(DT)
-	check.call(court.frame.live and court.frame.drill == 0 and court.frame.hint.contains("Watch"),
-		"Training serves a live feed")
+	check.call(
+		court.frame.live and court.frame.drill == 0 and court.frame.hint.contains("Watch"),
+		"Training serves a live feed"
+	)
 	_press(KEY_ESCAPE)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
@@ -65,14 +89,23 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_ENTER)
 	check.call(app.menu.page == &"tour" and app.career.rank == 8, "Tour opens from the title")
 	_press(KEY_ENTER)
-	check.call(app.mode == &"tour" and court.competition and not court.view.target.visible
-		and court.training == null, "A tour fixture restores normal scoring")
+	check.call(
+		(
+			app.mode == &"tour"
+			and court.competition
+			and not court.view.target.visible
+			and court.training == null
+		),
+		"A tour fixture restores normal scoring"
+	)
 	_press(KEY_F)
 	_press(KEY_C)
 	_press(KEY_V)
 	court._physics_process(DT)
-	check.call(court.simulation.board.target == 11 and court.simulation.difficulty == 0,
-		"Competition settings stay locked")
+	check.call(
+		court.simulation.board.target == 11 and court.simulation.difficulty == 0,
+		"Competition settings stay locked"
+	)
 	for point in 10:
 		court.simulation.board.award(1)
 	court.simulation.reset_point()
@@ -82,31 +115,60 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_SPACE)
 	for i in 390:
 		court._physics_process(DT)
-	check.call(app.career.losses == 1 and court.simulation.board.winner == 1
-		and FileAccess.file_exists(app.career_path), "A completed fixture saves automatically once")
+	check.call(
+		(
+			app.career.losses == 1
+			and court.simulation.board.winner == 1
+			and FileAccess.file_exists(app.career_path)
+		),
+		"A completed fixture saves automatically once"
+	)
 	_press(KEY_SPACE)
 	var saved := Game.Tour.new(27, app.career_path)
-	check.call(app.menu.page == &"tour" and saved.restore() == OK and saved.losses == 1
-		and saved.event_index == 1, "Reopen exactly the next event")
+	check.call(
+		(
+			app.menu.page == &"tour"
+			and saved.restore() == OK
+			and saved.losses == 1
+			and saved.event_index == 1
+		),
+		"Reopen exactly the next event"
+	)
 	_press(KEY_ESCAPE)
 	_press(KEY_UP)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
-	check.call(app.mode == &"doubles" and court.frame.doubles and court.view._actors._ally.visible
-		and court.view._actors._rival.visible, "Start a four-player doubles match from the menu")
+	check.call(
+		(
+			app.mode == &"doubles"
+			and court.frame.doubles
+			and court.view._actors._ally.visible
+			and court.view._actors._rival.visible
+		),
+		"Start a four-player doubles match from the menu"
+	)
 	var box: MeshInstance3D = court.view._court._service_box
-	check.call(is_equal_approx(box.scale.x, court.simulation.config.doubles_half_width)
-		and is_equal_approx(box.scale.z, 3.96), "Doubles shows the wider and shorter service box")
+	check.call(
+		(
+			is_equal_approx(box.scale.x, court.simulation.config.doubles_half_width)
+			and is_equal_approx(box.scale.z, 3.96)
+		),
+		"Doubles shows the wider and shorter service box"
+	)
 	_press(KEY_SPACE)
 	for tick in 255:
 		court._physics_process(DT)
-	check.call(court.frame.strokes >= 2 and court.frame.hitter != 0, "CPU returns the doubles serve")
+	check.call(
+		court.frame.strokes >= 2 and court.frame.hitter != 0, "CPU returns the doubles serve"
+	)
 	_press(KEY_ESCAPE)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
-	check.call(not court.view._actors._ally.visible and not court.view._actors._rival.visible,
-		"Title hides both doubles partners")
+	check.call(
+		not court.view._actors._ally.visible and not court.view._actors._rival.visible,
+		"Title hides both doubles partners"
+	)
 	_shared_controls(app, check)
 	_save_retry(app, check, temp)
 	app.free()
@@ -117,7 +179,9 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	app._choose(&"multiplayer", 1)
 	app._choose(&"join", 1)
 	_press(KEY_ENTER)
-	check.call(app.menu.selected == 1 and not app.lobby.link, "Enter selects Connect before joining")
+	check.call(
+		app.menu.selected == 1 and not app.lobby.link, "Enter selects Connect before joining"
+	)
 	var click := InputEventMouseButton.new()
 	click.position = Vector2(app.menu.LEFT + 300, app.menu.FIRST + 12)
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -128,8 +192,10 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	digit.unicode = "1".unicode_at(0)
 	digit.pressed = true
 	app._input(digit)
-	check.call(app.lobby.address == "1" and app.menu.selected == 0,
-		"A mouse click in the address field keeps keyboard focus")
+	check.call(
+		app.lobby.address == "1" and app.menu.selected == 0,
+		"A mouse click in the address field keeps keyboard focus"
+	)
 	_press(KEY_ESCAPE)
 	_press(KEY_ENTER)
 	var keys := app.menu.details
@@ -137,11 +203,18 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	_press(KEY_SPACE)
 	app.court._physics_process(DT)
 	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	check.call(app.menu.page == &"pause" and not app.court.is_physics_processing(),
-		"Leaving a shared match pauses play before another shot")
+	check.call(
+		app.menu.page == &"pause" and not app.court.is_physics_processing(),
+		"Leaving a shared match pauses play before another shot"
+	)
 	app._choose(&"help", 1)
-	check.call(app.menu.details.slice(0, keys.size()) == keys and "Short serve|G     /     K" in app.menu.details,
-		"Pause help shows both players' live controls")
+	check.call(
+		(
+			app.menu.details.slice(0, keys.size()) == keys
+			and "Short serve|G     /     K" in app.menu.details
+		),
+		"Pause help shows both players' live controls"
+	)
 	_press(KEY_ESCAPE)
 	app._choose(&"settings", 1)
 	check.call(not app.menu.rows[1].hint.contains("H toggles"), "Local H stays assigned to Smash")
@@ -173,13 +246,21 @@ func _save_retry(app: Game, check: Callable, temp: DirAccess) -> void:
 	for tick in 390:
 		app.court._physics_process(DT)
 	_press(KEY_ESCAPE)
-	check.call(app.menu.page == &"problem" and app.menu.rows[1].title == "Leave without saving"
-		and app.career.losses == 0, "Escape cannot silently discard an unsaved tour result")
+	check.call(
+		(
+			app.menu.page == &"problem"
+			and app.menu.rows[1].title == "Leave without saving"
+			and app.career.losses == 0
+		),
+		"Escape cannot silently discard an unsaved tour result"
+	)
 	_press(KEY_ESCAPE)
 	app._choose(&"home", 1)
 	check.call(app.menu.page == &"problem", "The pause menu preserves a failed save too")
 	temp.make_dir("season")
 	_press(KEY_ENTER)
 	var restored := Game.Tour.new(27, app.career_path)
-	check.call(app.menu.page == &"tour" and restored.restore() == OK and restored.losses == 1,
-		"Retry writes the outstanding tour fixture exactly once")
+	check.call(
+		app.menu.page == &"tour" and restored.restore() == OK and restored.losses == 1,
+		"Retry writes the outstanding tour fixture exactly once"
+	)

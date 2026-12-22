@@ -28,8 +28,10 @@ func _reaction(check: Callable) -> void:
 	for tick in 18:
 		left.observe(DT, true, Vector3(-2, 1.6, -1), Vector3.DOWN, OWN, RIVAL)
 		right.observe(DT, true, Vector3(2, 1.6, -1), Vector3.DOWN, OWN, RIVAL)
-	check.call(left.direction == right.direction and not left.sprint and not right.sprint,
-		"No movement toward a new return before the reaction delay")
+	check.call(
+		left.direction == right.direction and not left.sprint and not right.sprint,
+		"No movement toward a new return before the reaction delay"
+	)
 	var incoming := Vector3(0, 1.8, -3.5)
 	var last_delay := INF
 	for level in 3:
@@ -39,16 +41,22 @@ func _reaction(check: Callable) -> void:
 			ai.observe(DT, true, incoming, Vector3.DOWN, OWN, RIVAL)
 			frames += 1
 		var delay := (frames - 1) * DT
-		check.call(ai.wants_swing and delay >= 0.9 * config.cpu_reaction[level]
-			and delay < last_delay, "Increasing difficulty shortens a nonzero reaction delay")
+		check.call(
+			ai.wants_swing and delay >= 0.9 * config.cpu_reaction[level] and delay < last_delay,
+			"Increasing difficulty shortens a nonzero reaction delay"
+		)
 		last_delay = delay
 		var request := [ai.action, ai.aim]
 		ai.observe(DT, true, incoming, Vector3.DOWN, OWN, Vector3(-1, 0, 3.5))
-		check.call(not ai.wants_swing and [ai.action, ai.aim] == request,
-			"A normal swing gets one attempt with the original aim")
+		check.call(
+			not ai.wants_swing and [ai.action, ai.aim] == request,
+			"A normal swing gets one attempt with the original aim"
+		)
 		ai.observe(DT, false, HIGH, Vector3.UP, Vector3(-2, 0, -6), RIVAL)
-		check.call(not ai.wants_swing and ai.direction.x > 0 and ai.direction.y > 0,
-			"Recover toward base after losing possession")
+		check.call(
+			not ai.wants_swing and ai.direction.x > 0 and ai.direction.y > 0,
+			"Recover toward base after losing possession"
+		)
 		ai.observe(DT, true, incoming, Vector3.DOWN, OWN, RIVAL)
 		check.call(not ai.wants_swing, "A new incoming shot requires a new read")
 		ai.restart(6)
@@ -78,8 +86,12 @@ func _prediction(check: Callable) -> void:
 		feet.preview(ai.direction, DT, ai.sprint)
 		feet.commit()
 		flight.advance(incoming, DT)
-	check.call(anticipated, "Run toward the right rear court while the incoming clear is still left")
-	check.call(returned and incoming.position.y > 2.3, "Arrive for a high contact using ordinary footwork")
+	check.call(
+		anticipated, "Run toward the right rear court while the incoming clear is still left"
+	)
+	check.call(
+		returned and incoming.position.y > 2.3, "Arrive for a high contact using ordinary footwork"
+	)
 
 	config = Config.new()
 	config.cpu_reaction = Vector3.ZERO
@@ -87,8 +99,10 @@ func _prediction(check: Callable) -> void:
 	var wide := Vector3(2, 1.7, -1.2)
 	ai = Tactics.new(config, 11)
 	ai.observe(DT, true, wide, Vector3.DOWN, OWN, RIVAL)
-	check.call(ai.sprint and ai.direction.x > 0 and ai.direction.length() <= 1.00001,
-		"Request a bounded sprint toward a short return")
+	check.call(
+		ai.sprint and ai.direction.x > 0 and ai.direction.length() <= 1.00001,
+		"Request a bounded sprint toward a short return"
+	)
 	wide.x = -2
 	ai.observe(DT, true, wide, Vector3.DOWN, OWN, RIVAL)
 	check.call(ai.direction.x > 0, "A change of trajectory waits for the next observation")
@@ -103,33 +117,45 @@ func _placement(check: Callable) -> void:
 	config.cpu_read_error = Vector3.ZERO
 	var ai := Tactics.new(config, 17)
 	var start := Vector3(0, 0, -1.25)
-	for point: Vector3 in [Vector3(0, 2, 0.05), Vector3(0, 3.1, -1.25),
-			Vector3(0, 0.1, -1.25), Vector3(1.25, 2.6, -1.25)]:
+	for point: Vector3 in [
+		Vector3(0, 2, 0.05),
+		Vector3(0, 3.1, -1.25),
+		Vector3(0, 0.1, -1.25),
+		Vector3(1.25, 2.6, -1.25)
+	]:
 		ai.observe(DT, true, point, Vector3.DOWN, start, RIVAL)
 		check.call(not ai.wants_swing, "Respect side, height and combined swing span")
 	ai.observe(DT, true, start + Vector3(1.65, 1.1, 0), Vector3.DOWN, start, RIVAL)
-	check.call(ai.wants_swing and ai.action == &"clear" and ai.direction.x > 0.9,
-		"Steer into a low defensive lunge")
+	check.call(
+		ai.wants_swing and ai.action == &"clear" and ai.direction.x > 0.9,
+		"Steer into a low defensive lunge"
+	)
 	var feet := Footwork.new(config, -1, config.cpu_speed)
 	feet.reset(start)
 	var aim := ai.aim
 	feet.prepare(ai.action, aim, start + Vector3(1.65, 1.1, 0), ai.direction)
 	ai.observe(DT, true, start + Vector3(1.6, 1.1, 0), Vector3.DOWN, start, Vector3(-1, 0, 6))
-	check.call(not ai.wants_swing and feet.lunging() and feet.swing == &"clear"
-		and feet.swing_aim == aim, "One input starts a lunge with a fixed shot and aim")
+	check.call(
+		not ai.wants_swing and feet.lunging() and feet.swing == &"clear" and feet.swing_aim == aim,
+		"One input starts a lunge with a fixed shot and aim"
+	)
 	for tick in ceili(config.lunge_duration / DT):
 		ai.observe(DT, true, start + Vector3(1.65, 1.1, 0), Vector3.DOWN, start, RIVAL)
 		feet.preview(ai.direction, DT, ai.sprint)
 		feet.commit()
-	check.call(not ai.wants_swing and feet.swing == &"", "A missed lunge expires without repeated swings")
+	check.call(
+		not ai.wants_swing and feet.swing == &"", "A missed lunge expires without repeated swings"
+	)
 	var tight := start + Vector3.UP
 	var seen := {}
 	for i in 64:
 		ai.reset_point()
 		ai.observe(DT, true, tight, Vector3.DOWN, start, RIVAL)
 		seen[Shots.classify(ai.action, tight, 0, config)] = true
-	check.call(seen.size() == 2 and seen.has(&"net") and seen.has(&"lift"),
-		"Low forecourt shots resolve to net touches and lifts only")
+	check.call(
+		seen.size() == 2 and seen.has(&"net") and seen.has(&"lift"),
+		"Low forecourt shots resolve to net touches and lifts only"
+	)
 
 
 func _court_position(check: Callable) -> void:
@@ -146,8 +172,12 @@ func _court_position(check: Callable) -> void:
 		against_back.observe(DT, true, HIGH, Vector3.DOWN, OWN, Vector3(-1, 0, 6))
 		more_clears += int(against_front.action == &"clear") - int(against_back.action == &"clear")
 		more_drops += int(against_back.action == &"drop") - int(against_front.action == &"drop")
-	check.call(more_clears > 0 and more_drops > 0, "Attack the space in front of or behind a player")
-	check.call(against_front.aim > 0 and against_back.aim > 0, "Play away from a left-side opponent")
+	check.call(
+		more_clears > 0 and more_drops > 0, "Attack the space in front of or behind a player"
+	)
+	check.call(
+		against_front.aim > 0 and against_back.aim > 0, "Play away from a left-side opponent"
+	)
 
 
 func _styles(check: Callable) -> void:
@@ -167,8 +197,12 @@ func _styles(check: Callable) -> void:
 			count[kind] = count.get(kind, 0) + 1
 			serves[ai.choose_serve()] = true
 		check.call(placed, "Style %d targets open space within the aim bounds" % style)
-		check.call(serves.has(&"high") and serves.has(&"short"), "Style %d varies its serve" % style)
+		check.call(
+			serves.has(&"high") and serves.has(&"short"), "Style %d varies its serve" % style
+		)
 		check.call(count.size() == 4, "Style %d mixes all four shot families" % style)
 		if style != Tactics.Style.ALL_ROUNDER:
-			check.call(count.get(preferred[style], 0) == count.values().max(),
-				"Style %d favours %s when all options are open" % [style, preferred[style]])
+			check.call(
+				count.get(preferred[style], 0) == count.values().max(),
+				"Style %d favours %s when all options are open" % [style, preferred[style]]
+			)

@@ -1,5 +1,6 @@
 extends SceneTree
 
+
 ## Rasterize the project's vector icon at each scale expected by iconutil.
 func _initialize() -> void:
 	quit(1)

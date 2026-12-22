@@ -70,7 +70,10 @@ func _physics_process(dt: float) -> void:
 	if link.ended:
 		lobby.problem(link.status)
 	elif link.ready:
-		_launch(Simulation.new(link.seed_value, null, link.mode, 1, 0, Simulation.Kind.VERSUS), &"network")
+		_launch(
+			Simulation.new(link.seed_value, null, link.mode, 1, 0, Simulation.Kind.VERSUS),
+			&"network"
+		)
 
 
 func _input(event: InputEvent) -> void:
@@ -90,8 +93,13 @@ func _input(event: InputEvent) -> void:
 		_toggle(&"sound")
 	elif event.is_action_pressed(&"guide") and mode != &"local":
 		_toggle(&"guide")
-	elif (mode == &"tour" and not court.replay.active and court.simulation.board.winner >= 0
-			and event.is_action_pressed(&"serve") and court.simulation.pause == 0):
+	elif (
+		mode == &"tour"
+		and not court.replay.active
+		and court.simulation.board.winner >= 0
+		and event.is_action_pressed(&"serve")
+		and court.simulation.pause == 0
+	):
 		_return_to_tour()
 	else:
 		return
@@ -123,9 +131,12 @@ func _pause() -> void:
 	if court.link:
 		court.network_blocked = true
 		court.controls.take_action()
-		menu.show_page(&"leave", "Network match", "Play continues while this menu is open.", [
-			Menu.Entry.new(&"resume", "Keep playing"), Menu.Entry.new(&"home", "Disconnect")
-		])
+		menu.show_page(
+			&"leave",
+			"Network match",
+			"Play continues while this menu is open.",
+			[Menu.Entry.new(&"resume", "Keep playing"), Menu.Entry.new(&"home", "Disconnect")]
+		)
 		return
 	_playing(false)
 	court.sound.stop_all()
@@ -164,48 +175,64 @@ func _choose(id: StringName, direction: int) -> void:
 				_return_to_tour()
 			else:
 				_home()
-		&"back": _back()
-		&"resume": _resume()
+		&"back":
+			_back()
+		&"resume":
+			_resume()
 		&"replay":
 			_resume()
 			court.start_replay()
 		&"restart":
 			court.restart()
 			_resume()
-		&"singles", &"doubles": Pages.setup(menu, options, 0, id)
+		&"singles", &"doubles":
+			Pages.setup(menu, options, 0, id)
 		&"format", &"style", &"difficulty":
 			options.change(id, direction)
 			Pages.setup(menu, options, menu.selected, menu.page)
 		&"start":
-			var kind := Simulation.Kind.DOUBLES if menu.page == &"doubles" else Simulation.Kind.SINGLES
-			var game := Simulation.new(11, null, options.format, options.difficulty, options.style, kind)
+			var kind := (
+				Simulation.Kind.DOUBLES if menu.page == &"doubles" else Simulation.Kind.SINGLES
+			)
+			var game := Simulation.new(
+				11, null, options.format, options.difficulty, options.style, kind
+			)
 			_launch(game, menu.page)
-		&"multiplayer": lobby.show()
+		&"multiplayer":
+			lobby.show()
 		&"local", &"pair_format", &"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
 			lobby.choose(id, direction)
 		&"start_local":
 			_launch(Simulation.new(11, null, lobby.format, 1, 0, Simulation.Kind.VERSUS), &"local")
-		&"settings": Pages.settings(menu, options, 0, not _on_title and mode == &"local")
+		&"settings":
+			Pages.settings(menu, options, 0, not _on_title and mode == &"local")
 		&"sound", &"guide", &"keys":
 			_toggle(id)
 			Pages.settings(menu, options, menu.selected, not _on_title and mode == &"local")
-		&"help": Pages.help(menu, &"" if _on_title else mode)
-		&"training": Pages.training(menu, _practice_speed)
+		&"help":
+			Pages.help(menu, &"" if _on_title else mode)
+		&"training":
+			Pages.training(menu, _practice_speed)
 		&"speed":
 			_practice_speed = posmod(_practice_speed + direction, Training.SPEEDS.size())
 			Pages.training(menu, _practice_speed, menu.selected)
 		&"drill":
 			var game := Simulation.new()
 			_launch(game, &"training", Training.new(game, menu.selected, _practice_speed))
-		&"tour", &"fixture", &"season", &"standings", &"bracket", &"retry": _tour_action(id)
+		&"tour", &"fixture", &"season", &"standings", &"bracket", &"retry":
+			_tour_action(id)
 
 
 func _back() -> void:
 	match menu.page:
-		&"home": return
-		&"pause", &"leave": _resume()
-		&"local", &"host", &"join", &"connecting", &"disconnected": lobby.show()
-		&"standings", &"bracket": Pages.tour(menu, career)
+		&"home":
+			return
+		&"pause", &"leave":
+			_resume()
+		&"local", &"host", &"join", &"connecting", &"disconnected":
+			lobby.show()
+		&"standings", &"bracket":
+			Pages.tour(menu, career)
 		_:
 			if _on_title:
 				_home()
@@ -247,8 +274,16 @@ func _tour_action(id: StringName) -> void:
 		&"fixture":
 			_fixture = career.next_match()
 			if _fixture:
-				_launch(Simulation.new(_fixture.seed_value, null, _fixture.mode,
-					_fixture.difficulty, _fixture.style), &"tour")
+				_launch(
+					Simulation.new(
+						_fixture.seed_value,
+						null,
+						_fixture.mode,
+						_fixture.difficulty,
+						_fixture.style
+					),
+					&"tour"
+				)
 		&"season":
 			_save_error = career.next_season()
 			if _save_error != OK:
@@ -256,11 +291,21 @@ func _tour_action(id: StringName) -> void:
 				return
 			Pages.tour(menu, career)
 		&"standings":
-			menu.show_page(id, "Standings", "Season %d" % career.season,
-				[Menu.Entry.new(&"back", "Back")], career.standings())
+			menu.show_page(
+				id,
+				"Standings",
+				"Season %d" % career.season,
+				[Menu.Entry.new(&"back", "Back")],
+				career.standings()
+			)
 		&"bracket":
-			menu.show_page(id, "Draw", career.event_name,
-				[Menu.Entry.new(&"back", "Back")], career.bracket_lines())
+			menu.show_page(
+				id,
+				"Draw",
+				career.event_name,
+				[Menu.Entry.new(&"back", "Back")],
+				career.bracket_lines()
+			)
 		&"retry":
 			_finish(court.simulation.board.winner)
 			_return_to_tour()
@@ -287,6 +332,10 @@ func _return_to_tour() -> void:
 
 func _problem(message: String, action: StringName) -> void:
 	var exit_text := "Leave without saving" if action == &"retry" else "Main menu"
-	menu.show_page(&"problem", "World tour", message, [
-		Menu.Entry.new(action, "Retry"), Menu.Entry.new(&"home", exit_text)
-	], PackedStringArray([error_string(_save_error)]))
+	menu.show_page(
+		&"problem",
+		"World tour",
+		message,
+		[Menu.Entry.new(action, "Retry"), Menu.Entry.new(&"home", exit_text)],
+		PackedStringArray([error_string(_save_error)])
+	)

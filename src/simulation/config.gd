@@ -97,7 +97,6 @@ extends Resource
 @export var min_smash_depth := 1.65
 @export var min_smash_time := 0.20
 
-
 @export_group("Opponent")
 ## Each triplet is Easy, Normal, Hard. Reaction and replanning use seconds.
 @export var cpu_reaction := Vector3(0.32, 0.22, 0.145)

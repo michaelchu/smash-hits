@@ -2,8 +2,9 @@ extends RefCounted
 
 ## Clip a free-flight segment at the first surface. The caller can still
 ## intercept it with a racket before committing the surface response.
-const Flight := preload("res://src/simulation/flight.gd")
 enum Surface { NONE, FLOOR, NET_PLANE }
+
+const Flight := preload("res://src/simulation/flight.gd")
 
 var end := Flight.State.new()
 var surface := Surface.NONE

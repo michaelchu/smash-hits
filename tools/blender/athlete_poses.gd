@@ -58,7 +58,9 @@ func _poses(colour: Color, side: int) -> Array:
 		pose.serving = key[0] == "Hold"
 		if pose.stroke == &"net":
 			pose.lunge = pose.contact.slide(Vector3.UP).normalized()
-		var bird := Vector3(0, 2, -4) if pose.stroke_age < INF and pose.stroke_age > 0 else pose.contact
+		var bird := (
+			Vector3(0, 2, -4) if pose.stroke_age < INF and pose.stroke_age > 0 else pose.contact
+		)
 		player.sync(Vector3.ZERO, bird, Vector3.ZERO, 0.0, pose)
 		var rig := player.kit.rig
 		var bones := {}

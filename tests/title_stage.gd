@@ -26,11 +26,20 @@ func run(check: Callable, root: Window) -> bool:
 	var rigs := view.find_children("*", "Skeleton3D", true, false)
 	stage.enter(view)
 	var camera := root.get_camera_3d()
-	check.call(camera != view.camera and view.find_children("*", "Skeleton3D", true, false) == rigs,
-		"Title camera reuses the existing players")
-	check.call(not view._hud.visible and not view._actors._cpu.visible
-		and not view._actors._shuttle.visible and not view._actors._marker.visible
-		and not view._court._service_box.visible, "Title clears gameplay overlays and the rival")
+	check.call(
+		camera != view.camera and view.find_children("*", "Skeleton3D", true, false) == rigs,
+		"Title camera reuses the existing players"
+	)
+	check.call(
+		(
+			not view._hud.visible
+			and not view._actors._cpu.visible
+			and not view._actors._shuttle.visible
+			and not view._actors._marker.visible
+			and not view._court._service_box.visible
+		),
+		"Title clears gameplay overlays and the rival"
+	)
 	var size := root.get_visible_rect().size
 	var ready := kit.head.global_position
 	var movement := 0.0
@@ -50,20 +59,37 @@ func run(check: Callable, root: Window) -> bool:
 	check.call(movement > 0.003 and movement < 0.055, "Title breathes with a subtle weight shift")
 	stage.leave()
 	view.sync(frame, 0.0)
-	check.call(root.get_camera_3d() == view.camera and view.get_child_count() == children
-		and view.light.light_cull_mask == mask and view.light.light_energy == energy
-		and kit.skin.layers == layer, "Leaving removes portrait effects and restores match lighting")
-	check.call(actor.transform.is_equal_approx(before) and kit.racket.global_transform.is_equal_approx(serve)
-		and view._hud.visible and view._actors._cpu.visible and view._actors._shuttle.visible
-		and view._actors._marker.visible and view._court._service_box.visible,
-		"First sync after the title restores the original service pose and HUD")
+	check.call(
+		(
+			root.get_camera_3d() == view.camera
+			and view.get_child_count() == children
+			and view.light.light_cull_mask == mask
+			and view.light.light_energy == energy
+			and kit.skin.layers == layer
+		),
+		"Leaving removes portrait effects and restores match lighting"
+	)
+	check.call(
+		(
+			actor.transform.is_equal_approx(before)
+			and kit.racket.global_transform.is_equal_approx(serve)
+			and view._hud.visible
+			and view._actors._cpu.visible
+			and view._actors._shuttle.visible
+			and view._actors._marker.visible
+			and view._court._service_box.visible
+		),
+		"First sync after the title restores the original service pose and HUD"
+	)
 	view._hud.hide()
 	view.guide.show()
 	stage.enter(view)
 	stage.enter(view)
 	stage.leave()
 	stage.leave()
-	check.call(not view._hud.visible and view.guide.visible and view.get_child_count() == children,
-		"Repeated menu transitions respect the caller's visibility choices")
+	check.call(
+		not view._hud.visible and view.guide.visible and view.get_child_count() == children,
+		"Repeated menu transitions respect the caller's visibility choices"
+	)
 	view.free()
 	return true

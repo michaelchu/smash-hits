@@ -5,7 +5,6 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 const Models := preload("res://src/presentation/models.gd")
 const Art := preload("res://src/presentation/primitives.gd")
 
-
 const MAT_SIZE := Vector2(9.2, 16.4)
 const ARENA := "res://assets/models/arena.glb"
 var _service_box: MeshInstance3D
@@ -24,14 +23,20 @@ func setup(config: Config) -> void:
 	var center_length: float = config.half_length - config.short_service
 	var center_z: float = config.short_service + center_length / 2.0
 	Art.shape(self, Vector3.DOWN * 0.11, Vector3(38, 0.18, 34), Color("142d4a"))
-	var mat := Art.shape(self, Vector3.DOWN * 0.01, Vector3(MAT_SIZE.x, 0.02, MAT_SIZE.y), Color("107c74"))
+	var mat := Art.shape(
+		self, Vector3.DOWN * 0.01, Vector3(MAT_SIZE.x, 0.02, MAT_SIZE.y), Color("107c74")
+	)
 	mat.name = "PlayingMat"
 	var rubber := ShaderMaterial.new()
 	rubber.shader = preload("res://src/presentation/rubber.gdshader")
 	mat.material_override = rubber
-	_service_box = Art.shape(self, Vector3.ZERO, Vector3(config.half_width, 0.001, center_length), Art.MINT)
+	_service_box = Art.shape(
+		self, Vector3.ZERO, Vector3(config.half_width, 0.001, center_length), Art.MINT
+	)
 	_target = Vector2(config.half_width * 0.5, center_z)
-	_pair_target = Vector2(config.doubles_half_width * 0.5, (config.short_service + config.long_service) / 2.0)
+	_pair_target = Vector2(
+		config.doubles_half_width * 0.5, (config.short_service + config.long_service) / 2.0
+	)
 	_short_line = config.short_service
 	var tint := StandardMaterial3D.new()
 	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -44,8 +49,15 @@ func setup(config: Config) -> void:
 	var half := stripe / 2.0
 	for side: int in [-1, 1]:
 		for x: float in [config.half_width, config.doubles_half_width]:
-			Art.shape(self, Vector3((x - half) * side, 0.002, 0), Vector3(stripe, 0.002, length), Color.WHITE)
-		for z: float in [config.short_service + half, config.long_service - half, config.half_length - half]:
+			Art.shape(
+				self,
+				Vector3((x - half) * side, 0.002, 0),
+				Vector3(stripe, 0.002, length),
+				Color.WHITE
+			)
+		for z: float in [
+			config.short_service + half, config.long_service - half, config.half_length - half
+		]:
 			Art.shape(self, Vector3(0, 0.002, z * side), Vector3(width, 0.002, stripe), Color.WHITE)
 		var midline := Vector3(0, 0.002, center_z * side)
 		Art.shape(self, midline, Vector3(stripe, 0.002, center_length), Color.WHITE)
@@ -57,7 +69,9 @@ func service_guide(visible_box: bool, receiver: Vector3, doubles := false) -> vo
 	if visible_box:
 		var extent := _pair_target if doubles else _target
 		_service_box.scale = Vector3(extent.x * 2, 0.001, (extent.y - _short_line) * 2)
-		_service_box.position = Vector3(signf(receiver.x) * extent.x, 0.001, signf(receiver.z) * extent.y)
+		_service_box.position = Vector3(
+			signf(receiver.x) * extent.x, 0.001, signf(receiver.z) * extent.y
+		)
 
 
 func _net(config: Config) -> void:

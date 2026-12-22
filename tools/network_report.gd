@@ -28,7 +28,9 @@ var guest := Player.new()
 func _initialize() -> void:
 	quit(1)
 	if not _connect_pair() or not _play():
-		push_error("Loopback match failed. Host %s, guest %s" % [host.link.status, guest.link.status])
+		push_error(
+			"Loopback match failed. Host %s, guest %s" % [host.link.status, guest.link.status]
+		)
 		return
 	host.link.close()
 	if not _closed(guest.link):
@@ -90,9 +92,21 @@ func _play() -> bool:
 	for player: Player in [host, guest]:
 		if player.serves != 3 or player.returns != 3 or player.stalls == 0 or player.extra == 0:
 			return false
-	print("%d identical frames, score %d–%d, rematch %s, stalled polls %d/%d, catch-up ticks %d/%d" % [
-		frames, host.result.x, host.result.y, host.rematch and guest.rematch, host.stalls,
-		guest.stalls, host.extra, guest.extra])
+	print(
+		(
+			"%d identical frames, score %d–%d, rematch %s, stalled polls %d/%d, catch-up ticks %d/%d"
+			% [
+				frames,
+				host.result.x,
+				host.result.y,
+				host.rematch and guest.rematch,
+				host.stalls,
+				guest.stalls,
+				host.extra,
+				guest.extra
+			]
+		)
+	)
 	return host.rematch and guest.rematch and host.result == guest.result
 
 
@@ -141,9 +155,27 @@ func _play_frame(player: Player) -> void:
 		player.result = Vector2i(game.score[0], game.score[1])
 	elif over:
 		player.rematch = true
-	player.history.append(hash([link.near.action, link.far.action, link.near.movement,
-		link.far.movement, link.near.aim, link.far.aim, game.human, game.cpu, game.bird,
-		game.velocity, game.receiver, game.score, game.strokes, game.outcome, game.pause]))
+	player.history.append(
+		hash(
+			[
+				link.near.action,
+				link.far.action,
+				link.near.movement,
+				link.far.movement,
+				link.near.aim,
+				link.far.aim,
+				game.human,
+				game.cpu,
+				game.bird,
+				game.velocity,
+				game.receiver,
+				game.score,
+				game.strokes,
+				game.outcome,
+				game.pause
+			]
+		)
+	)
 
 
 func _closed(link: Session) -> bool:
@@ -166,7 +198,11 @@ func _desync() -> bool:
 				player.game.step_pair(DT, link.near, link.far)
 			if link.status.contains("desynchronised"):
 				var other := host if player == guest else guest
-				return link.ended and link.frame == Lockstep.CHECK_PERIOD + Lockstep.LEAD and _closed(other.link)
+				return (
+					link.ended
+					and link.frame == Lockstep.CHECK_PERIOD + Lockstep.LEAD
+					and _closed(other.link)
+				)
 	return false
 
 
@@ -185,6 +221,10 @@ func _split_records() -> bool:
 		OS.delay_msec(1)
 	if client.get_available_bytes() < Lockstep.SIZE:
 		return false
+	return _send_split_hello(server, client)
+
+
+func _send_split_hello(server: Session, client: StreamPeerTCP) -> bool:
 	var hello: PackedByteArray = client.get_data(Lockstep.SIZE)[1]
 	# Split a handshake across polls, then send its tail and an input together.
 	if client.put_data(hello.slice(0, 7)) != OK:

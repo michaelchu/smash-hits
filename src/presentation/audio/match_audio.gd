@@ -2,8 +2,9 @@ extends Node
 
 ## Keep the action audible over footsteps and applause. Each cue reuses
 ## one of seven players in this node, independent of other scenes' audio.
-const SoundBank := preload("res://src/presentation/audio/sound_bank.gd")
 enum Lane { HIT_A, HIT_B, CONTACT, NEAR_SHOE, FAR_SHOE, CROWD, UI }
+
+const SoundBank := preload("res://src/presentation/audio/sound_bank.gd")
 
 var _bank: SoundBank
 var _players: Array[AudioStreamPlayer] = []
@@ -42,12 +43,18 @@ func impact(kind: StringName, speed_mps: float, point: Vector3) -> void:
 		return
 	var key: StringName
 	match kind:
-		&"kill", &"jump_smash", &"smash": key = &"smash"
-		&"drive": key = &"drive"
-		&"slice": key = &"slice"
-		&"net", &"drop": key = &"touch"
-		&"serve": key = &"serve"
-		_: key = &"clear"
+		&"kill", &"jump_smash", &"smash":
+			key = &"smash"
+		&"drive":
+			key = &"drive"
+		&"slice":
+			key = &"slice"
+		&"net", &"drop":
+			key = &"touch"
+		&"serve":
+			key = &"serve"
+		_:
+			key = &"clear"
 	var power := clampf(speed_mps / 82.0, 0.0, 1.0)
 	var gain := lerpf(0.075, 0.32, sqrt(power))
 	if kind == &"net":
@@ -79,17 +86,20 @@ func step_at(point: Vector3, sprint: bool) -> void:
 		return
 	var lane := Lane.NEAR_SHOE if point.z >= 0.0 else Lane.FAR_SHOE
 	var skid := sprint and _random.randf() < 0.42
-	_play(lane, &"skid" if skid else &"shoe", 0.059 if sprint else 0.042,
-			_random.randf_range(0.89, 1.12), point)
+	_play(
+		lane,
+		&"skid" if skid else &"shoe",
+		0.059 if sprint else 0.042,
+		_random.randf_range(0.89, 1.12),
+		point
+	)
 
 
 func ui(accepted: bool) -> void:
 	_play(Lane.UI, &"select" if accepted else &"back", 0.069, 1.0)
 
 
-func _play(
-	lane: Lane, key: StringName, gain: float, pitch: float, point := Vector3.ZERO
-) -> void:
+func _play(lane: Lane, key: StringName, gain: float, pitch: float, point := Vector3.ZERO) -> void:
 	if not _enabled or _bank == null or not is_inside_tree():
 		return
 	var player := _players[lane]
