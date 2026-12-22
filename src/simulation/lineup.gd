@@ -1,0 +1,197 @@
+extends RefCounted
+
+## Stable athlete IDs. Parity selects the scoring side. XOR 2 selects
+## a doubles partner. Every participant uses the same physical feet.
+const Config := preload("res://src/simulation/config.gd")
+const Footwork := preload("res://src/simulation/footwork.gd")
+const Command := preload("res://src/simulation/player_command.gd")
+const Coverage := preload("res://src/simulation/doubles_coverage.gd")
+const Doubles := preload("res://src/simulation/doubles.gd")
+const Board := preload("res://src/simulation/scoreboard.gd")
+const Tactics := preload("res://src/controllers/tactics.gd")
+const Movement := preload("res://src/simulation/movement.gd")
+const Shots := preload("res://src/simulation/shots.gd")
+
+enum Kind { SINGLES, DOUBLES, VERSUS }
+const ALLY := 2
+
+var kind: Kind
+var players: Array[Footwork] = []
+var controllers: Array[Tactics] = []
+var assigned := 1
+var striker := -1
+
+var _config: Config
+var _coverage: Coverage
+var _commands: Array[Command] = []
+var _seed: int
+
+
+func _init(config: Config, seed_value: int, level: int, style: int, format: Kind) -> void:
+	_config = config
+	_seed = seed_value
+	kind = format
+	if kind == Kind.DOUBLES:
+		_coverage = Coverage.new(config)
+	for id in (4 if _coverage else 2):
+		var controlled := id == 0 or kind == Kind.VERSUS
+		var speed := config.human_speed if controlled else config.cpu_speed
+		players.append(Footwork.new(config, 1.0 if id % 2 == 0 else -1.0, speed))
+		_commands.append(Command.new())
+		if id == 0:
+			controllers.append(null)
+		else:
+			var profile := Tactics.Style.ALL_ROUNDER if id == ALLY else style
+			controllers.append(Tactics.new(config, _player_seed(id), level, profile))
+
+
+func _player_seed(id: int) -> int:
+	return _seed + (id - 1) * 7919
+
+
+func restart() -> void:
+	for id in range(1, controllers.size()):
+		controllers[id].restart(_player_seed(id))
+
+
+func reset_point(board: Board) -> void:
+	for id in players.size():
+		if id > 0:
+			controllers[id].reset_point()
+		var side := 1 if id % 2 == 0 else -1
+		var x := board.service_sign(id) * _config.service_stance
+		var start := Vector3(x, 0, side * _config.start_depth)
+		if board is Doubles:
+			start = board.start_position(id, _config)
+		players[id].reset(start)
+	assigned = board.receiver_id() if board is Doubles else 1 - board.server
+	striker = -1
+
+
+func next_shot(team: int, bird: Vector3, velocity: Vector3, board: Board, serving: bool) -> void:
+	var possession_changed := assigned % 2 != team
+	assigned = team
+	if board is Doubles:
+		assigned = board.receiver_id() if serving else _coverage.chaser(
+			team, players[team].position, players[team + 2].position, bird, velocity)
+		if possession_changed:
+			for feet in players:
+				feet.cancel_swing()
+
+
+func prepare(
+	dt: float, team: int, bird: Vector3, velocity: Vector3, cpu_enabled: bool,
+	near: Command, far: Command, new_press: bool
+) -> void:
+	for id in players.size():
+		var feet := players[id]
+		var command := _commands[id]
+		var eligible := id % 2 == team
+		if id == 0 or (id == 1 and far != null):
+			var input := near if id == 0 else far
+			command.movement = input.movement
+			command.sprint = input.sprint
+			command.aim = input.aim
+			command.action = input.action if new_press else &""
+		elif cpu_enabled:
+			_observe(id, dt, team, bird, velocity, command)
+		else:
+			command.movement = Vector2.ZERO
+			command.action = &""
+			command.sprint = false
+		if eligible and command.action != &"":
+			if command.action in [&"serve", &"jump"]:
+				feet.jump()
+			else:
+				feet.prepare(command.action, command.aim, bird, command.movement)
+
+
+func _observe(id: int, dt: float, team: int, bird: Vector3, velocity: Vector3, out: Command) -> void:
+	var ai := controllers[id]
+	var receiving := id == assigned if _coverage else id == team
+	var own := players[id].position
+	var other := players[1 - id % 2].position
+	if _coverage:
+		other = other.lerp(players[(1 - id % 2) + 2].position, 0.5)
+	# The tactical model reads a far-side court. Mirror only longitudinal
+	# coordinates for a near-side partner. X is still screen right.
+	var mirror := Vector3(1, 1, -1) if id == ALLY else Vector3.ONE
+	ai.observe(dt, receiving, bird * mirror, velocity * mirror, own * mirror, other * mirror)
+	out.movement = Vector2(ai.direction.x, ai.direction.y * mirror.z)
+	out.sprint = ai.sprint
+	out.action = ai.action if receiving and ai.wants_swing else &""
+	out.aim = ai.aim
+	if _coverage:
+		var partner := players[id ^ 2].position
+		if not receiving:
+			var goal := _coverage.cover(id, own, partner, id % 2 != team)
+			out.movement = (Vector2(goal.x - own.x, goal.z - own.z) / 0.4).limit_length()
+		out.movement = _coverage.steer(id, own, partner, out.movement)
+
+
+## Find the first legal contact across every swing. Equal-time ties go
+## to the lower ID, giving the controlled player priority over a partner.
+func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
+	var first := INF
+	striker = -1
+	for id in players.size():
+		var feet := players[id]
+		var command := _commands[id]
+		feet.preview(command.movement, time, command.sprint)
+	if _coverage:
+		_separate(players[0], players[2])
+		_separate(players[1], players[3])
+	for id in range(team, players.size(), 2):
+		var feet := players[id]
+		if feet.swing == &"":
+			continue
+		var start := bird - Vector3.UP * feet.jump_height
+		var finish := end - Vector3.UP * feet.height_after(time)
+		var available := maxf(0.0, _config.swing_cooldown - feet.stroke_age) / time
+		var fraction := Movement.contact_fraction(feet.position, feet.predicted(), start, finish,
+			_config.reach, Shots.minimum(feet.swing, _config), _config.max_contact, available, _config)
+		if fraction >= 0 and fraction < first and feet.swing_active_at(time * fraction):
+			first = fraction
+			striker = id
+	return first if striker >= 0 else -1.0
+
+
+func _separate(a: Footwork, b: Footwork) -> void:
+	var before := a.position - b.position
+	var delta := a.predicted() - b.predicted()
+	var gap := _config.teammate_spacing
+	if delta.length_squared() >= gap * gap:
+		# A racket hit can commit just the middle of a glancing pass.
+		# Check the nearest point when it lies between two safe endpoints.
+		var step := delta - before
+		if before.dot(step) >= 0.0 or delta.dot(step) <= 0.0:
+			return
+		var closest := before - step * (before.dot(step) / step.length_squared())
+		if closest.length_squared() >= gap * gap:
+			return
+	var normal := before.normalized()
+	if normal.is_zero_approx():
+		normal = Vector3.RIGHT
+	var overlap := gap - delta.dot(normal)
+	var pushed := a.separate(normal, overlap * 0.5)
+	var remaining := overlap - pushed
+	# At a corner, different boundaries can block each partner's push.
+	# A full pass then leaves at most normal.x² * normal.z² (<= 1/4)
+	# of the overlap. Bound the passes in case float rounding stalls.
+	for iteration in 10:
+		remaining -= b.separate(-normal, remaining)
+		if remaining <= Movement.EPSILON:
+			break
+		remaining -= a.separate(normal, remaining)
+		if remaining <= Movement.EPSILON:
+			break
+
+
+func commit(fraction := 1.0) -> void:
+	for id in players.size():
+		players[id].commit(fraction, id == striker)
+
+
+func stop(dt: float) -> void:
+	for feet in players:
+		feet.stop(dt)

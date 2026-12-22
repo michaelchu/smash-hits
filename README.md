@@ -1,0 +1,58 @@
+# Smash Hits
+
+A 3D badminton game built with standard Godot 4.8, typed GDScript and original Blender models. Play on Court 01 in singles, doubles, practice, a three-event tour or two-player matches.
+
+## Start a rally
+
+Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
+
+1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
+2. Tap **Space** to serve. Move with **WASD** toward the incoming shuttle. The broken ring shows where it will land.
+3. Brake, hold **←** or **→** and tap **J** when the shuttle comes into reach. Try **K** to draw the opponent forward, then **L** to attack a high return.
+4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
+
+## Controls
+
+Use the arrow keys to move through menus or change a setting. **Enter** selects and **Esc** goes back. You can also click a menu item.
+
+| During play | Keys |
+| --- | --- |
+| Move, sprint | WASD, hold Shift |
+| Aim while striking | ← or →, release both for centre |
+| High serve, receive, jump or continue | Space |
+| Short serve | K |
+| Clear or lift, drop or net shot, smash | J, K, L |
+| Drive, slice | I, O |
+| Toggle landing guide, mute | H, M |
+| Pause, restart a friendly or drill | Esc, R |
+| Replay the last point | T |
+| Replay camera, speed, pause or resume | C, Space, P |
+| Seek in replay, step one tick while paused | ← and → |
+| Return from replay | T or Esc |
+
+Before the first serve in a singles friendly, **F** changes format, **C** changes style and **V** changes difficulty. The [two-player guide](docs/network.md) lists separate keys for a shared keyboard and explains how to host or join on a trusted private network.
+
+## Modes
+
+- **Singles and doubles** offer five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). In [doubles](docs/doubles.md) you wear mint and your teammate wears blue.
+- **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
+- **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
+- **[Multiplayer](docs/network.md)** supports two-player singles. Play on one keyboard or connect two copies of the same build. Network play uses an unencrypted connection with no account authentication.
+
+## Develop on macOS
+
+Open the project folder in Zed. Run the commands below from that folder. The first builds the editor import cache, the second runs the tests, and the third launches the game.
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot
+"$GODOT" --headless --import
+"$GODOT" --headless --script test.gd
+"$GODOT" --path .
+```
+
+Use [match.tres](data/match.tres) in the Inspector for court dimensions, flight, movement and shot profiles. The original prototype is preserved at Git commit `76b5ce6`.
+
+- [Design and shot choices](docs/game-design.md), [footwork](docs/movement.md), [flight](docs/physics.md) and [opponents](docs/opponents.md)
+- [Replay](docs/replay.md), [audio](docs/audio.md), [art direction](docs/art-direction.md), [arena](docs/arena.md) and [athletes](docs/athletes.md)
+- [Architecture](docs/architecture.md), [contributor guidance](AGENTS.md) and [roadmap](docs/roadmap.md)
+- [Performance tests](docs/performance.md) and [building a Mac app](docs/packaging.md)

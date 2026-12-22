@@ -1,0 +1,112 @@
+extends Resource
+
+@export_group("Court (metres)")
+@export var half_width := 2.59
+@export var doubles_half_width := 3.05
+@export var half_length := 6.7
+@export var net_height := 1.524
+@export var net_rise := 0.026
+@export var short_service := 1.98
+@export var long_service := 5.94
+
+@export_group("Flight")
+## Characteristic distance in metres for quadratic drag in still air.
+@export_range(3.5, 6.0, 0.01) var aerodynamic_length := 4.6
+@export_range(1.0, 20.0, 0.01) var gravity := 9.81
+@export_range(20.0, 120.0, 0.1) var max_launch_speed := 90.0
+## Cork radius used for glancing contact with the top of the tape.
+@export_range(0.005, 0.03, 0.0005) var cork_radius := 0.013
+@export_range(0.0, 1.0) var tape_retention := 0.35
+## Residual motion after an unplayable net strike.
+@export_range(0.0, 1.0) var net_retention := 0.05
+@export_range(0.0, 5.0) var max_rebound_speed := 1.2
+
+@export_group("Players")
+@export var human_speed := 5.6
+@export var cpu_speed := 3.8
+@export var reach := 1.35
+@export var min_contact := 0.25
+@export var max_contact := 2.65
+@export var hip_height := 0.95
+@export var swing_span := 1.72
+@export var smash_height := 1.95
+@export var aim_width := 2.25
+@export var doubles_aim_width := 2.78
+@export var teammate_spacing := 0.65
+@export var start_depth := 4.1
+@export var serve_offset := Vector3(0.48, 1.03, -0.32)
+@export var service_stance := 0.68
+
+@export_group("Footwork")
+@export var acceleration := 32.0
+@export var braking := 43.0
+@export var sprint_ratio := 1.18
+@export var backpedal_ratio := 0.93
+@export var recovery_ratio := 0.24
+@export var stroke_recovery := 0.08
+## Duration of a pressed stroke in seconds. A lunge carries it through the step.
+@export var swing_window := 8.0 / 120.0
+@export var swing_cooldown := 0.16
+@export var side_runoff := 0.35
+@export var back_runoff := 0.60
+@export var net_standoff := 0.40
+@export var lunge_height := 1.75
+@export var lunge_distance := 0.65
+@export var lunge_duration := 0.16
+@export var lunge_speed := 6.4
+@export var lunge_acceleration := 50.0
+@export var lunge_recovery := 0.26
+
+@export_group("Jump and conditioning")
+@export var jump_height := 0.45
+@export var landing_recovery := 0.19
+@export var sprint_drain := 0.115
+@export var idle_recharge := 0.18
+@export var jump_cost := 0.16
+@export var lunge_cost := 0.08
+@export var fatigue_threshold := 0.28
+
+@export_group("Contact")
+@export var drive_height := 1.15
+@export var slice_height := 1.8
+@export var lift_height := 1.55
+@export var net_play_depth := 2.0
+@export var max_placement_error := 1.2
+
+## Each pair is depth (m) and time (s). Drops use a floor-level reference
+## duration and smashes specify maximum depth and duration.
+@export_group("Shot profiles")
+@export var serve := Vector2(5.6, 1.85)
+@export var short_serve := Vector2(2.25, 1.0)
+@export var serve_x := 0.9
+@export var clear := Vector2(6.25, 2.05)
+@export var drop := Vector2(1.65, 1.25)
+@export var smash := Vector2(5.9, 0.62)
+@export var lift := Vector2(5.95, 2.12)
+@export var drive := Vector2(5.65, 0.80)
+@export var net_shot := Vector2(1.12, 1.24)
+@export var slice := Vector2(1.47, 1.32)
+
+@export_group("Drop timing")
+@export_range(0.1, 6.7) var drop_reference_depth := 5.5
+@export var drop_height_gain := Vector2(0.1, 0.375)
+@export var min_drop_time := 0.48
+
+@export_group("Smash placement")
+@export var smash_margin := 0.105
+@export var min_smash_depth := 1.65
+@export var min_smash_time := 0.20
+
+
+@export_group("Opponent")
+## Each triplet is Easy, Normal, Hard. Reaction and replanning use seconds.
+@export var cpu_reaction := Vector3(0.32, 0.22, 0.145)
+@export var cpu_replan := Vector3(0.19, 0.105, 0.065)
+## Interception error in metres and aim error as a fraction of shot width.
+@export var cpu_read_error := Vector3(0.72, 0.36, 0.13)
+@export var cpu_aim_error := Vector3(0.30, 0.15, 0.06)
+
+
+func tape_height(x: float) -> float:
+	var fraction := clampf(x / doubles_half_width, -1.0, 1.0)
+	return net_height + net_rise * fraction * fraction

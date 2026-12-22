@@ -1,0 +1,184 @@
+extends "res://src/ui/canvas.gd"
+
+signal chosen(action: StringName, amount: int)
+signal focused
+
+const LEFT := 66.0
+const WIDTH := 468.0
+const FIRST := 218.0
+const ROW := 58.0
+
+class Entry:
+	var id: StringName
+	var title: String
+	var value: String
+	var hint: String
+	var adjustable: bool
+	var editable := false
+
+	func _init(key: StringName, caption: String, detail := "", tip := "", cycle := false) -> void:
+		id = key
+		title = caption
+		value = detail
+		hint = tip
+		adjustable = cycle
+
+
+var page: StringName
+var heading: String
+var subtitle: String
+var rows: Array[Entry] = []
+var selected := 0
+var details := PackedStringArray()
+var _veil := GradientTexture2D.new()
+var _arrival := 0.0
+
+
+func _ready() -> void:
+	super()
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.31, 0.42, 0.58, 1.0])
+	fade.colors = PackedColorArray([
+		Color("051626ff"), Color("061727f9"), Color("071c2ec7"), Color("08203919"), Color("08203900")
+	])
+	_veil.gradient = fade
+	_veil.width = 512
+	_veil.height = 4
+	_veil.fill_to = Vector2.RIGHT
+
+
+func show_page(
+	id: StringName, title: String, note: String, items: Array[Entry], lines := PackedStringArray(),
+	focus_index := 0
+) -> void:
+	if page != id:
+		_arrival = 0.0
+	page = id
+	heading = title
+	subtitle = note
+	rows = items
+	selected = clampi(focus_index, 0, rows.size() - 1)
+	details = lines
+	visible = true
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if visible and _arrival < 1.0:
+		_arrival = minf(1.0, _arrival + delta * 6.5)
+		queue_redraw()
+
+
+func _row_y() -> float:
+	return FIRST + (details.size() * 42.0 + 23.0 if not details.is_empty() else 0.0)
+
+
+func _select(index: int) -> void:
+	if index != selected:
+		selected = index
+		focused.emit()
+		queue_redraw()
+
+
+func handle(event: InputEvent) -> void:
+	if not visible or rows.is_empty():
+		return
+	if event is InputEventMouse:
+		var at: Vector2 = event.position
+		var row := floori((at.y - _row_y()) / ROW)
+		if row < 0 or row >= rows.size() or at.x < LEFT or at.x > LEFT + WIDTH:
+			return
+		_select(row)
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if rows[row].editable:
+				chosen.emit(rows[row].id, 0)
+				return
+			var back := rows[row].adjustable and at.x < LEFT + WIDTH - 36 and at.x > LEFT + 204
+			chosen.emit(rows[row].id, -1 if back else 1)
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		chosen.emit(&"back", 0)
+	elif event.is_action_pressed(&"ui_down", true):
+		_select((selected + 1) % rows.size())
+	elif event.is_action_pressed(&"ui_up", true):
+		_select(posmod(selected - 1, rows.size()))
+	elif event.is_action_pressed(&"ui_accept"):
+		chosen.emit(rows[selected].id, 1)
+	elif rows[selected].adjustable:
+		if event.is_action_pressed(&"ui_left", true):
+			chosen.emit(rows[selected].id, -1)
+		elif event.is_action_pressed(&"ui_right", true):
+			chosen.emit(rows[selected].id, 1)
+
+
+func _draw() -> void:
+	if rows.is_empty():
+		return
+	var fade := 1.0 - pow(1.0 - _arrival, 3.0)
+	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)
+	draw_set_transform(Vector2(-18.0 * (1.0 - fade), 0.0))
+	if page == &"home":
+		wordmark(LEFT, 139, 56)
+	else:
+		wordmark(LEFT, 69, 22)
+		label(heading, LEFT, 144, 45, PAPER, italic)
+	label(subtitle, LEFT + 2, 182, 18, SOFT)
+	var y := FIRST
+	var column := 150.0
+	for entry: String in details:
+		if entry.contains("|"):
+			column = maxf(column, measure(entry.get_slice("|", 0), 17, bold) + 20)
+	for entry: String in details:
+		var data := entry.split("|", true, 1)
+		if data.size() == 2:
+			label(data[0], LEFT + 3, y + 26, 17, MINT, bold)
+			label(data[1], LEFT + column, y + 26, 17, PAPER)
+		else:
+			var mine := entry.contains("You")
+			label(entry, LEFT + 3, y + 26, 18, MINT if mine else PAPER, bold if mine else regular)
+		block(LEFT, y + 39, WIDTH, 1, Color(LINE, 0.6))
+		y += 42
+	for i in rows.size():
+		_row(rows[i], _row_y() + i * ROW, i == selected)
+	var tip := rows[selected].hint
+	if not tip.is_empty():
+		var bottom := _row_y() + rows.size() * ROW + 36.0
+		label(tip, LEFT + 2, bottom, 16, MINT)
+	draw_set_transform(Vector2.ZERO)
+	block(0, size.y - 57, size.x, 57, PANEL)
+	label("↑  ↓    Choose", LEFT, size.y - 22, 16, PAPER, bold)
+	label("ENTER    Select", LEFT + 160, size.y - 22, 16, PAPER, bold)
+	if page != &"home":
+		label("ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold)
+	if rows[selected].adjustable:
+		label("←   →    Change", size.x - 223, size.y - 22, 16, SOFT, bold)
+
+
+func _row(entry: Entry, y: float, active: bool) -> void:
+	var fg := INK if active else PAPER
+	var accent := INK if active else SOFT
+	var left := LEFT + 1.0
+	var right := LEFT + WIDTH
+	if active:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(left + 5, y), Vector2(right + 6, y),
+			Vector2(right - 3, y + ROW - 5), Vector2(left - 4, y + ROW - 5)
+		]), MINT)
+	else:
+		block(left + 14, y + ROW - 3, WIDTH - 29, 1, Color(LINE, 0.63))
+	label(entry.title, left + 25, y + 36, 23, fg, bold)
+	var value := entry.value + ("_" if active and entry.editable else "")
+	if value != "":
+		var w := measure(value, 17, bold)
+		label(value, right - w - 48, y + 34, 17, accent, bold)
+		if entry.adjustable:
+			_chevron(right - w - 66, y + 27, -1.0, accent)
+	if active or entry.adjustable:
+		_chevron(right - 26, y + 27, 1.0, fg)
+
+
+func _chevron(x: float, y: float, side: float, color: Color) -> void:
+	var points := PackedVector2Array([
+		Vector2(x - side * 3, y - 6), Vector2(x + side * 3, y), Vector2(x - side * 3, y + 6)
+	])
+	draw_polyline(points, color, 2.5, true)

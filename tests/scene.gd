@@ -1,0 +1,233 @@
+extends RefCounted
+
+const Court := preload("res://src/app/match_controller.gd")
+const Game := preload("res://src/simulation/match.gd")
+const Session := preload("res://src/network/session.gd")
+const DT := 1.0 / 120.0
+# A complete point on the default seed. Each row replaces the held keys.
+# Clear right, recover for a forecourt touch on the left, then meet
+# the opponent's high lift in the rear court and smash to the open side.
+const RALLY := {
+	0: [KEY_SPACE], 1: [],
+	131: [KEY_A, KEY_W], 146: [KEY_A], 149: [],
+	185: [KEY_A, KEY_S], 238: [KEY_S], 250: [],
+	362: [KEY_RIGHT, KEY_J], 363: [],
+	377: [KEY_D, KEY_W], 414: [KEY_W], 439: [],
+	578: [KEY_D, KEY_W, KEY_SHIFT], 635: [KEY_W, KEY_SHIFT],
+	641: [KEY_W, KEY_SHIFT, KEY_LEFT, KEY_K], 642: [],
+	656: [KEY_A, KEY_S], 715: [KEY_S], 719: [],
+	737: [KEY_A, KEY_S], 800: [KEY_S], 805: [],
+	923: [KEY_RIGHT, KEY_L], 924: [],
+	938: [KEY_D, KEY_W], 984: [KEY_D], 988: [],
+}
+
+
+func run(check: Callable, root: Window) -> bool:
+	var scene: PackedScene = preload("res://scenes/matches/singles.tscn")
+	var court := scene.instantiate()
+	root.add_child(court)
+	check.call(Engine.physics_ticks_per_second == 120, "Project uses 120 Hz physics")
+	check.call(root.get_camera_3d() != null, "Match camera is active")
+	var world: Node3D = court.view._court
+	var arena := world.get_node_or_null("Court01")
+	var stands := arena.find_children("*", "MeshInstance3D", true, false) if arena else []
+	check.call(stands.size() >= 1 and stands[0].get_aabb().size.x > 20.0, "Full-size Blender arena loaded")
+	check.call(world._service_box.visible and world._service_box.position.x < 0
+		and world._service_box.position.z < 0, "Even serve highlights diagonal court")
+	var camera := root.get_camera_3d()
+	var size := root.get_visible_rect().size
+	var prediction := Vector3.ZERO
+	for corner in [-1, 1]:
+		var edge := camera.unproject_position(Vector3(3.4 * corner, 0, 7.3))
+		check.call(edge.x > 0.2 * size.x and edge.x < 0.8 * size.x, "Near corner fits inside camera")
+	_tap(court, KEY_H)
+	check.call(not court.view.guide.enabled, "H turns landing assistance off")
+	_tap(court, KEY_H)
+	var high_clear := camera.unproject_position(Vector3(0, 6.35, -4.5))
+	var foot := camera.unproject_position(Vector3(0, 0, 7.3))
+	check.call(high_clear.y > size.y * 0.08 and foot.y < size.y * 0.88,
+		"Clear apex and feet stay outside the scoreboard and prompt areas")
+	_keys([KEY_SPACE], true)
+	court._physics_process(DT)
+	_keys([KEY_SPACE], false)
+	check.call(not court.simulation.waiting, "Space starts rally through input map")
+	check.call(court.controls.take_action() == &"", "Button consumed once")
+	for tick in 600:
+		court._physics_process(DT)
+		if court.view.guide.visible:
+			prediction = court.view.guide.position
+		if court.simulation.waiting:
+			break
+	check.call(prediction.z > 0 and prediction.slide(Vector3.UP).distance_to(
+		court.simulation.point_contact) < 0.015, "Landing guide forecasts an untouched return")
+	check.call(not court.view.guide.visible and not world._service_box.visible, "Hints clear on a point")
+	check.call(court.simulation.score == [0, 1], "Full scene awards CPU point")
+	_keys([KEY_R], true)
+	court._physics_process(DT)
+	_keys([KEY_R], false)
+	check.call(court.simulation.waiting and court.simulation.score == [0, 0], "Restart resets match")
+
+	var held := []
+	var contacts := 0
+	var max_error := 0.0
+	for tick in 1040:
+		if RALLY.has(tick):
+			_keys(held, false)
+			held = RALLY[tick]
+			_keys(held, true)
+		court._physics_process(DT)
+		if court.frame.strokes > contacts:
+			contacts = court.frame.strokes
+			var near: bool = court.frame.receiver == 1
+			var actor = court.view._actors._human if near else court.view._actors._cpu
+			var pose = court.frame.near_pose if near else court.frame.far_pose
+			var rig: Skeleton3D = actor.kit.rig
+			var bone := rig.find_bone("Grip.R" if near else "Grip.L")
+			var grip := rig.global_transform * rig.get_bone_global_pose(bone)
+			var centre: Vector3 = grip * (Vector3.UP * actor.kit.GRIP_TO_CENTRE)
+			max_error = maxf(max_error, centre.distance_to(pose.contact))
+		if tick in [362, 641, 923]:
+			check.call(not court.simulation.waiting and court.simulation.receiver == 1,
+				"Player returns shuttle at tick %d" % tick)
+	check.call(contacts == 7 and max_error < 0.05, "All seven racket centres come within 5 cm of contact")
+	check.call(court.simulation.score == [1, 0], "Full keyboard rally wins a point")
+	check.call(court.simulation.point_contact.x > 2.0 and court.simulation.point_contact.x < 2.59
+		and absf(court.simulation.point_contact.z + 5.9) < 0.02,
+		"Finishing smash lands in the right rear court")
+	_angles(check, court)
+	_tap(court, KEY_R)
+	_tap(court, KEY_C)
+	_tap(court, KEY_V)
+	check.call(court.frame.style == 1 and court.frame.difficulty == 2, "Select a hard attacker")
+	_tap(court, KEY_F)
+	_tap(court, KEY_F)
+	check.call(court.simulation.board.target == 11, "Keyboard selects Quick play")
+	_tap(court, KEY_K)
+	check.call(court.simulation.serving and court.simulation.launch_speed < 20.0, "K serves short")
+	_tap(court, KEY_R)
+	for point in 10:
+		court.simulation.board.award(1)
+	court.simulation.reset_point()
+	_tap(court, KEY_SPACE)
+	for tick in 400:
+		court._physics_process(DT)
+	check.call(court.frame.winner == 1 and court.frame.history == [Vector2i(0, 11)]
+		and court.frame.hint.contains("Rematch"), "Match result remains visible")
+	_tap(court, KEY_SPACE)
+	check.call(court.frame.ready and court.frame.history.is_empty() and court.frame.strokes == 0
+		and court.simulation.board.target == 11, "Rematch preserves chosen format")
+	_versus(check, court)
+	court.free()
+	return true
+
+
+func _angles(check: Callable, court: Court) -> void:
+	var camera := court.view.camera
+	var replay := court.replay
+	var size := camera.get_viewport().get_visible_rect().size
+	var safe := Rect2(10, 10, size.x - 20, size.y - 92)
+	var scoreboard := Rect2(12, 12, 276, 144)
+	var shot := Rect2(size.x - 268, 12, 256, 106)
+	check.call(court.start_replay(), "Complete seven-stroke point is ready for replay")
+	for i in camera.Angle.size():
+		camera.select(i)
+		var visible := true
+		for index in replay.count:
+			replay.position = index
+			if i == camera.Angle.TRACKING:
+				camera.track(replay.focus())
+			var pixel := camera.unproject_position(replay.current().bird)
+			if not safe.has_point(pixel) or scoreboard.has_point(pixel) or shot.has_point(pixel):
+				visible = false
+				break
+		check.call(visible, camera.LABELS[i] + " keeps the seven-stroke shuttle clear of HUD panels")
+		court._show_replay(replay.seek(12.0))
+		check.call(court.view._hud.review_point.is_equal_approx(
+			camera.unproject_position(court.simulation.point_contact)),
+			camera.LABELS[i] + " marks the actual landing")
+	court.stop_replay()
+	check.call(not court.view._hud.review_point.is_finite(), "Live play clears the replay marker")
+
+
+func _versus(check: Callable, court: Court) -> void:
+	var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS)
+	court.start(game)
+	_tap(court, KEY_SPACE)
+	for tick in 175:
+		court._physics_process(DT)
+	check.call(court.frame.hint_side() == 1 and court.frame.hint.contains("L   Smash"),
+		"Shared Gold gets a highlighted smash while the contact is high")
+
+	# Reuse the same frame on each side of an offline session. A shot
+	# submitted now will not arrive until the shuttle is below smash height.
+	var peer := Session.new()
+	peer.side = 1
+	game.cpu_feet.energy = 0.23
+	game.human_feet.energy = 0.84
+	court.start(game, null, peer)
+	var guest_hint := court.frame.hint
+	check.call(court.frame.hint_side() == 1 and guest_hint.contains("O   Slice")
+		and not guest_hint.contains("Smash"), "Guest sees only shots available after input delay")
+	check.call(court.frame.energy(0) == 0.84 and court.frame.energy(1) == 0.23,
+		"Guest scoreboard tracks separate Mint and Gold energy")
+	peer.side = 0
+	court.start(game, null, peer)
+	check.call(court.frame.hint_side() == -1 and court.frame.hint.is_empty(),
+		"Host never sees the guest's stroke prompt")
+	court.start(game)
+	for tick in Session.Lockstep.LEAD:
+		court._physics_process(DT)
+	check.call(court.frame.hint == guest_hint, "Guest hint matches the delayed contact frame")
+	for tick in 11:
+		court._physics_process(DT)
+	check.call(court.frame.hint.contains("J   Lift") and court.frame.hint.contains("I   Drive")
+		and not court.frame.hint.contains("Slice") and not court.frame.hint.contains("Smash"),
+		"Shared Gold's low return offers the correct stroke types")
+	_tap(court, KEY_J)
+	check.call(game.cpu_feet.stroke == &"lift" and court.frame.hint_side() == -1,
+		"Gold can play the advertised lift and the cue clears on contact")
+
+	game.board.restart(1)
+	game.reset_point()
+	_tap(court, KEY_ENTER)
+	for tick in 169:
+		court._physics_process(DT)
+	check.call(court.frame.hint_side() == 0 and court.frame.hint.contains("F   Clear")
+		and court.frame.hint.contains("H   Smash"), "Shared Mint receives the left keyboard controls")
+	court.start(game, null, peer)
+	check.call(court.frame.hint_side() == 0 and court.frame.hint.contains("J   Clear")
+		and court.frame.hint.contains("L   Smash"), "Host receives the regular shot controls")
+
+	game.human = Vector3(0, 0, 0.65)
+	game.bird = Vector3(0, 1.7, -0.1)
+	game.velocity = Vector3(0, 0, 7)
+	court._present(0.0)
+	check.call(court.frame.hint.contains("K   Net") and game.bird.z < 0,
+		"Host anticipates a reachable tape crossing without advancing the shuttle")
+	game.bird.y = 1.45
+	court._present(0.0)
+	check.call(court.frame.hint.is_empty(), "A looming net fault suppresses the network cue")
+
+	for point in game.board.target:
+		game.board.award(1)
+	game.reset_point()
+	court.start(game)
+	check.call(court.frame.hint.contains("ENTER") and court.frame.hint.contains("Rematch"),
+		"Shared results show Gold's rematch key")
+	_tap(court, KEY_ENTER)
+	check.call(court.frame.ready and court.frame.score == Vector2i.ZERO, "Gold can restart a shared match")
+
+
+func _tap(court: Node, key: Key) -> void:
+	_keys([key], true)
+	court._physics_process(DT)
+	_keys([key], false)
+
+
+func _keys(keys: Array, pressed: bool) -> void:
+	for code: int in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+	Input.flush_buffered_events()

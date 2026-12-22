@@ -1,0 +1,143 @@
+extends RefCounted
+
+## Socket-free protocol checks. See tools/network_report.gd for loopback.
+const Lockstep := preload("res://src/network/lockstep.gd")
+const Session := preload("res://src/network/session.gd")
+const Command := preload("res://src/simulation/player_command.gd")
+const Simulation := preload("res://src/simulation/match.gd")
+const Board := preload("res://src/simulation/scoreboard.gd")
+
+
+func run(check: Callable, _root: Window) -> bool:
+	var offline := Session.new()
+	check.call(not offline.ready and not offline.wants_input and not offline.advance(Command.new()),
+		"Constructing a session starts no match")
+	for address: String in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.1.2", "192.168.0.2"]:
+		check.call(Session.valid_address(address), "Local numeric IPv4 allowed")
+	for address: String in ["", "*", "0.0.0.0", "localhost", "127.1", "10.0.0.256", "10.0.0.-1",
+			"172.15.0.1", "172.32.0.1", "192.169.2.1", "010.0.0.1", "192.168.2.1 ", "::1"]:
+		check.call(not Session.valid_address(address), "Reject wildcard, public or ambiguous addresses")
+	_records(check)
+	check.call(_delayed(), "A stall preserves each queued press and both court sides exactly once")
+	check.call(_catch_up(), "Only a delayed peer can repeat held controls without a second press")
+	check.call(_comparison(), "Divergent simulation state stops both streams at a shared frame")
+	return true
+
+
+func _records(check: Callable) -> void:
+	for mode in Board.Format.size():
+		var hello := Lockstep.hello(42, mode)
+		check.call(hello.size() == Lockstep.SIZE and Lockstep.valid_hello(hello),
+			"Each scoring format has a fixed handshake")
+	var hello := Lockstep.hello(27, Board.Format.QUICK)
+	for offset: int in [0, 2, 3, 7, 8, 12, 13, 14, 16]:
+		var changed := hello.duplicate()
+		changed[offset] = 255
+		check.call(not Lockstep.valid_hello(changed), "Reject incompatible match field %d" % offset)
+	var source := Lockstep.new(0)
+	for action: StringName in [&"restart", &"level", &"format", &"jump", &"style"]:
+		check.call(source.submit(Command.new(Vector2.ZERO, 0, action)).is_empty(),
+			"Only in-match actions can be sent")
+	var input := Command.new(Vector2(0.2, 0.8), 0.7, &"slice", true)
+	input.aim = NAN
+	check.call(source.submit(input).is_empty(), "Reject nonfinite inputs")
+	input.aim = 0.7
+	var valid := source.submit(input)
+	var receiver := Lockstep.new(1)
+	check.call(not receiver.receive(valid.slice(0, -1)) and not receiver.receive(valid + valid)
+		and not receiver.receive(hello), "Input records have a fixed size and type")
+	for offset: int in [0, 2, 4, 14, 15, 16]:
+		var invalid := valid.duplicate()
+		invalid[offset] = 255
+		check.call(not receiver.receive(invalid), "Reject invalid command field %d" % offset)
+	for offset: int in [8, 10, 12]:
+		var invalid := valid.duplicate()
+		invalid.encode_s16(offset, -32768)
+		check.call(not receiver.receive(invalid), "Reject invalid axis %d" % offset)
+	var diagonal := valid.duplicate()
+	diagonal.encode_s16(8, 32767)
+	check.call(not receiver.receive(diagonal), "Reject overlong movement")
+	check.call(receiver.receive(valid) and not receiver.receive(valid), "Reject duplicates")
+	for index in range(Lockstep.LEAD + 1, Lockstep.CAPACITY):
+		valid.encode_u32(4, index)
+		check.call(receiver.receive(valid), "Allow bounded input lead")
+	valid.encode_u32(4, Lockstep.CAPACITY)
+	check.call(not receiver.receive(valid), "Reject excess lookahead")
+
+
+func _delayed() -> bool:
+	var host := Lockstep.new(0)
+	var guest := Lockstep.new(1)
+	var delayed: Array[PackedByteArray] = []
+	var near := Command.new(Vector2(0.2, 0.7), 0.65, &"serve", true)
+	var far := Command.new(Vector2(-0.5, 0.1), -0.2, &"drop")
+	for i in Lockstep.LEAD + 1:
+		if not guest.receive(host.submit(near)):
+			return false
+		delayed.append(guest.submit(far))
+		near.action = &""
+		far.action = &""
+		if not guest.consume():
+			return false
+		if i < Lockstep.LEAD and (not host.consume() or host.near.action != &"" or guest.far.sprint):
+			return false
+	var pending := Command.new(Vector2.LEFT, -1, &"drive")
+	for i in 20:
+		if host.consume() or host.wants_input or not host.submit(pending).is_empty():
+			return false
+	for bytes in delayed:
+		if not host.receive(bytes):
+			return false
+	if not host.consume() or host.frame != guest.frame:
+		return false
+	if host.near.action != &"serve" or host.far.action != &"drop" or not host.near.sprint:
+		return false
+	if host.near.movement != guest.near.movement or host.far.aim != guest.far.aim:
+		return false
+	if host.near.movement.distance_to(near.movement) > 0.00005 or absf(host.far.aim - far.aim) > 0.00005:
+		return false
+	for i in Lockstep.LEAD + 2:
+		var next := pending if i == 0 else near
+		if not host.receive(guest.submit(far)) or not guest.receive(host.submit(next)):
+			return false
+		if not host.consume() or not guest.consume():
+			return false
+		var expected := &"drive" if i == Lockstep.LEAD else &""
+		if host.near.action != expected or guest.near.action != expected or guest.far.action != &"":
+			return false
+	return true
+
+
+func _comparison() -> bool:
+	var a := Lockstep.new(0)
+	var b := Lockstep.new(1)
+	var one := Simulation.new(11)
+	var two := Simulation.new(11)
+	var neutral := Command.new()
+	var changed := Lockstep.CHECK_PERIOD * 2
+	for index in changed + Lockstep.LEAD + 1:
+		if index == changed:
+			two.bird.x += 0.5
+		if not b.receive(a.submit(neutral, one)) or not a.receive(b.submit(neutral, two)):
+			return false
+		var running := a.consume()
+		if b.consume() != running:
+			return false
+		if not running:
+			return (a.frame == changed + Lockstep.LEAD and a.desync_frame == changed
+				and b.desync_frame == changed and not a.wants_input and not b.consume())
+	return false
+
+
+func _catch_up() -> bool:
+	var fast := Lockstep.new(0)
+	var slow := Lockstep.new(1)
+	for index in Lockstep.LEAD:
+		if not slow.receive(fast.submit(Command.new())) or not fast.consume():
+			return false
+	var shot := Command.new(Vector2.RIGHT, -1, &"smash", true)
+	if not fast.receive(slow.submit(shot)) or not slow.consume():
+		return false
+	var extra := slow.catch_up_input()
+	return (fast.catch_up_input() == null and extra != null and extra.movement == shot.movement
+		and extra.sprint and extra.aim == shot.aim and extra.action == &"" and shot.action == &"smash")

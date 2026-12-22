@@ -1,0 +1,45 @@
+# Match architecture
+
+## Ownership
+
+The game shell owns menu navigation, preferences and saves. The match controller connects local or network input, a headless simulation and a 3D view. One match owns its score, two or four players, shuttle and seeded random streams.
+
+| Owner | Responsibility |
+| --- | --- |
+| `src/app/game.gd`, `src/ui/menu*.gd` | Own title and pause navigation. Configure a new court or resume one. |
+| `src/progression/` | Supply fixtures, store tour results and run drills through the same physics. |
+| `src/presentation/replay.gd`, `match_camera.gd` | Store up to 12 seconds of copied frames, animate four camera angles and play back exact recorded skeletons. |
+| `src/presentation/audio/` | Play local effects from frame changes. |
+| `src/app/match_controller.gd` | Assemble the match and advance it on physics ticks. Select prompts for the current state. |
+| `src/controllers/human.gd`, `shared_keyboard.gd` | Convert held directions and discrete key presses into one command per player. |
+| `src/app/lobby.gd`, `src/network/` | Set up a peer connection on request. Validate input records, buffer delayed commands and compare game state. |
+| `src/simulation/match.gd` | Own authoritative state. Resolve actions, advance flight and movement, evaluate points and manage the serve cycle. |
+| `src/simulation/player_command.gd` and `lineup.gd` | Prepare per-athlete inputs, commit movement together and choose the earliest legal contact. |
+| `src/simulation/doubles.gd` and `doubles_coverage.gd` | Rotate service, call the wider lines, choose coverage and separate partners. |
+| `src/simulation/shots.gd` | Resolve shot type, timing, placement and airtime from the contact, movement and fatigue. |
+| `src/simulation/flight.gd` | Solve initial velocity and integrate free flight. |
+| `src/simulation/contacts.gd` | Locate the first net or floor crossing and model glancing tape contact. |
+| `src/simulation/footwork.gd` | Preview and commit motion, acceleration, lunges, jumps, swing windows, conditioning and recovery. |
+| `src/simulation/movement.gd` | Find the first simultaneous intersection of reach, side and height. |
+| `src/simulation/rules.gd` and `scoreboard.gd` | Classify landings, hold score, match format, ends and service. |
+| `src/controllers/tactics.gd` | Predict interceptions from visible flight and choose seeded, style-dependent requests. |
+| `data/` | Supply tuning and court measurements to simulation and presentation. |
+| `src/presentation/match_view.gd` and `src/ui/` | Draw the arena, court, animated players, shuttle and HUD from copied frames. |
+
+## A physics tick
+
+The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. Aim is a lateral direction. An action represents a single request, such as a smash. Only the simulation decides whether contact succeeds.
+
+Each MatchFrame copies the active players, shuttle, service, point history, launch speed and HUD state. The view animates the athletes and captures their joint transforms and shuttle orientation in the same frame. Playback restores those poses without advancing the simulation. Changing a camera or mesh cannot change a point.
+
+The simulation is a Godot `RefCounted` object. Headless tests can construct it directly, issue commands and inspect state without creating a court scene. For repeatable experiments, keep the build, configuration, seed, tick rate and input sequence fixed. Cross-platform bitwise determinism is unverified.
+
+A caller driving the match at 60 Hz gets two bounded intervals. A net or racket event splits an interval, then the simulation uses its remainder. The [flight checks](physics.md) cover both rates. Different input sampling schedules can still change timing. The player and CPU share flight, swept reach and contact ordering.
+
+## Match boundaries
+
+[Training](training.md) sets up a feed, scales practice time and evaluates the resulting shot. The [tour](progression.md) supplies a fixture and records its winner through the match-finished signal. It has no authority over individual points. Display preferences and season results use separate files under `user://`.
+
+[Network play](network.md) passes both sides through the same command decoder. The host supplies a seed and format. Both peers stop at a missing frame and can catch up once it arrives. A state mismatch ends the session. Only visible flight and public movement inform the delayed shot prompt.
+
+The [Mac build](packaging.md) stages only the game, assets and project data, then verifies the exported pack independently of the checkout. The editor cache, tests, Blender sources and save files stay outside the app.

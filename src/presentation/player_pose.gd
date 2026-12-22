@@ -1,0 +1,31 @@
+extends RefCounted
+
+const Footwork := preload("res://src/simulation/footwork.gd")
+
+## World-space snapshot for one athlete. The view has no authority over hits.
+var velocity := Vector3.ZERO
+var lunge := Vector3.ZERO
+var contact := Vector3.ZERO
+var stroke: StringName = &""
+var stroke_age := INF
+var recovery := 0.0
+var jump_height := 0.0
+var serving := false
+var energy := 1.0
+var quality := 1.0
+# Captured once after animation. Replay can then seek without restarting a
+# stride, recalculating arm IK or blending from an unrelated frame.
+var bones: Array[Transform3D] = []
+
+
+func sync(feet: Footwork, preparing_serve: bool) -> void:
+	velocity = feet.velocity
+	lunge = feet.lunge
+	contact = feet.contact
+	stroke = feet.stroke
+	stroke_age = feet.stroke_age
+	recovery = feet.recovery
+	jump_height = feet.jump_height
+	serving = preparing_serve
+	energy = feet.energy
+	quality = feet.quality

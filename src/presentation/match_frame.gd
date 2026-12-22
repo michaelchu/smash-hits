@@ -1,0 +1,128 @@
+extends RefCounted
+
+## Self-contained display state. Replaying a frame never advances the match.
+const Pose := preload("res://src/presentation/player_pose.gd")
+const Simulation := preload("res://src/simulation/match.gd")
+const Board := preload("res://src/simulation/scoreboard.gd")
+
+var competition := false
+var drill := -1
+var practice_speed := 1.0
+var meter := Vector3(-1, 0, 0)
+var target: Vector3
+var radius: float
+var attempts: int
+var targets: int
+var summary: String
+var doubles := false
+var versus := false
+var network_side := -1
+var hitter := -1
+var server_id := 0
+var assigned := 1
+var ally: Vector3
+var rival: Vector3
+var ally_pose: Pose
+var rival_pose: Pose
+var human: Vector3
+var cpu: Vector3
+var bird: Vector3
+var attitude := Quaternion.IDENTITY
+var velocity: Vector3
+var near_pose := Pose.new()
+var far_pose := Pose.new()
+var fatigue_threshold: float
+var score: Vector2i
+var games: Vector2i
+var game_number: int
+var difficulty: int
+var style: int
+var format: Board.Format
+var server: int
+var receiver: int
+var strokes: int
+var speed: int
+var hint: String
+var result: String
+var history: Array[Vector2i] = []
+var winner: int
+var outcome: int
+var live: bool
+var clipped: bool
+var ready: bool
+var game_over: bool
+var swapped: bool
+
+
+func energy(side: int) -> float:
+	return near_pose.energy if side == 0 else far_pose.energy
+
+
+func hint_side() -> int:
+	if not live or hint.is_empty():
+		return -1
+	# In versus mode live prompts only appear for an actionable return.
+	if versus or hint.begins_with("J ") or hint.begins_with("NOW"):
+		return receiver
+	return -1
+
+
+func hitter_pose() -> Pose:
+	match hitter:
+		2: return ally_pose
+		3: return rival_pose
+		1: return far_pose
+	return near_pose
+
+
+func receiver_position() -> Vector3:
+	match assigned:
+		2: return ally
+		3: return rival
+		1: return cpu
+	return human
+
+
+func capture(game: Simulation, message: String) -> void:
+	var board := game.board
+	outcome = game.outcome
+	live = not game.waiting
+	clipped = game.clipped_tape
+	ready = game.waiting and game.pause <= 0.0 and not board.game_over
+	human = game.human
+	cpu = game.cpu
+	bird = game.bird
+	velocity = game.velocity
+	server = game.server
+	receiver = game.receiver
+	doubles = game.kind == Simulation.Kind.DOUBLES
+	versus = game.kind == Simulation.Kind.VERSUS
+	server_id = game.server_id
+	hitter = game.hitter
+	assigned = game.lineup.assigned
+	near_pose.sync(game.human_feet, ready and server_id == 0)
+	far_pose.sync(game.cpu_feet, ready and server_id == 1)
+	fatigue_threshold = game.config.fatigue_threshold
+	if doubles:
+		ally = game.lineup.players[2].position
+		rival = game.lineup.players[3].position
+		if not ally_pose:
+			ally_pose = Pose.new()
+			rival_pose = Pose.new()
+		ally_pose.sync(game.lineup.players[2], ready and server_id == 2)
+		rival_pose.sync(game.lineup.players[3], ready and server_id == 3)
+	format = board.format
+	difficulty = game.difficulty
+	style = game.style
+	score = Vector2i(board.score[0], board.score[1])
+	games = Vector2i(board.games[0], board.games[1])
+	game_over = board.game_over
+	game_number = board.history.size() + (0 if game_over else 1)
+	winner = board.winner
+	swapped = board.ends_swapped
+	if history != board.history:
+		history.assign(board.history)
+	hint = message
+	result = game.feedback if game_over else ""
+	strokes = game.strokes
+	speed = roundi(game.launch_speed * 3.6)

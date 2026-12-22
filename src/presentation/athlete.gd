@@ -1,0 +1,289 @@
+extends Node3D
+## Local court frame. Both players look along -Z with the root on the floor.
+## The visual skeleton consumes world-space snapshots and never changes the simulation.
+
+const Pose := preload("res://src/presentation/player_pose.gd")
+const Kit := preload("res://src/presentation/athlete_kit.gd")
+const Art := preload("res://src/presentation/primitives.gd")
+const ARM := 0.32
+const FOREARM := 0.30
+const LEG := 0.45
+const ANKLE := 0.092
+const RUN_SPEED := 5.6
+
+var kit: Kit
+var _hand := 1.0
+var _idle := Pose.new()
+var _time := 0.0
+var _cycle := 0.0
+var _split := 1.0
+var _receiving := false
+var _step_locked: Array[bool] = [false, false]
+var _strike := Vector3.ZERO
+var _last_age := INF
+var _started := false
+var _delta := 0.0
+var _lift := 0.0
+
+
+func _init(colour: Color = Art.MINT, far_side := false, partner: bool = false) -> void:
+	kit = Kit.new(self, colour, partner)
+	if far_side:
+		rotation.y = PI
+	_hand = -1.0 if colour == Art.GOLD else 1.0
+
+
+func sync(
+	anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: Pose = null
+) -> void:
+	if pose == null:
+		pose = _idle
+	var court := basis.inverse()
+	var travel := court * (anchor - position)
+	var reset := not _started or travel.length() > 0.5 or delta == 0.0
+	position = anchor
+	_delta = 0.0 if reset else delta
+	var shuttle := court * (bird - anchor)
+	var speed := court * pose.velocity
+	var reach := court * pose.lunge
+	var incoming := (court * flight).z > 0.0
+	if reset:
+		_cycle = 0.0
+		_split = 1.0
+	elif incoming and not _receiving:
+		_split = 0.0
+	_receiving = incoming
+	_started = true
+	_time += delta
+	_split = minf(_split + delta / 0.23, 1.0)
+	if pose.stroke_age < _last_age or reset:
+		_strike = court * (pose.contact - anchor)
+	_last_age = pose.stroke_age
+
+	var run := minf(1.0, speed.length() / RUN_SPEED)
+	var rate := lerpf(1.5, 3.15, sqrt(run)) + 0.37 * minf(absf(speed.x) / RUN_SPEED, 1.0)
+	if run > 0.02:
+		_cycle = fposmod(_cycle + delta * rate, 1.0)
+	var split := sin(_split * PI) * (1.0 - run)
+	var up := pose.jump_height + 0.047 * split
+	var weight := (1.0 - smoothstep(0.14, 0.37, pose.stroke_age)) if pose.stroke != &"" else 0.0
+	var swing := smoothstep(0.008, 0.175, pose.stroke_age)
+	var approach := 0.0
+	if incoming:
+		approach = 1.0 - smoothstep(1.12, 2.55, Vector2(shuttle.x, shuttle.z).length())
+		approach *= 1.0 - smoothstep(2.85, 3.8, shuttle.y)
+	var target := shuttle if approach > weight else _strike
+	_torso(pose, speed, target, up, maxf(approach, weight), weight * swing)
+	_head(shuttle)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_leg(i, side, travel, speed, rate, reach, up)
+		_arm(i, side, pose, shuttle, run, weight, swing, approach)
+	kit.apply(FOREARM, pose)
+
+
+func _torso(
+	pose: Pose, speed: Vector3, target: Vector3, up: float, intent: float, follow: float
+) -> void:
+	var reach := basis.inverse() * pose.lunge
+	var run := minf(1.0, speed.length() / RUN_SPEED)
+	var direction := target.slide(Vector3.UP).limit_length()
+	var high := smoothstep(1.65, 2.45, target.y - pose.jump_height) * intent
+	# Load the lead leg on an incoming low ball before the contact frame.
+	var low := 1.0 - smoothstep(1.05, 1.75, target.y)
+	var wide := smoothstep(0.72, 1.3, target.slide(Vector3.UP).length())
+	if low * wide * intent > reach.length():
+		reach = direction.normalized() * low * wide * intent
+	var backhand := smoothstep(0.09, 0.78, -target.x * _hand)
+	var shift := direction * intent * (1.0 - follow)
+	var hips := reach * 0.071 + speed * 0.006 + shift * 0.08
+	hips.y = 0.91 + up + high * 0.048 + sin(_time * 4.0) * 0.006
+	hips.y -= pose.recovery * 0.04 + reach.length() * 0.14
+	hips.y -= (0.036 + 0.031 * sin(2 * TAU * _cycle)) * run
+	var lean := speed * 0.02 + reach * 0.28 + shift * 0.35
+	lean.z -= 0.16 * (1.0 - high) + follow * 0.13
+	var turn := run * sin(TAU * _cycle) * 0.16 - speed.x * 0.054
+	# Open the hitting shoulder to rear-court contacts, rotate across for backhands.
+	var rear := smoothstep(0.0, 0.54, direction.z)
+	var coil := clampf(-direction.z * 1.3 + backhand * (1.25 - 1.97 * rear), -1.44, 1.44)
+	turn = lerpf(turn, coil * _hand, intent)
+	turn = lerpf(turn, _hand * 0.77, follow)
+	if pose.serving:
+		turn = -_hand * 0.34
+	var body := Basis(Vector3.FORWARD, lean.x) * Basis(Vector3.RIGHT, lean.z)
+	body *= Basis(Vector3.UP, turn)
+	# Pivot the leading shoulder towards the contact only as far as needed to
+	# keep a fixed-length arm and racket within reach.
+	var shoulder := body * Vector3(_hand * 0.226, 0.474, 0.0)
+	var goal := target - hips
+	var span := ARM + FOREARM + Kit.GRIP_TO_CENTRE - 0.004
+	if intent > 0.0 and shoulder.distance_to(goal) > span:
+		var projection := (shoulder.length_squared() + goal.length_squared() - span * span)
+		projection /= 2.0 * shoulder.length() * goal.length()
+		var angle := shoulder.angle_to(goal) - acos(clampf(projection, -1.0, 1.0))
+		var axis := shoulder.cross(goal).normalized()
+		if not axis.is_zero_approx():
+			body = Basis(axis, minf(0.61, angle) * intent * (1.0 - follow)) * body
+	if _delta > 0.0:
+		var blend := 1.0 - exp(-30.0 * _delta)
+		body = kit.torso.basis.slerp(body, blend)
+		var previous := kit.torso.position + Vector3.UP * (up - _lift)
+		hips = previous.lerp(hips, blend)
+	_lift = up
+	kit.torso.transform = Transform3D(body, hips)
+
+
+func _head(shuttle: Vector3) -> void:
+	var neck := kit.torso.transform * Vector3(0, 0.615, -0.007)
+	var aim := shuttle - neck
+	var yaw := clampf(atan2(-aim.x, maxf(1.2, -aim.z)), -0.8, 0.8)
+	var tilt := clampf(atan2(aim.y, maxf(1.0, aim.length())), -0.46, 0.47)
+	var facing := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
+	if _delta > 0.0:
+		facing = kit.head.basis.slerp(facing, 1.0 - exp(-14.0 * _delta))
+	kit.head.transform = Transform3D(facing, neck)
+
+
+func _leg(
+	i: int, side: float, travel: Vector3, speed: Vector3, rate: float, reach: Vector3, up: float
+) -> void:
+	var hip := kit.torso.position + Vector3(side * 0.109, 0, 0)
+	var run := minf(speed.length() / RUN_SPEED, 1.0)
+	var phase := fposmod(_cycle + i * 0.5, 1.0)
+	# A wide, quick chassé for lateral travel keeps the ankles on their own sides.
+	var width := 0.249 - run * 0.078 + minf(absf(speed.x) / 4.0, 1.0) * 0.154
+	var lateral_limit := 2.0 * (width - 0.127) * rate / maxf(absf(speed.x), 0.001)
+	var stance := minf(0.49 - 0.14 * run, lateral_limit)
+	var swing := clampf((phase - stance) / (1.0 - stance), 0.0, 1.0)
+	var lift := sin(swing * PI) * run
+	var stride := speed / rate * stance
+	var foot := Vector3(side * width, ANKLE + up, -side * _hand * 0.069)
+	if phase < stance:
+		foot += stride * (0.5 - phase / stance)
+	else:
+		foot += stride * (smoothstep(0.0, 1.0, swing) - 0.5)
+	foot.y += lift * 0.19
+	var lead := side * reach.x > 0.10 or (absf(reach.x) <= 0.10 and side == _hand)
+	var lunge := Vector3(side * 0.218, ANKLE + up, 0.0) + reach.normalized() * (0.42 if lead else -0.3)
+	foot = foot.lerp(lunge, reach.length())
+	var tuck := smoothstep(0.04, 0.34, up)
+	foot += Vector3(0, 0.09, 0.11 + side * 0.083) * tuck
+	var previous := kit.shoes[i].position - travel
+	# Stance holds the shoe in world space. Release it during swing, takeoff or lunge.
+	var locked := phase < stance and run > 0.02 and up < 0.003 and reach.length() < 0.05
+	if _delta > 0.0 and locked and _step_locked[i]:
+		foot.x = previous.x
+		foot.z = previous.z
+	elif _delta > 0.0 and run <= 0.02 and reach.length() < 0.05 and up < 0.003:
+		foot = previous.move_toward(foot, _delta * 3.0)
+	elif _delta > 0.0:
+		foot = previous.move_toward(foot, _delta * 11.0)
+	_step_locked[i] = locked
+	# Preserve ground height and limit horizontal stride when abruptly changing direction.
+	var extent := sqrt(maxf(0.0, pow(2 * LEG - 0.002, 2) - pow(hip.y - foot.y, 2)))
+	var offset := (foot - hip).slide(Vector3.UP).limit_length(extent)
+	foot.x = side * maxf(0.113, side * (hip.x + offset.x))
+	foot.z = hip.z + offset.z
+	var forward := Vector3(side * 0.31 + 0.065 * speed.x, 0, -1)
+	if lead:
+		forward = forward.lerp(reach.normalized(), reach.length() * 0.7)
+	var knee := _joint(hip, foot, forward, LEG, LEG)
+	_limb(kit.thighs[i], hip, knee)
+	_limb(kit.calves[i], knee, foot)
+	var angle := Basis(Vector3.UP, atan2(-forward.x, -forward.z))
+	angle *= Basis(Vector3.RIGHT, -lift * 0.32 - tuck * 0.18)
+	kit.shoes[i].transform = Transform3D(angle, foot)
+
+
+func _arm(
+	i: int, side: float, pose: Pose, shuttle: Vector3, run: float,
+	weight: float, swing: float, approach: float
+) -> void:
+	var shoulder := kit.torso.transform * Vector3(side * 0.226, 0.474, 0)
+	var pump := run * cos(TAU * _cycle) * side
+	var wrist := shoulder + Vector3(side * 0.216, -0.19 - run * 0.13, -0.355 + pump * 0.21)
+	var pole := Vector3(side * 0.62, -0.86, 0.49)
+	if side == _hand:
+		var axis := Vector3(side * 0.34, 0.83, -0.42).normalized()
+		if pose.serving:
+			wrist = Vector3(side * 0.612, 1.159, -0.063)
+			axis = Vector3(side * 0.12, -0.81, -0.58).normalized()
+		var prepared := shuttle + Vector3(side * 0.095, 0.073, 0.169)
+		var target := (wrist + axis * Kit.GRIP_TO_CENTRE).lerp(prepared, approach)
+		if weight > 0.0:
+			var follow := _finish(pose.stroke, pose.jump_height)
+			var arc := _strike.lerp(follow, swing) + Vector3.FORWARD * sin(swing * PI) * 0.35
+			target = target.lerp(arc, weight)
+		var grip := _grip(shoulder, target)
+		wrist = wrist.lerp(grip, maxf(weight, approach))
+		var impact := pose.stroke_age <= _delta
+		if _delta > 0.0 and not impact:
+			wrist = kit.racket.position.move_toward(wrist, 12.0 * _delta)
+		wrist = shoulder + (wrist - shoulder).limit_length(ARM + FOREARM - 0.003)
+		var rod := wrist.direction_to(target)
+		if rod.is_zero_approx():
+			rod = kit.racket.basis.y
+		if _delta > 0.0 and not impact:
+			var angle := kit.racket.basis.y.angle_to(rod)
+			if angle > 25.0 * _delta:
+				rod = kit.racket.basis.y.slerp(rod, 25.0 * _delta / angle)
+		kit.racket.transform = Transform3D(Basis(Quaternion(Vector3.UP, rod)), wrist)
+	else:
+		var balance := shoulder + Vector3(side * 0.42, -0.08, 0.31)
+		wrist = wrist.lerp(balance, maxf(weight, pose.lunge.length()))
+		if pose.serving:
+			wrist = shuttle + Vector3.UP * 0.095
+		if _delta > 0.0:
+			var previous := kit.forearms[i].transform * (Vector3.DOWN * FOREARM)
+			wrist = previous.move_toward(wrist, 7.5 * _delta)
+		wrist = shoulder + (wrist - shoulder).limit_length(ARM + FOREARM - 0.003)
+	var elbow := _joint(shoulder, wrist, pole, ARM, FOREARM)
+	_limb(kit.arms[i], shoulder, elbow)
+	_limb(kit.forearms[i], elbow, wrist)
+
+
+func _grip(shoulder: Vector3, target: Vector3) -> Vector3:
+	# Solve shoulder-to-hand and hand-to-string-bed first, then the elbow.
+	var high := smoothstep(-0.56, -0.12, target.y - shoulder.y)
+	var bend := Vector3(_hand * 0.56, 1.0 - 2.0 * high, -0.48)
+	var distance := shoulder.distance_to(target)
+	var direction := shoulder.direction_to(target)
+	if _delta > 0.0 and distance > 0.01:
+		var previous := (kit.racket.position - shoulder).slide(direction)
+		var desired := bend.slide(direction)
+		if previous.length_squared() > 0.001 and desired.length_squared() > 0.001:
+			var angle := previous.signed_angle_to(desired, direction)
+			bend = previous.rotated(direction, clampf(angle, -15.0 * _delta, 15.0 * _delta))
+	var extension := clampf(distance * 0.76, 0.40, ARM + FOREARM - 0.005)
+	extension = maxf(extension, Kit.GRIP_TO_CENTRE - distance * 0.8)
+	return _joint(shoulder, target, bend, extension, Kit.GRIP_TO_CENTRE)
+
+
+func _finish(stroke: StringName, height: float) -> Vector3:
+	var end := Vector3(_hand * 0.06, 1.57, -0.82)
+	match stroke:
+		&"serve", &"lift": end = Vector3(_hand * 0.32, 1.84, -0.69)
+		&"smash", &"kill", &"jump_smash": end = Vector3(-_hand * 0.312, 0.828, -0.52)
+		&"drop", &"net", &"slice": end = Vector3(_hand * 0.36, 1.33, -0.94)
+		&"drive": end = Vector3(-_hand * 0.4, 1.35, -0.68)
+	return end + Vector3.UP * height
+
+
+## Solve a two-link limb in the plane defined by the goal and bending direction.
+static func _joint(
+	start: Vector3, goal: Vector3, pole: Vector3, first: float, second: float
+) -> Vector3:
+	var direction := start.direction_to(goal)
+	if direction.is_zero_approx():
+		direction = Vector3.FORWARD
+	var bend := pole.slide(direction).normalized()
+	if bend.is_zero_approx():
+		bend = direction.cross(Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT).normalized()
+	var length := maxf(0.0001, start.distance_to(goal))
+	var along := clampf((length * length + first * first - second * second) / (2 * length),
+		-first, first)
+	return start + direction * along + bend * sqrt(maxf(0.0, first * first - along * along))
+
+
+static func _limb(part: Node3D, a: Vector3, b: Vector3) -> void:
+	part.transform = Transform3D(Basis(Quaternion(Vector3.DOWN, a.direction_to(b))), a)

@@ -1,0 +1,324 @@
+extends RefCounted
+
+const Lineup := preload("res://src/simulation/lineup.gd")
+const Command := preload("res://src/simulation/player_command.gd")
+const Doubles := preload("res://src/simulation/doubles.gd")
+const Kind := Lineup.Kind
+const Board := preload("res://src/simulation/scoreboard.gd")
+const Config := preload("res://src/simulation/config.gd")
+const Flight := preload("res://src/simulation/flight.gd")
+const Contacts := preload("res://src/simulation/contacts.gd")
+const Shots := preload("res://src/simulation/shots.gd")
+const Footwork := preload("res://src/simulation/footwork.gd")
+const Movement := preload("res://src/simulation/movement.gd")
+const Rules := preload("res://src/simulation/rules.gd")
+const Tactics := preload("res://src/controllers/tactics.gd")
+const DEFAULTS := preload("res://data/match.tres")
+const HUMAN := 0
+const CPU := 1
+const MAX_INTERVAL := 1.0 / 120.0
+const TIME_EPSILON := 0.0000001
+
+var config: Config
+var cpu_enabled := true
+var lineup: Lineup
+var kind: Lineup.Kind:
+	get: return lineup.kind
+var server_id: int:
+	get: return board.server_id() if board is Doubles else server
+var hitter := -1
+var human_feet: Footwork
+var cpu_feet: Footwork
+var human: Vector3:
+	get: return human_feet.position
+	set(value): human_feet.position = value
+var cpu: Vector3:
+	get: return cpu_feet.position
+	set(value): cpu_feet.position = value
+var bird: Vector3
+var velocity: Vector3
+var board: Board
+var score: Array[int]:
+	get: return board.score
+var server: int:
+	get: return board.server
+var serving := false
+var receiver: int
+var strokes := 0
+var launch_speed := 0.0
+var waiting: bool
+var pause: float
+var feedback: String
+var outcome := Rules.Outcome.LIVE
+var point_contact := Vector3.ZERO
+var clipped_tape := false
+
+var difficulty: int:
+	get: return _controller.difficulty
+var style: int:
+	get: return _controller.style
+
+var _flight: Flight
+var _contacts: Contacts
+var _controller: Tactics
+var _feedback_time: float
+var _missed: StringName
+var _single := Command.new()
+
+
+func _init(
+	seed_value: int = 11, settings: Config = null, mode := Board.Format.CLASSIC,
+	level := Tactics.Difficulty.NORMAL, profile := Tactics.Style.ALL_ROUNDER,
+	match_kind := Lineup.Kind.SINGLES
+) -> void:
+	board = Doubles.new(mode) if match_kind == Lineup.Kind.DOUBLES else Board.new(mode)
+	config = settings if settings != null else DEFAULTS.duplicate()
+	lineup = Lineup.new(config, seed_value, level, profile, match_kind)
+	cpu_enabled = match_kind != Lineup.Kind.VERSUS
+	human_feet = lineup.players[HUMAN]
+	cpu_feet = lineup.players[CPU]
+	_flight = Flight.new(config)
+	_contacts = Contacts.new(_flight)
+	_controller = lineup.controllers[CPU]
+	restart()
+
+
+func restart() -> void:
+	lineup.restart()
+	board.restart(HUMAN)
+	reset_point()
+
+
+func reset_point() -> void:
+	lineup.reset_point(board)
+	hitter = -1
+	waiting = true
+	pause = 0.0
+	feedback = ""
+	_feedback_time = 0.0
+	receiver = 1 - server
+	serving = false
+	strokes = 0
+	launch_speed = 0.0
+	var offset := config.serve_offset
+	if server == CPU:
+		offset.z *= -1.0
+	bird = lineup.players[server_id].position + offset
+	velocity = Vector3.ZERO
+	outcome = Rules.Outcome.LIVE
+	point_contact = Vector3.ZERO
+	clipped_tape = false
+
+
+func reachable(body: Vector3) -> bool:
+	var feet := human_feet if body.z > 0 else cpu_feet
+	var relative := bird - Vector3.UP * feet.jump_height
+	return feet.stroke_age >= config.swing_cooldown and Movement.reachable(body, relative, config)
+
+
+func _serve(short: bool, aim: float) -> void:
+	var path := config.short_serve if short else config.serve
+	var side := board.service_sign(1 - server)
+	var wide := clampf(aim, -1.0, 1.0) * side
+	var distance := lerpf(config.serve_x, config.aim_width if wide > 0 else 0.18, absf(wide))
+	hit(server_id, side * distance, path.x, path.y, &"serve")
+	if velocity.y <= 0.0 or bird.y + Rules.SHUTTLE_LENGTH >= Rules.MAX_SERVE_HEIGHT:
+		_finish(Rules.Outcome.SERVICE)
+
+
+func hit(player: int, x: float, depth: float, duration: float, kind: StringName = &"clear") -> void:
+	serving = kind == &"serve"
+	var feet := lineup.players[player]
+	hitter = player
+	feet.strike(kind, bird)
+	waiting = false
+	_feedback_time = 0.0
+	feedback = ""
+	clipped_tape = false
+	receiver = 1 - player % 2
+	var target := Vector3(x, 0, depth if player % 2 == CPU else -depth)
+	velocity = _flight.launch(bird, target, duration).limit_length(config.max_launch_speed)
+	launch_speed = velocity.length()
+	strokes += 1
+	lineup.next_shot(receiver, bird, velocity, board, serving)
+
+
+func _return_shot(player: int) -> void:
+	var feet := lineup.players[player]
+	if serving and player != lineup.assigned:
+		feet.strike(feet.swing, bird)
+		_finish(Rules.Outcome.RECEIVER_FAULT)
+		return
+	var width := config.doubles_aim_width if board is Doubles else config.aim_width
+	var x := clampf(feet.swing_aim, -1, 1) * width
+	var shot := Shots.resolve(feet.swing, x, bird, feet, config)
+	feet.quality = shot.quality
+	feet.backhand = shot.backhand
+	hit(player, shot.target_x, shot.path.x, shot.path.y, shot.kind)
+
+
+func _finish(result: Rules.Outcome) -> void:
+	outcome = result
+	point_contact = bird
+	board.award(Rules.winner(result, receiver))
+	serving = false
+	# A net fault is dead immediately, but the shuttle still falls back
+	# onto the striker's side during the point announcement.
+	if result == Rules.Outcome.NET:
+		var rebound := Vector3(velocity.x, minf(velocity.y, 0.0), -velocity.z)
+		velocity = (rebound * config.net_retention).limit_length(config.max_rebound_speed)
+	else:
+		velocity = Vector3.ZERO
+	waiting = true
+	pause = 1.0
+	match result:
+		Rules.Outcome.NET: feedback = "Net"
+		Rules.Outcome.SHORT: feedback = "Fell short"
+		Rules.Outcome.DOWN: feedback = "In"
+		Rules.Outcome.OUT: feedback = "Out"
+		Rules.Outcome.SERVICE: feedback = "Service fault"
+		Rules.Outcome.RECEIVER_FAULT: feedback = "Wrong receiver"
+	var label := "Your point" if server == HUMAN else "CPU point"
+	if kind == Kind.VERSUS:
+		label = "Mint point" if server == HUMAN else "Gold point"
+	feedback += "   •   " + label
+	if board.game_over:
+		feedback = "You win" if server == HUMAN else "CPU wins"
+		if kind == Kind.VERSUS:
+			feedback = "Mint wins" if server == HUMAN else "Gold wins"
+		feedback += " the match" if board.winner >= 0 else " the game"
+	if board.changed_ends:
+		feedback += "   •   Change ends"
+
+
+func _after_point(dt: float) -> void:
+	lineup.stop(dt)
+	pause -= dt
+	if pause <= TIME_EPSILON:
+		pause = 0.0
+		if not board.game_over:
+			reset_point()
+	elif outcome == Rules.Outcome.NET and bird.y > 0.0:
+		_contacts.trace(bird, velocity, dt)
+		bird = _contacts.end.position
+		velocity = _contacts.end.velocity if bird.y > 0.0 else Vector3.ZERO
+
+
+func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint := false) -> void:
+	if action == &"restart":
+		restart()
+		return
+	_single.movement = movement
+	_single.aim = aim
+	_single.action = action
+	_single.sprint = sprint
+	step_pair(dt, _single, null)
+
+
+func step_pair(dt: float, near: Command, far: Command) -> void:
+	# Each discrete button press belongs to one internal tick. Held
+	# movement and aim persist, including over a 60 Hz caller's second tick.
+	var new_press := true
+	while dt > TIME_EPSILON:
+		var interval := minf(dt, MAX_INTERVAL)
+		_tick(interval, near, far, new_press)
+		new_press = false
+		dt -= interval
+
+
+func _ready_action(near: Command, far: Command) -> void:
+	var action := near.action
+	if board.game_over:
+		if action == &"serve" or (far and far.action == &"serve"):
+			if board.next_game():
+				reset_point()
+			else:
+				restart()
+		return
+	if kind == Kind.SINGLES and board.history.is_empty() and score == [0, 0]:
+		match action:
+			&"format":
+				board = Board.new((int(board.format) + 1) % Board.Format.size() as Board.Format)
+				reset_point()
+				return
+			&"style":
+				_controller.style = (style + 1) % Tactics.Style.size()
+				return
+			&"level":
+				_controller.difficulty = (difficulty + 1) % Tactics.Difficulty.size()
+				return
+	var input := far if far != null and server == CPU else near
+	var manual := server_id == HUMAN or far != null
+	if input.action == &"serve":
+		var short := not manual and lineup.controllers[server_id].choose_serve() == &"short"
+		_serve(short, input.aim if manual else 0.0)
+	elif manual and input.action == &"drop":
+		_serve(true, input.aim)
+
+
+func _tick(dt: float, near: Command, far: Command, new_press: bool) -> void:
+	if pause > 0:
+		_after_point(dt)
+		return
+	if waiting:
+		if new_press:
+			_ready_action(near, far)
+		if waiting:
+			return
+		new_press = false
+	_feedback_time -= dt
+	lineup.prepare(dt, receiver, bird, velocity, cpu_enabled, near, far, new_press)
+	var swing := human_feet.swing if receiver == HUMAN else &""
+	# A net crossing or racket event only consumes the time up to contact.
+	while dt > TIME_EPSILON and not waiting:
+		dt -= _play_segment(dt)
+		if receiver == CPU:
+			swing = &""
+	if waiting:
+		_after_point(dt)
+		return
+	if swing != &"" and not human_feet.lunging():
+		_feedback_time = 0.4
+		_missed = swing
+	_update_feedback()
+
+
+func _update_feedback() -> void:
+	if _feedback_time <= 0.0:
+		feedback = ""
+	elif not reachable(human):
+		feedback = "Move closer or wait for the shuttle"
+	elif bird.y - human_feet.jump_height < Shots.minimum(_missed, config):
+		feedback = "Too low to " + _missed
+	else:
+		_feedback_time = 0.0
+		feedback = ""
+
+
+func _play_segment(seconds: float) -> float:
+	var time := _contacts.trace(bird, velocity, seconds)
+	var end := _contacts.end
+	var fraction := lineup.preview(time, receiver, bird, end.position)
+	if fraction >= 0.0:
+		lineup.commit(fraction)
+		bird = bird.lerp(end.position, fraction)
+		_return_shot(lineup.striker)
+		return time * fraction
+
+	lineup.commit()
+	bird = end.position
+	velocity = end.velocity
+	match _contacts.surface:
+		Contacts.Surface.FLOOR:
+			_finish(Rules.court_landing(bird, receiver, board, serving, config))
+		Contacts.Surface.NET_PLANE:
+			if absf(bird.x) > config.doubles_half_width + config.cork_radius:
+				return time
+			var clearance := _contacts.clearance()
+			if clearance < 0.0:
+				_finish(Rules.Outcome.NET)
+			elif clearance < config.cork_radius:
+				velocity = _contacts.deflect()
+				clipped_tape = true
+				lineup.next_shot(receiver, bird, velocity, board, serving)
+	return time

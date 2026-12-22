@@ -1,0 +1,73 @@
+extends Node3D
+
+const Config := preload("res://src/simulation/config.gd")
+const Art := preload("res://src/presentation/primitives.gd")
+const Court := preload("res://src/presentation/court.gd")
+const MatchCamera := preload("res://src/presentation/match_camera.gd")
+const Actors := preload("res://src/presentation/actors.gd")
+const LandingGuide := preload("res://src/presentation/landing_guide.gd")
+const TrainingTarget := preload("res://src/presentation/training_target.gd")
+const Frame := preload("res://src/presentation/match_frame.gd")
+const MatchHud := preload("res://src/ui/match_hud.gd")
+const Rules := preload("res://src/simulation/rules.gd")
+
+var target := TrainingTarget.new()
+var guide := LandingGuide.new()
+var _court := Court.new()
+var light := DirectionalLight3D.new()
+var camera := MatchCamera.new()
+var _actors := Actors.new()
+var _hud := MatchHud.new()
+
+
+func setup(config: Config) -> void:
+	RenderingServer.set_default_clear_color(Art.INK)
+	add_child(camera)
+	add_child(light)
+	light.rotation_degrees = Vector3(-62, -25, 0)
+	light.shadow_enabled = true
+	light.light_energy = 1.35
+	light.shadow_opacity = 0.48
+	light.directional_shadow_max_distance = 29.0
+	light.shadow_blur = 1.4
+	add_child(_court)
+	_court.setup(config)
+	add_child(_actors)
+	add_child(target)
+	add_child(guide)
+	guide.setup(config)
+	add_child(_hud)
+
+
+func sync(frame: Frame, delta: float, restore := false) -> void:
+	_actors.partners(frame.doubles)
+	if restore:
+		_actors.display(frame)
+	else:
+		_actors.sync(frame.human, frame.cpu, frame.bird, frame.velocity, delta, frame.near_pose, frame.far_pose)
+		frame.attitude = _actors._shuttle.quaternion
+		if frame.doubles:
+			_actors._ally.sync(frame.ally, frame.bird, frame.velocity, delta, frame.ally_pose)
+			_actors._rival.sync(frame.rival, frame.bird, frame.velocity, delta, frame.rival_pose)
+	target.visible = frame.drill >= 0 and frame.summary.is_empty()
+	if target.visible:
+		target.position = frame.target + Vector3.UP * 0.017
+		target.scale = Vector3.ONE * frame.radius
+	_court.service_guide(frame.ready and frame.drill < 0, frame.receiver_position(), frame.doubles)
+	_hud.review_point = Vector2.INF
+	if _hud.replay_progress < 0.0:
+		guide.sync(frame)
+	else:
+		guide.reset()
+		if not frame.live and frame.outcome in [Rules.Outcome.DOWN, Rules.Outcome.OUT,
+				Rules.Outcome.SHORT, Rules.Outcome.SERVICE] and is_zero_approx(frame.bird.y):
+			_hud.review_point = camera.unproject_position(frame.bird)
+		elif _hud.show_contact:
+			_hud.review_point = camera.unproject_position(frame.hitter_pose().contact)
+	_hud.sync(frame)
+
+
+func hide_extras() -> void:
+	_actors.partners(false)
+	target.hide()
+	guide.reset()

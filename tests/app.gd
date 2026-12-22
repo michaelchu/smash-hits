@@ -1,0 +1,185 @@
+extends RefCounted
+
+const Game := preload("res://src/app/game.gd")
+const Scene := preload("res://scenes/game.tscn")
+const DT := 1.0 / 120.0
+
+
+func run(check: Callable, root: Window) -> bool:
+	var temp := DirAccess.create_temp("smash-app")
+	if not temp:
+		return false
+	var app := Scene.instantiate() as Game
+	app.career_path = temp.get_current_dir().path_join("career.json")
+	app.settings_path = temp.get_current_dir().path_join("options.cfg")
+	root.add_child(app)
+	var court := app.court
+	check.call(app.menu.page == &"home" and not court.is_physics_processing(), "Title holds the court")
+	_press(KEY_ENTER)
+	check.call(app.menu.page == &"singles", "Keyboard opens singles setup")
+	_press(KEY_DOWN)
+	_press(KEY_LEFT)
+	_press(KEY_UP)
+	_press(KEY_ENTER)
+	check.call(not app.menu.visible and court.simulation.board.target == 11 and court.frame.ready,
+		"Start a Quick match without leaking the menu button")
+	_press(KEY_SPACE)
+	court._physics_process(DT)
+	_press(KEY_ESCAPE)
+	check.call(app.menu.page == &"pause" and app.menu.visible and not court.is_physics_processing()
+		and not court.frame.ready, "Escape pauses an active rally")
+	_press(KEY_ENTER)
+	check.call(court.is_physics_processing() and not app.menu.visible, "Resume returns to the rally")
+	_press(KEY_M)
+	_press(KEY_H)
+	var config := Game.Options.new()
+	config.restore(app.settings_path)
+	check.call(not config.sound and not config.guide and not court.sound_enabled
+		and not court.view.guide.enabled, "Mute and guide shortcuts persist")
+	_press(KEY_ESCAPE)
+	_press(KEY_UP)
+	_press(KEY_ENTER)
+	check.call(app.menu.page == &"home", "Main menu restores title presentation")
+	var click := InputEventMouseButton.new()
+	click.position = Vector2(app.menu.LEFT + 28, app.menu.FIRST + app.menu.ROW * 2 + 15)
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	app._input(click)
+	_press(KEY_UP)
+	_press(KEY_UP)
+	_press(KEY_LEFT)
+	_press(KEY_DOWN)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	check.call(app.mode == &"training" and court.training != null and court.view.target.visible,
+		"Mouse opens practice and the first drill displays a target")
+	check.call(court.frame.practice_speed == 0.5, "Training setup selects half speed")
+	_press(KEY_SPACE)
+	court._physics_process(DT)
+	check.call(court.frame.live and court.frame.drill == 0 and court.frame.hint.contains("Watch"),
+		"Training serves a live feed")
+	_press(KEY_ESCAPE)
+	_press(KEY_UP)
+	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	check.call(app.menu.page == &"tour" and app.career.rank == 8, "Tour opens from the title")
+	_press(KEY_ENTER)
+	check.call(app.mode == &"tour" and court.competition and not court.view.target.visible
+		and court.training == null, "A tour fixture restores normal scoring")
+	_press(KEY_F)
+	_press(KEY_C)
+	_press(KEY_V)
+	court._physics_process(DT)
+	check.call(court.simulation.board.target == 11 and court.simulation.difficulty == 0,
+		"Competition settings stay locked")
+	for point in 10:
+		court.simulation.board.award(1)
+	court.simulation.reset_point()
+	_press(KEY_R)
+	court._physics_process(DT)
+	check.call(court.simulation.score == [0, 10], "Career cannot restart during play")
+	_press(KEY_SPACE)
+	for i in 390:
+		court._physics_process(DT)
+	check.call(app.career.losses == 1 and court.simulation.board.winner == 1
+		and FileAccess.file_exists(app.career_path), "A completed fixture saves automatically once")
+	_press(KEY_SPACE)
+	var saved := Game.Tour.new(27, app.career_path)
+	check.call(app.menu.page == &"tour" and saved.restore() == OK and saved.losses == 1
+		and saved.event_index == 1, "Reopen exactly the next event")
+	_press(KEY_ESCAPE)
+	_press(KEY_UP)
+	_press(KEY_UP)
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
+	check.call(app.mode == &"doubles" and court.frame.doubles and court.view._actors._ally.visible
+		and court.view._actors._rival.visible, "Start a four-player doubles match from the menu")
+	var box: MeshInstance3D = court.view._court._service_box
+	check.call(is_equal_approx(box.scale.x, court.simulation.config.doubles_half_width)
+		and is_equal_approx(box.scale.z, 3.96), "Doubles shows the wider and shorter service box")
+	_press(KEY_SPACE)
+	for tick in 255:
+		court._physics_process(DT)
+	check.call(court.frame.strokes >= 2 and court.frame.hitter != 0, "CPU returns the doubles serve")
+	_press(KEY_ESCAPE)
+	_press(KEY_UP)
+	_press(KEY_ENTER)
+	check.call(not court.view._actors._ally.visible and not court.view._actors._rival.visible,
+		"Title hides both doubles partners")
+	_shared_controls(app, check)
+	_save_retry(app, check, temp)
+	app.free()
+	return true
+
+
+func _shared_controls(app: Game, check: Callable) -> void:
+	app._choose(&"multiplayer", 1)
+	app._choose(&"join", 1)
+	_press(KEY_ENTER)
+	check.call(app.menu.selected == 1 and not app.lobby.link, "Enter selects Connect before joining")
+	var click := InputEventMouseButton.new()
+	click.position = Vector2(app.menu.LEFT + 300, app.menu.FIRST + 12)
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	app._input(click)
+	var digit := InputEventKey.new()
+	digit.keycode = KEY_1
+	digit.unicode = "1".unicode_at(0)
+	digit.pressed = true
+	app._input(digit)
+	check.call(app.lobby.address == "1" and app.menu.selected == 0,
+		"A mouse click in the address field keeps keyboard focus")
+	_press(KEY_ESCAPE)
+	_press(KEY_ENTER)
+	var keys := app.menu.details
+	_press(KEY_ENTER)
+	_press(KEY_SPACE)
+	app.court._physics_process(DT)
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check.call(app.menu.page == &"pause" and not app.court.is_physics_processing(),
+		"Leaving a shared match pauses play before another shot")
+	app._choose(&"help", 1)
+	check.call(app.menu.details.slice(0, keys.size()) == keys and "Short serve|G     /     K" in app.menu.details,
+		"Pause help shows both players' live controls")
+	_press(KEY_ESCAPE)
+	app._choose(&"settings", 1)
+	check.call(not app.menu.rows[1].hint.contains("H toggles"), "Local H stays assigned to Smash")
+	_press(KEY_ESCAPE)
+	app._choose(&"home", 1)
+	app._choose(&"help", 1)
+	check.call(app.menu.heading == "How to play", "Returning home restores standard help")
+
+
+func _press(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func _save_retry(app: Game, check: Callable, temp: DirAccess) -> void:
+	# Simulate an unavailable save location and restore it for the retry.
+	app.career_path = temp.get_current_dir().path_join("season/tour.json")
+	app._choose(&"tour", 1)
+	app._choose(&"fixture", 1)
+	for point in 10:
+		app.court.simulation.board.award(1)
+	app.court.simulation.reset_point()
+	_press(KEY_SPACE)
+	for tick in 390:
+		app.court._physics_process(DT)
+	_press(KEY_ESCAPE)
+	check.call(app.menu.page == &"problem" and app.menu.rows[1].title == "Leave without saving"
+		and app.career.losses == 0, "Escape cannot silently discard an unsaved tour result")
+	_press(KEY_ESCAPE)
+	app._choose(&"home", 1)
+	check.call(app.menu.page == &"problem", "The pause menu preserves a failed save too")
+	temp.make_dir("season")
+	_press(KEY_ENTER)
+	var restored := Game.Tour.new(27, app.career_path)
+	check.call(app.menu.page == &"tour" and restored.restore() == OK and restored.losses == 1,
+		"Retry writes the outstanding tour fixture exactly once")

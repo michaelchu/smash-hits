@@ -1,0 +1,80 @@
+extends SceneTree
+
+## Exercise the actual host/join menu and court controller, on loopback only.
+const Main := preload("res://scenes/game.tscn")
+const App := preload("res://src/app/game.gd")
+const DT := 1.0 / 120.0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	quit(1)
+	var host := _create()
+	var guest := _create()
+	host.lobby.port = 0
+	host._choose(&"host", 1)
+	host._choose(&"listen", 1)
+	if host.lobby.link == null or host.lobby.link.port <= 0:
+		push_error("Could not bind the loopback test socket")
+		return
+	guest.lobby.port = host.lobby.link.port
+	guest._choose(&"join", 1)
+	guest._choose(&"connect", 1)
+	for tick in 500:
+		host._physics_process(DT)
+		guest._physics_process(DT)
+		if host.mode == &"network" and guest.mode == &"network":
+			break
+	if host.court.frame.network_side != 0 or guest.court.frame.network_side != 1:
+		push_error("Host and guest roles were not assigned")
+		return
+	var serve := InputEventKey.new()
+	serve.physical_keycode = KEY_SPACE
+	serve.pressed = true
+	host.court._unhandled_input(serve)
+	var next := false
+	for tick in 1000:
+		if tick == 30:
+			guest._pause()
+		if tick == 44:
+			guest._resume()
+		if tick < 60 or tick >= 81:
+			host.court._physics_process(DT)
+		guest.court._physics_process(DT)
+		if guest.court.simulation.score == [1, 0] and guest.court.frame.ready and not next:
+			host.court._unhandled_input(serve)
+			next = true
+		if host.court.link == null or guest.court.link == null:
+			push_error("Connection dropped during play")
+			return
+		if host.court.simulation.score == [2, 0] and guest.court.simulation.score == [2, 0]:
+			break
+	if host.court.simulation.score != [2, 0] or guest.court.simulation.score != [2, 0]:
+		push_error("Peers did not agree after two serves")
+		return
+	host._pause()
+	host._choose(&"home", 1)
+	for tick in 1000:
+		guest.court._physics_process(DT)
+		if not guest.court.link:
+			break
+	if guest.menu.page != &"disconnected" or guest.court.link != null or host.lobby.link != null:
+		push_error("Leaving a network match must release both courts")
+		return
+	host.free()
+	guest.free()
+	print("Loopback lobby, delayed commands, shared score, exit and disconnection passed")
+	quit(0)
+
+
+func _create() -> App:
+	var app := Main.instantiate() as App
+	app.settings_path = ""
+	app.career_path = ""
+	root.add_child(app)
+	app.court.set_sound(false)
+	app._choose(&"multiplayer", 1)
+	return app
