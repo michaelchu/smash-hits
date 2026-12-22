@@ -2,6 +2,10 @@
 
 A 3D badminton game built with standard Godot 4.8, typed GDScript and original Blender models. Play on Court 01 in singles, doubles, practice, a three-event tour or two-player matches.
 
+| Doubles on Court 01 | Singles replay at half speed |
+| :---: | :---: |
+| [![Four players in a doubles rally with the landing guide in the back right corner](docs/screenshots/doubles.png)](docs/screenshots/doubles.png) | [![A 324 km/h smash crossing the net in the tracking camera view](docs/screenshots/replay.png)](docs/screenshots/replay.png) |
+
 ## Start a rally
 
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
