@@ -9,27 +9,56 @@ func run(check: Callable, _root: Window) -> bool:
 	var early := Match.new()
 	early.waiting = false
 	early.receiver = Match.HUMAN
-	early.bird = early.human + Vector3.UP * 3.1
+	early.bird = early.human + Vector3.UP * 3.6
 	early.velocity = Vector3.DOWN * 6
 	early.step(DT, Vector2.ZERO, 0, &"clear")
-	check.call(not early.feedback.is_empty() and early.receiver == Match.HUMAN, "Early swing misses")
+	check.call(
+		early.feedback.is_empty() and early.human_feet.swing == &"clear",
+		"A waiting tap is not reported as a miss"
+	)
+	early.step(14 * DT, Vector2.ZERO, 0, &"")
+	check.call(
+		(
+			not early.feedback.is_empty()
+			and early.receiver == Match.HUMAN
+			and early.human_feet.swing == &""
+		),
+		"A tap more than 125 ms early expires"
+	)
 	for tick in 10:
 		early.step(DT, Vector2.ZERO, 0, &"")
 		if early.reachable(early.human):
 			break
-	check.call(early.feedback.is_empty() and early.reachable(early.human) and early.receiver == Match.HUMAN,
-		"Early swing feedback clears upon entering the hit window")
+	check.call(
+		(
+			early.feedback.is_empty()
+			and early.reachable(early.human)
+			and early.receiver == Match.HUMAN
+		),
+		"Early swing feedback clears upon entering the hit window"
+	)
 
 	var timed := Match.new()
 	timed.waiting = false
 	timed.receiver = Match.HUMAN
-	timed.bird = timed.human + Vector3.UP * 2.9
+	timed.bird = timed.human + Vector3.UP * 3.3
 	timed.velocity = Vector3.DOWN * 6
 	timed.step(DT, Vector2.ZERO, -1, &"smash")
 	for tick in 7:
 		timed.step(DT, Vector2.ZERO, 1, &"")
-	check.call(timed.receiver == Match.CPU and timed.velocity.x < 0 and timed.human_feet.swing == &"",
-		"A swing holds the initial aim through a short contact window, then clears")
+	check.call(
+		(
+			timed.receiver == Match.HUMAN
+			and timed.feedback.is_empty()
+			and timed.human_feet.swing == &"smash"
+		),
+		"The tap survives the old eight-tick deadline"
+	)
+	timed.step(7 * DT, Vector2.ZERO, 1, &"")
+	check.call(
+		timed.receiver == Match.CPU and timed.velocity.x < 0 and timed.human_feet.swing == &"",
+		"A swing holds the initial aim through a short contact window, then clears"
+	)
 
 	var low := Match.new()
 	low.waiting = false

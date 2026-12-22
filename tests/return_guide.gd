@@ -1,0 +1,142 @@
+extends RefCounted
+
+const Court := preload("res://src/app/match_controller.gd")
+const Game := preload("res://src/simulation/match.gd")
+const Guide := preload("res://src/presentation/return_guide.gd")
+const Coach := preload("res://src/progression/training.gd")
+const Keys := preload("res://tests/scene.gd")
+const DT := 1.0 / 120.0
+
+
+func run(check: Callable, root: Window) -> bool:
+	var court := preload("res://scenes/matches/singles.tscn").instantiate() as Court
+	court.set_sound(false)
+	root.add_child(court)
+	var guide := court.view.guide
+	var keys := Keys.new()
+	var game := court.simulation
+	keys._tap(court, KEY_SPACE)
+	check.call(
+		not guide.visible and court.frame.hint == "Recover to centre",
+		"A singles serve suggests recovery without showing an incoming target"
+	)
+	for tick in 300:
+		court._physics_process(DT)
+		if guide.visible:
+			break
+	var spot := guide.position
+	check.call(
+		(
+			guide.visible
+			and guide.phase == Guide.Phase.MOVE
+			and guide.scale.x > 0.6
+			and spot.z < guide.landing.z - 0.3
+		),
+		"A clear marks a stance in front of its landing"
+	)
+	keys._tap(court, KEY_H)
+	check.call(
+		not guide.visible and not court.view._hud.guide_point.is_finite(),
+		"H hides the floor patch and timing label during a return"
+	)
+	keys._tap(court, KEY_H)
+	check.call(
+		guide.visible and guide.position.distance_to(spot) < 0.03,
+		"Re-enabling the guide recovers the same interception"
+	)
+	spot = guide.position
+	game.human = spot.slide(Vector3.UP)
+	var countdown := false
+	for tick in 250:
+		court._physics_process(DT)
+		if guide.phase == Guide.Phase.SET and guide.progress > 0.2 and guide.progress < 0.8:
+			countdown = true
+		if guide.phase == Guide.Phase.SWING:
+			break
+	check.call(
+		(
+			countdown
+			and guide.position == spot
+			and guide.phase == Guide.Phase.SWING
+			and not game.reachable(game.human)
+			and court.frame.hint.contains("J   Clear")
+		),
+		"Stable spot counts down to a playable early tap at the actual feet"
+	)
+	keys._tap(court, KEY_J)
+	check.call(
+		guide.phase == Guide.Phase.ARMED and game.feedback.is_empty(),
+		"An early press is acknowledged without a miss message"
+	)
+	for tick in 15:
+		court._physics_process(DT)
+	check.call(
+		(
+			game.strokes == 3
+			and game.hitter == 0
+			and not guide.visible
+			and not court.view._hud.guide_point.is_finite()
+		),
+		"The first advertised tap connects and clears both cues"
+	)
+	keys._tap(court, KEY_R)
+	check.call(
+		not guide.visible and court.frame.ready and not court.frame.swing_pending,
+		"Restart clears the return cue and queued shot"
+	)
+
+	game = Game.new(0)
+	court.start(game)
+	keys._tap(court, KEY_SPACE)
+	for tick in 300:
+		court._physics_process(DT)
+		if guide.visible:
+			break
+	check.call(
+		(
+			game.cpu_feet.stroke == &"drive"
+			and guide.visible
+			and guide.position.z < guide.landing.z - 0.8
+		),
+		"Fast drives suggest an earlier interception"
+	)
+	# This sprinting player is still too far away if they brake on the tap.
+	for tick in 44:
+		game.step(DT, Vector2.LEFT if tick >= 24 else Vector2.ZERO, 0.0, &"", tick >= 24)
+	court._present(DT)
+	check.call(
+		guide.phase == Guide.Phase.MOVE and court.frame.hint_side() < 0,
+		"Momentum alone cannot promise a swing while braking would miss"
+	)
+
+	game = Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.DOUBLES)
+	game.board.award(1)
+	game.reset_point()
+	court.start(game)
+	keys._tap(court, KEY_SPACE)
+	check.call(
+		game.lineup.assigned == 2 and not guide.visible and court.frame.hint == "Partner receives",
+		"Never direct a player into the partner's service return"
+	)
+
+	game = Game.new()
+	var coach := Coach.new(game, Coach.Drill.SMASH)
+	court.start(game, coach)
+	keys._tap(court, KEY_SPACE)
+	var aligned := true
+	var saw_now := false
+	var saw_late := false
+	for tick in 200:
+		court._physics_process(DT)
+		if court.frame.hint.begins_with("NOW"):
+			saw_now = true
+			aligned = aligned and guide.visible and guide.phase == Guide.Phase.SWING
+		if court.frame.hint.begins_with("Late"):
+			saw_late = true
+			aligned = aligned and not guide.visible
+	check.call(
+		aligned and saw_late and saw_now,
+		"Practice cues agree with the coach through a missed smash"
+	)
+	court.free()
+	return true

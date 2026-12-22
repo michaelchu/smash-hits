@@ -16,6 +16,6 @@ Use the sideline view to check a net crossing. From overhead, both halves have t
 
 [Replay](../src/presentation/replay.gd) stores up to 1,440 [frames](../src/presentation/match_frame.gd) in a ring buffer. Each frame includes the shuttle orientation and each athlete's animated bone transforms. [Playback](../src/presentation/actors.gd) writes directly to the displayed skeleton. The live animation state stays untouched. This keeps the player's stride, racket angle and shuttle rotation identical when seeking or changing cameras.
 
-The [tracking camera](../src/presentation/match_camera.gd) uses a weighted sample of the recorded flight on either side of the selected instant. Landing guides are hidden during playback. The contact and landing marks come from the recorded simulation, independent of the view or playback speed.
+The [tracking camera](../src/presentation/match_camera.gd) uses a weighted sample of the recorded flight on either side of the selected instant. The return guide is hidden during playback. The contact and landing marks come from the recorded simulation, independent of the view or playback speed.
 
 [Tests](../tests/replay.gd) cover buffer wraparound, seeking, changing camera, freezing play, toggling speed, service contact, exact pose recovery, automatic exit and restart.

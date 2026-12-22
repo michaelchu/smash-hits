@@ -41,7 +41,7 @@ func run(check: Callable, root: Window) -> bool:
 		var edge := camera.unproject_position(Vector3(3.4 * corner, 0, 7.3))
 		check.call(edge.x > 0.2 * size.x and edge.x < 0.8 * size.x, "Near corner fits inside camera")
 	_tap(court, KEY_H)
-	check.call(not court.view.guide.enabled, "H turns landing assistance off")
+	check.call(not court.view.guide.enabled, "H turns the return guide off")
 	_tap(court, KEY_H)
 	var high_clear := camera.unproject_position(Vector3(0, 6.35, -4.5))
 	var foot := camera.unproject_position(Vector3(0, 0, 7.3))
@@ -55,11 +55,11 @@ func run(check: Callable, root: Window) -> bool:
 	for tick in 600:
 		court._physics_process(DT)
 		if court.view.guide.visible:
-			prediction = court.view.guide.position
+			prediction = court.view.guide.landing
 		if court.simulation.waiting:
 			break
 	check.call(prediction.z > 0 and prediction.slide(Vector3.UP).distance_to(
-		court.simulation.point_contact) < 0.015, "Landing guide forecasts an untouched return")
+		court.simulation.point_contact) < 0.015, "Return forecast follows the flight to the floor")
 	check.call(not court.view.guide.visible and not world._service_box.visible, "Hints clear on a point")
 	check.call(court.simulation.score == [0, 1], "Full scene awards CPU point")
 	_keys([KEY_R], true)

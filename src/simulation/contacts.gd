@@ -69,3 +69,18 @@ func deflect() -> Vector3:
 	if v.y < 0.0:
 		v.y *= grazing
 	return v
+
+
+## Step a read-only forecast through a net crossing, including a tape clip.
+## The free flight ends at a net fault or the floor, before any later sample.
+func forecast(origin: Vector3, velocity: Vector3, seconds: float) -> bool:
+	var elapsed := trace(origin, velocity, seconds)
+	if surface == Surface.NET_PLANE:
+		var config := _flight.config
+		if absf(end.position.x) <= config.doubles_half_width + config.cork_radius:
+			if clearance() < 0.0:
+				return false
+			if clearance() < config.cork_radius:
+				end.velocity = deflect()
+		trace(end.position, end.velocity, seconds - elapsed)
+	return surface != Surface.FLOOR

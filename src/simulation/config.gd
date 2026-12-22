@@ -45,7 +45,7 @@ extends Resource
 @export var recovery_ratio := 0.24
 @export var stroke_recovery := 0.08
 ## Duration of a pressed stroke in seconds. A lunge carries it through the step.
-@export var swing_window := 8.0 / 120.0
+@export var swing_window := 0.125
 @export var swing_cooldown := 0.16
 @export var side_runoff := 0.35
 @export var back_runoff := 0.60

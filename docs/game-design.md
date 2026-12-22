@@ -6,7 +6,7 @@ An elevated camera shows the whole court. Move early enough to get behind the sh
 
 1. Choose **Play singles** and set the format, style and difficulty. Space serves high or accepts the opponent’s service. When serving, K starts short. Aim into the diagonal box using the arrows.
 2. Move with WASD. Hold Shift to sprint. For a low return just out of reach, steer toward it and swing to [lunge](movement.md). Hold Left or Right to aim laterally, or release both for the centre.
-3. Select a shot using the table below. Each press opens a 67 ms swing window with the aim at the time of the press. If the shuttle stays out of reach, it continues in flight.
+3. Select a shot using the table below. A tap saves your shot and aim for 125 ms, so you can press slightly early. Holding the key won’t repeat the swing. The shuttle must still come within reach at a legal height.
 4. A net fault or a shot falling short awards the receiver a point. A glancing tape hit stays live if it crosses. A legal landing on the receiving side awards the hitter a point. The winner serves next after a brief pause. When a game ends, press Space to continue. R restarts the match.
 
 Before the first serve of a singles friendly, C cycles through [five opponent styles](opponents.md), V sets Easy, Normal or Hard, and F changes the format. Each opponent has its own recovery position, serve mix and shot preferences. See the [service, scoring and line rules](rules.md).
@@ -30,7 +30,14 @@ Clear deep to the right and get behind the return. Move forward for the short re
 
 ## Learning the timing
 
-The broken ring marks the incoming landing. Meet the shuttle before it reaches the ring. The bottom prompt lists strokes available at the current height. Press H to hide the landing forecast once you can read depth from the flight. Use [Training](training.md) to learn the high contact window and [Instant replay](replay.md) to review arm position and line calls.
+Take a short step toward centre after serving so you can cover a fast drive or smash on either side. The return guide uses the incoming flight to suggest where to put your feet.
+
+- **MOVE HERE** marks a place under a high clear or slightly behind a lower interception. Start braking as you enter the ring.
+- **GET SET** means you’re in position. Watch the ring fill as the shuttle approaches.
+- **SWING** means a tap now can connect. Try J first. The bottom strip shows the strokes available at the expected contact height. You can also intercept outside the ring.
+- **QUEUED** acknowledges a tap while the shuttle travels into reach. Keep your position steady. Changing direction can still cause a miss.
+
+H toggles the guide. On a shared keyboard, use **Settings → Return guide** because H is Mint’s smash. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
 
 ## Longer sessions and two-player play
 

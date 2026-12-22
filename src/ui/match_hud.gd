@@ -2,6 +2,7 @@ extends "res://src/ui/canvas.gd"
 
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
+const Guide := preload("res://src/presentation/return_guide.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const KEYS := [
@@ -17,6 +18,9 @@ var slow := false
 var frozen := false
 var angle := ""
 var review_point := Vector2.INF
+var guide_point := Vector2.INF
+var guide_phase := Guide.Phase.MOVE
+var guide_progress := 0.0
 var show_contact := false
 var stalled := false
 
@@ -49,11 +53,32 @@ func _draw() -> void:
 		_shot()
 	if show_keys:
 		_controls()
+	if guide_point.is_finite() and not stalled:
+		_return_cue()
 	if stalled:
 		block(size.x * 0.5 - 134, 360, 268, 60, PANEL)
 		center("Waiting for the other player", size.x * 0.5, 397, 17, PAPER, bold)
 	elif not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
+
+
+func _return_cue() -> void:
+	var tint := MINT if frame.receiver == 0 else GOLD
+	var live := guide_phase == Guide.Phase.SWING
+	var text: String = ["MOVE HERE", "GET SET", "SWING", "QUEUED"][guide_phase]
+	var x := roundf(guide_point.x)
+	var y := roundf(guide_point.y) + 6
+	var bottom := size.y - (110 if show_keys else 65)
+	if frame.drill >= 0:
+		bottom -= 25
+	if y + 30 > bottom:
+		x += 108 if x < size.x * 0.5 else -108
+		y = bottom - 30
+	block(x - 51, y, 102, 30, tint if live else PANEL)
+	center(text, x, y + 20, 15, INK if live else PAPER, bold)
+	if not live:
+		block(x - 51, y + 27, 102, 3, LINE)
+		block(x - 51, y + 27, roundf(102 * guide_progress), 3, tint)
 
 
 func _drill() -> void:

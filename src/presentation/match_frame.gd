@@ -48,6 +48,7 @@ var history: Array[Vector2i] = []
 var winner: int
 var outcome: int
 var live: bool
+var swing_pending: bool
 var clipped: bool
 var ready: bool
 var game_over: bool
@@ -95,6 +96,7 @@ func capture(game: Simulation, message: String) -> void:
 	velocity = game.velocity
 	server = game.server
 	receiver = game.receiver
+	swing_pending = game.lineup.players[receiver].swing != &"" and game.feedback.is_empty()
 	doubles = game.kind == Simulation.Kind.DOUBLES
 	versus = game.kind == Simulation.Kind.VERSUS
 	server_id = game.server_id

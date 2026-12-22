@@ -25,6 +25,7 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | `src/controllers/tactics.gd` | Predict interceptions from visible flight and choose seeded, style-dependent requests. |
 | `data/` | Supply tuning and court measurements to simulation and presentation. |
 | `src/presentation/match_view.gd` and `src/ui/` | Draw the arena, court, animated players, shuttle and HUD from copied frames. |
+| `src/presentation/return_guide.gd` | Forecast one stance per incoming shot, update it on a tape deflection and draw the receiving player's timing cue. |
 
 ## A physics tick
 
@@ -33,6 +34,8 @@ The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a h
 Each MatchFrame copies the active players, shuttle, service, point history, launch speed and HUD state. The view animates the athletes and captures their joint transforms and shuttle orientation in the same frame. Playback restores those poses without advancing the simulation. Changing a camera or mesh cannot change a point.
 
 The simulation is a Godot `RefCounted` object. Headless tests can construct it directly, issue commands and inspect state without creating a court scene. For repeatable experiments, keep the build, configuration, seed, tick rate and input sequence fixed. Cross-platform bitwise determinism is unverified.
+
+The [return guide](game-design.md#learning-the-timing) projects the visible flight through the same drag and tape model. The floor ring counts down to the estimated opening from its centre. The controller checks the player's actual position and jump, including the network lead when present. It tests both continued movement and braking before suggesting an early tap. The guide never queues inputs or moves a player.
 
 A caller driving the match at 60 Hz gets two bounded intervals. A net or racket event splits an interval, then the simulation uses its remainder. The [flight checks](physics.md) cover both rates. Different input sampling schedules can still change timing. The player and CPU share flight, swept reach and contact ordering.
 

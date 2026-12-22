@@ -33,7 +33,7 @@ var replay := Replay.new()
 var sound := Audio.new()
 var sound_enabled := true
 var simulation := Simulation.new()
-var _forecast: Contacts
+var _forecast := Contacts.new(Flight.new(simulation.config))
 var controls := Human.new()
 var view := MatchView.new()
 var frame := Frame.new()
@@ -62,7 +62,8 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	view._hud.stalled = false
 	training = practice
 	simulation = game
-	_forecast = Contacts.new(Flight.new(game.config)) if link else null
+	_forecast = Contacts.new(Flight.new(game.config))
+	view.guide.configure(game.config, INPUT_DELAY if link else 0.0)
 	replay.clear()
 	sound.reset()
 	controls.take_action()
@@ -244,11 +245,21 @@ func _hint() -> String:
 			return ""
 		if simulation.lineup.players[side].lunging():
 			return ""
-		if not link and not simulation.reachable(simulation.lineup.players[side].position):
-			return ""
 		return _stroke_hint(side)
 	if simulation.receiver != Simulation.HUMAN:
-		return ""
+		return _recovery_hint()
+	return _return_hint()
+
+
+func _recovery_hint() -> String:
+	if view.guide.enabled and simulation.kind == Simulation.Kind.SINGLES and simulation.serving:
+		var centre := Vector3.BACK * simulation.config.half_length * 0.5
+		if simulation.human.distance_to(centre) > simulation.config.reach * 0.55:
+			return "Recover to centre"
+	return ""
+
+
+func _return_hint() -> String:
 	if simulation.kind == Simulation.Kind.DOUBLES and simulation.lineup.assigned == 2:
 		if simulation.serving:
 			return "Partner receives"
@@ -256,43 +267,51 @@ func _hint() -> String:
 			return "Partner covering"
 	if simulation.human_feet.lunging():
 		return "Lunge"
-	if not simulation.reachable(simulation.human):
-		if simulation.kind == Simulation.Kind.DOUBLES and simulation.feedback.is_empty():
-			return "Your return"
-		return simulation.feedback
-	return _stroke_hint(Simulation.HUMAN)
-
-
-func _network_contact() -> Vector3:
-	# A player at the net can reach a shuttle that will cross during the lead.
-	var elapsed := _forecast.trace(simulation.bird, simulation.velocity, INPUT_DELAY)
-	if _forecast.surface == Contacts.Surface.NET_PLANE:
-		var point := _forecast.end.position
-		var velocity := _forecast.end.velocity
-		var config := simulation.config
-		if absf(point.x) <= config.doubles_half_width + config.cork_radius:
-			if _forecast.clearance() < 0.0:
-				return Vector3.ZERO
-			if _forecast.clearance() < config.cork_radius:
-				velocity = _forecast.deflect()
-		_forecast.trace(point, velocity, INPUT_DELAY - elapsed)
-	return _forecast.end.position
+	var hint := _stroke_hint(Simulation.HUMAN)
+	if not hint.is_empty():
+		return hint
+	if simulation.kind == Simulation.Kind.DOUBLES and simulation.feedback.is_empty():
+		return "Your return"
+	return simulation.feedback
 
 
 func _stroke_hint(side: int) -> String:
 	var player := simulation.lineup.players[side]
 	var point := simulation.bird
-	var jump := player.jump_height
+	var velocity := simulation.velocity
 	var config := simulation.config
+	var lead := INPUT_DELAY if link else 0.0
+	if player.stroke_age + lead < config.swing_cooldown:
+		return ""
 	if link:
-		# An input sent now is played after the lockstep lead. Estimate the
-		# contact using visible motion only, without advancing the match.
-		point = _network_contact()
-		jump = player.height_after(INPUT_DELAY)
-		var position_at_hit := player.position + player.velocity * INPUT_DELAY
-		if player.stroke_age + INPUT_DELAY < config.swing_cooldown or not Movement.reachable(
-				position_at_hit, point - Vector3.UP * jump, config):
+		if not _forecast.forecast(point, velocity, lead):
 			return ""
+		point = _forecast.end.position
+		velocity = _forecast.end.velocity
+	# A tap now can connect before its window expires. Don't light up
+	# based solely on sprint speed if braking would leave us short.
+	var elapsed := 0.0
+	# Leave one simulation tick of margin for steering between samples.
+	var horizon := maxf(0.0, config.swing_window - Simulation.MAX_INTERVAL)
+	var jump := player.height_after(lead)
+	var speed := player.velocity.length()
+	var stop_time := speed / config.braking if config.braking > 0 and not player.airborne() else INF
+	while true:
+		var body := player.position + player.velocity * (lead + elapsed)
+		var relative := point - Vector3.UP * jump
+		if Movement.reachable(body, relative, config):
+			var braking := minf(elapsed, stop_time)
+			var coast := braking * (1.0 - 0.5 * braking / maxf(stop_time, 0.001))
+			var stopped := player.position + player.velocity * (lead + coast)
+			if Movement.reachable(stopped, relative, config):
+				break
+		var dt := minf(Simulation.MAX_INTERVAL, horizon - elapsed)
+		if dt <= Simulation.TIME_EPSILON or not _forecast.forecast(point, velocity, dt):
+			return ""
+		elapsed += dt
+		point = _forecast.end.position
+		velocity = _forecast.end.velocity
+		jump = player.height_after(lead + elapsed)
 	var versus := simulation.kind == Simulation.Kind.VERSUS
 	var keys: Dictionary = Keyboard.ACTIONS[side if versus and not link else 1]
 	var options := PackedStringArray()
@@ -302,6 +321,10 @@ func _stroke_hint(side: int) -> String:
 		if point.y - jump >= Shots.minimum(action, config) - Movement.EPSILON:
 			var shot := Shots.classify(action, point, jump, config)
 			options.append("%c   %s" % [keys.find_key(action), String(shot).capitalize()])
-	if not versus and not simulation.feedback.is_empty() and point.y - jump < config.smash_height:
+	if (
+		not versus
+		and simulation.feedback.begins_with("Too low")
+		and point.y - jump < config.smash_height
+	):
 		options.append("•   " + simulation.feedback)
 	return "     ".join(options)

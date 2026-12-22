@@ -277,17 +277,25 @@ func _tick(dt: float, near: Command, far: Command, new_press: bool) -> void:
 	if waiting:
 		_after_point(dt)
 		return
-	if swing != &"" and not human_feet.lunging():
-		_feedback_time = 0.4
-		_missed = swing
+	# Don't call a buffered tap a miss while it can still connect.
+	if swing != &"":
+		_feedback_time = 0.0
+		var low := (
+			velocity.y <= 0.0 and bird.y - human_feet.jump_height < Shots.minimum(swing, config)
+		)
+		if human_feet.swing == &"" or (low and reachable(human)):
+			_feedback_time = 0.4
+			_missed = swing
 	_update_feedback()
 
 
 func _update_feedback() -> void:
 	if _feedback_time <= 0.0:
 		feedback = ""
+	elif bird.y - human_feet.jump_height > config.max_contact:
+		feedback = "Too early   •   Wait for the shuttle to drop"
 	elif not reachable(human):
-		feedback = "Move closer or wait for the shuttle"
+		feedback = "Move closer to the shuttle"
 	elif bird.y - human_feet.jump_height < Shots.minimum(_missed, config):
 		feedback = "Too low to " + _missed
 	else:

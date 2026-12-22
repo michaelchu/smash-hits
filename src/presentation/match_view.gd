@@ -5,14 +5,14 @@ const Art := preload("res://src/presentation/primitives.gd")
 const Court := preload("res://src/presentation/court.gd")
 const MatchCamera := preload("res://src/presentation/match_camera.gd")
 const Actors := preload("res://src/presentation/actors.gd")
-const LandingGuide := preload("res://src/presentation/landing_guide.gd")
+const ReturnGuide := preload("res://src/presentation/return_guide.gd")
 const TrainingTarget := preload("res://src/presentation/training_target.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const MatchHud := preload("res://src/ui/match_hud.gd")
 const Rules := preload("res://src/simulation/rules.gd")
 
 var target := TrainingTarget.new()
-var guide := LandingGuide.new()
+var guide := ReturnGuide.new()
 var _court := Court.new()
 var light := DirectionalLight3D.new()
 var camera := MatchCamera.new()
@@ -55,8 +55,15 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		target.scale = Vector3.ONE * frame.radius
 	_court.service_guide(frame.ready and frame.drill < 0, frame.receiver_position(), frame.doubles)
 	_hud.review_point = Vector2.INF
+	_hud.guide_point = Vector2.INF
 	if _hud.replay_progress < 0.0:
 		guide.sync(frame)
+		if guide.visible:
+			_hud.guide_point = camera.unproject_position(
+				guide.position + Vector3.BACK * guide.scale.x
+			)
+			_hud.guide_phase = guide.phase
+			_hud.guide_progress = guide.progress
 	else:
 		guide.reset()
 		if not frame.live and frame.outcome in [Rules.Outcome.DOWN, Rules.Outcome.OUT,

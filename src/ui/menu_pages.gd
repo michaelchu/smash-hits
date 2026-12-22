@@ -66,10 +66,12 @@ static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
 
 
 static func settings(menu: Menu, options: Options, selection: int, shared := false) -> void:
-	var tip := "Show the predicted landing on the receiving side." if shared else "H toggles the incoming landing ring."
+	var tip := "Show where to stand and when to swing."
+	if not shared:
+		tip += " Press H on court."
 	menu.show_page(&"settings", "Settings", "Saved on this Mac", [
 		Item.new(&"sound", "Sound", _state(options.sound), "M toggles sound on court.", true),
-		Item.new(&"guide", "Landing guide", _state(options.guide), tip, true),
+		Item.new(&"guide", "Return guide", _state(options.guide), tip, true),
 		Item.new(&"keys", "Key hints", _state(options.keys), "Show the control strip during a rally.", true),
 		Item.new(&"back", "Back"),
 	], PackedStringArray(), selection)
@@ -99,7 +101,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 	var replay := "T  /  R|Instant replay  /  Restart"
 	if mode == &"tour":
 		replay = "T|Instant replay"
-	menu.show_page(&"help", "How to play", "Move early, brake and swing near the shuttle.", [
+	menu.show_page(&"help", "How to play", "Move into the ring. Tap a shot when it says SWING.", [
 		Item.new(&"back", "Back")
 	], PackedStringArray([
 		"Space  /  K|High serve or receive  /  Short serve",
@@ -108,7 +110,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 		"J  /  K|Clear or lift  /  Drop or net shot",
 		"L  /  Space|Smash a high shuttle  /  Jump",
 		"I  /  O|Flat drive  /  Slice",
-		"H  /  M|Landing guide  /  Sound",
+		"H  /  M|Return guide  /  Sound",
 		replay,
 		"Esc|Pause, settings and main menu",
 	]))

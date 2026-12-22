@@ -26,6 +26,7 @@ func _run() -> void:
 		"res://tests/rallies.gd",
 		"res://tests/timing.gd",
 		"res://tests/scene.gd",
+		"res://tests/return_guide.gd",
 		"res://tests/shuttle_view.gd",
 		"res://tests/athlete.gd",
 		"res://tests/replay.gd",
