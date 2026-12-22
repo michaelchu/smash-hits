@@ -45,6 +45,17 @@ func run(check: Callable, root: Window) -> bool:
 	)
 	_press(KEY_M)
 	_press(KEY_H)
+	check.call(app.options.guide and court.view.guide.enabled, "H leaves the guide unchanged")
+	_press(KEY_ESCAPE)
+	for step in 3:
+		_press(KEY_UP)
+	_press(KEY_ENTER)
+	check.call(app.menu.page == &"settings", "Open settings during a rally")
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	_press(KEY_ESCAPE)
+	_press(KEY_ENTER)
+	_press(KEY_H)
 	var config := Game.Options.new()
 	config.restore(app.settings_path)
 	check.call(
@@ -54,7 +65,7 @@ func run(check: Callable, root: Window) -> bool:
 			and not court.sound_enabled
 			and not court.view.guide.enabled
 		),
-		"Mute and guide shortcuts persist"
+		"Mute and the guide preference persist after resuming and pressing H"
 	)
 	_press(KEY_ESCAPE)
 	_press(KEY_UP)
@@ -217,7 +228,7 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	)
 	_press(KEY_ESCAPE)
 	app._choose(&"settings", 1)
-	check.call(not app.menu.rows[1].hint.contains("H toggles"), "Local H stays assigned to Smash")
+	check.call(Game.Court.Keyboard.ACTIONS[0][KEY_H] == &"smash", "Local H stays assigned to Smash")
 	_press(KEY_ESCAPE)
 	app._choose(&"home", 1)
 	app._choose(&"help", 1)

@@ -22,7 +22,7 @@ var _config: Config
 var _stroke := -1
 var _clipped := false
 var _opens := INF
-var _advance := 0.0
+var _input_delay := 0.0
 var _material := ShaderMaterial.new()
 
 
@@ -38,7 +38,7 @@ func setup(config: Config) -> void:
 
 func configure(config: Config, input_delay := 0.0) -> void:
 	_config = config
-	_advance = input_delay + config.swing_window
+	_input_delay = input_delay
 	_contacts = Contacts.new(Flight.new(config))
 	scale = Vector3.ONE * config.reach * 0.55
 	reset()
@@ -47,6 +47,20 @@ func configure(config: Config, input_delay := 0.0) -> void:
 func reset() -> void:
 	_stroke = -1
 	visible = false
+
+
+static func cue_color(frame: Frame, state: Phase) -> Color:
+	if frame.drill >= 0:
+		return Art.MINT if frame.receiver == 0 else Art.GOLD
+	if state == Phase.SWING:
+		match frame.auto_shot:
+			&"smash", &"jump_smash", &"kill", &"drive":
+				return Color("63fa97")
+			&"net", &"drop":
+				return Color("ffe166")
+			&"lift", &"clear":
+				return Color("ff984f")
+	return Color.WHITE
 
 
 func sync(frame: Frame) -> void:
@@ -72,7 +86,6 @@ func sync(frame: Frame) -> void:
 		visible = false
 		return
 	var in_place := feet.distance_to(position) <= scale.x
-	var tint := Art.MINT if frame.receiver == 0 else Art.GOLD
 	var swing := frame.hint_side() == frame.receiver
 	if frame.swing_pending:
 		phase = Phase.ARMED
@@ -80,11 +93,12 @@ func sync(frame: Frame) -> void:
 		phase = Phase.SWING
 	else:
 		phase = Phase.SET if in_place else Phase.MOVE
-	progress = clampf(1.0 - (_opens - age) / COUNTDOWN, 0.0, 1.0)
+	var wait := _opens - age - _input_delay - frame.hit_window
+	progress = clampf(1.0 - wait / COUNTDOWN, 0.0, 1.0)
 	if frame.drill >= 0:
 		# Practice asks for a specific high contact. Follow its timing bar.
 		progress = clampf(frame.meter.x / frame.meter.y, 0, 1) if frame.meter.y > 0 else 0.0
-	_material.set_shader_parameter(&"team", tint)
+	_material.set_shader_parameter(&"cue", cue_color(frame, phase))
 	_material.set_shader_parameter(&"progress", progress)
 	_material.set_shader_parameter(&"swing", phase == Phase.SWING)
 
@@ -138,5 +152,5 @@ func _plan(bird: Vector3, velocity: Vector3, feet: Vector3, age: float) -> void:
 	_opens = INF
 	for index in path.size():
 		if Movement.reachable(position.slide(Vector3.UP), path[index], _config):
-			_opens = first + index * STEP - _advance
+			_opens = first + index * STEP
 			break

@@ -35,7 +35,7 @@ Each MatchFrame copies the active players, shuttle, service, point history, laun
 
 The simulation is a Godot `RefCounted` object. Headless tests can construct it directly, issue commands and inspect state without creating a court scene. For repeatable experiments, keep the build, configuration, seed, tick rate and input sequence fixed. Cross-platform bitwise determinism is unverified.
 
-The [return guide](game-design.md#learning-the-timing) projects the visible flight through the same drag and tape model. The floor ring counts down to the estimated opening from its centre. The controller checks the player's actual position and jump, including the network lead when present. It tests both continued movement and braking before suggesting an early tap. The guide never queues inputs or moves a player.
+The [return guide](game-design.md#learning-the-timing) projects the visible flight through the same drag and tape model. The floor ring counts down to the estimated opening from its centre. The controller checks the player's actual position and jump, including the network lead when present. It tests both continued movement and braking before suggesting an early tap. The guide and simulation use the same Hit window and shot selector. The guide estimates a stroke at the predicted contact. Only the simulation resolves it at actual racket contact. The guide never queues inputs or moves a player.
 
 A caller driving the match at 60 Hz gets two bounded intervals. A net or racket event splits an interval, then the simulation uses its remainder. The [flight checks](physics.md) cover both rates. Different input sampling schedules can still change timing. The player and CPU share flight, swept reach and contact ordering.
 

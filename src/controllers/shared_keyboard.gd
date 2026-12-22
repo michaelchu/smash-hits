@@ -9,6 +9,7 @@ const KEYS := [
 const ACTIONS := [
 	{
 		KEY_SPACE: &"serve",
+		KEY_V: &"jump",
 		KEY_F: &"clear",
 		KEY_G: &"drop",
 		KEY_H: &"smash",
@@ -17,6 +18,7 @@ const ACTIONS := [
 	},
 	{
 		KEY_ENTER: &"serve",
+		KEY_B: &"jump",
 		KEY_J: &"clear",
 		KEY_K: &"drop",
 		KEY_L: &"smash",

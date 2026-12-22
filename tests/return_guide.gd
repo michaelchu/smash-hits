@@ -34,12 +34,14 @@ func run(check: Callable, root: Window) -> bool:
 		),
 		"A clear marks a stance in front of its landing"
 	)
-	keys._tap(court, KEY_H)
+	guide.enabled = false
+	court._physics_process(DT)
 	check.call(
 		not guide.visible and not court.view._hud.guide_point.is_finite(),
-		"H hides the floor patch and timing label during a return"
+		"Disabling the guide hides the floor patch and timing label during a return"
 	)
-	keys._tap(court, KEY_H)
+	guide.enabled = true
+	court._physics_process(DT)
 	check.call(
 		guide.visible and guide.position.distance_to(spot) < 0.03,
 		"Re-enabling the guide recovers the same interception"
@@ -59,16 +61,17 @@ func run(check: Callable, root: Window) -> bool:
 			and guide.position == spot
 			and guide.phase == Guide.Phase.SWING
 			and not game.reachable(game.human)
-			and court.frame.hint.contains("J   Clear")
+			and court.frame.hint.contains("Space   Hit")
+			and court.frame.auto_shot == &"smash"
 		),
 		"Stable spot counts down to a playable early tap at the actual feet"
 	)
-	keys._tap(court, KEY_J)
+	keys._tap(court, KEY_SPACE)
 	check.call(
 		guide.phase == Guide.Phase.ARMED and game.feedback.is_empty(),
 		"An early press is acknowledged without a miss message"
 	)
-	for tick in 15:
+	for tick in 18:
 		court._physics_process(DT)
 	check.call(
 		(

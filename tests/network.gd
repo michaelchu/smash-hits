@@ -53,8 +53,11 @@ func _records(check: Callable) -> void:
 		var changed := hello.duplicate()
 		changed[offset] = 255
 		check.call(not Lockstep.valid_hello(changed), "Reject incompatible match field %d" % offset)
+	for action: StringName in [&"jump", &"hit"]:
+		var packet := Lockstep.new(0).submit(Command.new(Vector2.ZERO, 0, action))
+		check.call(Lockstep.new(1).receive(packet), "Accept live %s command" % action)
 	var source := Lockstep.new(0)
-	for action: StringName in [&"restart", &"level", &"format", &"jump", &"style"]:
+	for action: StringName in [&"restart", &"level", &"format", &"style"]:
 		check.call(
 			source.submit(Command.new(Vector2.ZERO, 0, action)).is_empty(),
 			"Only in-match actions can be sent"

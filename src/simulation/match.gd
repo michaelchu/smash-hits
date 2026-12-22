@@ -151,9 +151,15 @@ func hit(player: int, x: float, depth: float, duration: float, kind: StringName 
 	receiver = 1 - player % 2
 	var target := Vector3(x, 0, depth if player % 2 == CPU else -depth)
 	velocity = _flight.launch(bird, target, duration).limit_length(config.max_launch_speed)
+	if kind == &"jump_smash":
+		velocity = Shots.jump_launch(bird, velocity, feet, _flight)
 	launch_speed = velocity.length()
 	strokes += 1
 	lineup.next_shot(receiver, bird, velocity, board, serving)
+
+
+func incoming_stroke() -> StringName:
+	return lineup.players[hitter].stroke if hitter >= 0 else &""
 
 
 func _return_shot(player: int) -> void:
@@ -286,7 +292,9 @@ func _tick(dt: float, near: Command, far: Command, new_press: bool) -> void:
 			return
 		new_press = false
 	_feedback_time -= dt
-	lineup.prepare(dt, receiver, bird, velocity, cpu_enabled, near, far, new_press)
+	lineup.prepare(
+		dt, receiver, bird, velocity, cpu_enabled, near, far, new_press, incoming_stroke()
+	)
 	var swing := human_feet.swing if receiver == HUMAN else &""
 	# A net crossing or racket event only consumes the time up to contact.
 	while dt > TIME_EPSILON and not waiting:

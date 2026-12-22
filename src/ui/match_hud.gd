@@ -6,16 +6,16 @@ const Guide := preload("res://src/presentation/return_guide.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const KEYS := [
+	["Space", "Hit"],
 	["WASD", "Move"],
 	["Shift", "Sprint"],
-	["Space", "Jump"],
+	["U", "Jump"],
 	["← →", "Aim"],
 	["J", "Clear"],
 	["K", "Drop"],
 	["L", "Smash"],
 	["I", "Drive"],
 	["O", "Slice"],
-	["H", "Guide"],
 	["T", "Replay"]
 ]
 
@@ -72,7 +72,7 @@ func _draw() -> void:
 
 
 func _return_cue() -> void:
-	var tint := MINT if frame.receiver == 0 else GOLD
+	var tint := Guide.cue_color(frame, guide_phase)
 	var live := guide_phase == Guide.Phase.SWING
 	var text: String = ["MOVE HERE", "GET SET", "SWING", "QUEUED"][guide_phase]
 	var x := roundf(guide_point.x)
@@ -83,6 +83,16 @@ func _return_cue() -> void:
 	if y + 30 > bottom:
 		x += 108 if x < size.x * 0.5 else -108
 		y = bottom - 30
+	if live and frame.drill < 0 and not frame.auto_shot.is_empty():
+		var gold := frame.versus and frame.network_side < 0 and frame.receiver == 1
+		var shot := String(frame.auto_shot).replace("_", " ").to_upper()
+		var width := maxf(146, measure(shot, 15, bold) + 84)
+		var left := clampf(x - width * 0.5, 8, size.x - width - 8)
+		block(left, y, width, 30, tint)
+		block(left + 4, y + 4, 58, 22, INK)
+		center("ENTER" if gold else "SPACE", left + 33, y + 20, 13, PAPER, bold)
+		center(shot, left + (width + 62) * 0.5, y + 20, 15, INK, bold)
+		return
 	block(x - 51, y, 102, 30, tint if live else PANEL)
 	center(text, x, y + 20, 15, INK if live else PAPER, bold)
 	if not live:
@@ -232,10 +242,7 @@ func _controls() -> void:
 	if frame.versus and frame.network_side < 0:
 		block(0, size.y - 52, size.x, 52, PANEL)
 		label(
-			(
-				"MINT    WASD  Move    Q E  Aim    F G H  Shots"
-				+ "    R T  Drive / Slice    C  Sprint    Space  Jump"
-			),
+			"MINT   WASD Move   Space Hit   V Jump   C Sprint   Q E Aim   F G H R T Shots",
 			22,
 			size.y - 20,
 			14,
@@ -243,10 +250,7 @@ func _controls() -> void:
 			bold
 		)
 		label(
-			(
-				"GOLD    ←↑↓→  Move    U P  Aim    J K L  Shots"
-				+ "    I O  Drive / Slice    N  Sprint    Enter  Jump"
-			),
+			"GOLD   ←↑↓→ Move   Enter Hit   B Jump   N Sprint   U P Aim   J K L I O Shots",
 			660,
 			size.y - 20,
 			14,
@@ -279,6 +283,13 @@ func _hint() -> void:
 	center(frame.hint, x, y + 7, 18, INK if side >= 0 else PAPER, bold)
 
 
+func _result_size(text: String) -> int:
+	var px := 24
+	while px > 16 and measure(text, px, italic) > 420:
+		px -= 1
+	return px
+
+
 func _result() -> void:
 	var x := 0.5 * size.x
 	block(x - 238, 248, 476, 214, PANEL)
@@ -291,7 +302,7 @@ func _result() -> void:
 		SOFT,
 		bold
 	)
-	center(frame.result, x, 356, 32, PAPER, italic)
+	center(frame.result, x, 355, _result_size(frame.result), PAPER, italic)
 	var scores := PackedStringArray()
 	for points in frame.history:
 		scores.append("%d – %d" % [points.x, points.y])

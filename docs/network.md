@@ -9,7 +9,8 @@ Choose **Multiplayer → Share a keyboard**, select a format and start the match
 | Move | WASD | Arrow keys |
 | Sprint | C | N |
 | Aim left or right | Q, E | U, P |
-| High serve or jump | Space | Enter |
+| High serve or Hit | Space | Enter |
+| Jump | V | B |
 | Short serve | G | K |
 | Clear, drop, smash | F, G, H | J, K, L |
 | Drive, slice | R, T | I, O |
@@ -28,7 +29,7 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the 125 ms swing window. A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. The longer swing window uses ruleset 3, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. The jump smash bonus uses ruleset 5, so both peers need the updated build.
 
 The host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 
@@ -36,7 +37,7 @@ The host waits for a guest until cancelled. After connecting, eight seconds with
 
 1. Create a [Session](../src/network/session.gd). Call `host(seed, mode, port, address)` or `join(address, port)` from a user action. Show `status` if the call returns an error.
 2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS)`. Both copies must use identical simulation settings.
-3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve or jump via Space, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
+3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (Hit during a rally), Hit, jump, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
 4. Each successful `advance(command, game)` or `catch_up(game)` requires one `game.step_pair(1.0 / 120.0, link.near, link.far)`. Call `catch_up` only after applying a successful normal step. When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
 
 ## Protocol and checks

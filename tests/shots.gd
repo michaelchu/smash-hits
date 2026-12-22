@@ -57,7 +57,125 @@ func run(check: Callable, _root: Window) -> bool:
 			if game.bird.z < 0.0 or game.waiting:
 				break
 		check.call(game.bird.z < 0.0 and not game.waiting, "%s can clear the tape" % action)
+	_automatic(check, game)
+	_jump_bonus(check)
 	return _jump(check, game)
+
+
+func _automatic(check: Callable, game: Match) -> void:
+	game.restart()
+	var c := game.config
+	var feet := game.human_feet
+	var high := feet.position + Vector3.UP * 2.5
+	var shoulder := feet.position + Vector3.UP * 1.7
+	check.call(Shots.resolve(&"hit", 0, high, feet, c).kind == &"smash", "Set overhead Hit attacks")
+	check.call(
+		Shots.resolve(&"hit", 0, shoulder, feet, c).kind == &"drive", "Set shoulder Hit drives"
+	)
+	check.call(
+		Shots.resolve(&"hit", 0, shoulder + Vector3.LEFT * c.reach, feet, c).kind == &"clear",
+		"Stretching forces a defensive clear"
+	)
+	feet.velocity = Vector3.RIGHT * c.human_speed
+	var running := Shots.resolve(&"hit", 0, high, feet, c)
+	check.call(
+		running.kind == &"clear" and running.path.x < c.clear.x,
+		"A running Hit falls short of a clean clear"
+	)
+	check.call(
+		Shots.resolve(&"smash", 0, high, feet, c).kind == &"smash",
+		"Manual smash overrides automatic defense"
+	)
+	feet.velocity = Vector3.ZERO
+	feet.energy = 0
+	check.call(Shots.resolve(&"hit", 0, high, feet, c).kind == &"clear", "Fatigue limits attack")
+	feet.energy = 1
+	feet.recovery = 1
+	check.call(Shots.resolve(&"hit", 0, high, feet, c).kind == &"clear", "Recovery limits attack")
+	feet.reset(Vector3(0, 0, 1))
+	var touch := feet.position + Vector3.UP * 1.2
+	check.call(Shots.resolve(&"hit", 0, touch, feet, c).kind == &"net", "Balanced forecourt touch")
+	check.call(
+		Shots.resolve(&"hit", 0, touch + Vector3.UP, feet, c).kind == &"kill", "High forecourt kill"
+	)
+	feet.velocity = Vector3.FORWARD * c.human_speed
+	check.call(
+		Shots.resolve(&"hit", 0, touch, feet, c).kind == &"lift", "Rushing to a drop selects a lift"
+	)
+	game.bird = Vector3(0, c.min_contact, c.net_standoff)
+	var lift := Shots.resolve(&"hit", c.aim_width, game.bird, feet, c)
+	check.call(lift.kind == &"lift" and lift.path.x < c.lift.x, "Tight late lift sacrifices depth")
+	game.hit(Match.HUMAN, lift.target_x, lift.path.x, lift.path.y, lift.kind)
+	for i in 120:
+		game.step(DT, Vector2.ZERO, 0, &"")
+		if game.bird.z < 0.0 or game.waiting:
+			break
+	check.call(
+		game.bird.z < 0 and not game.clipped_tape and not game.waiting,
+		"Low late lift clears the tape"
+	)
+
+
+# Compare identical clean contacts at different points in a real jump.
+func _jump_return(ticks: int, action: StringName, side := 0) -> Match:
+	var game := Match.new()
+	game.cpu_enabled = false
+	var feet := game.lineup.players[side]
+	feet.reset(Vector3(0, 0, 4.1 if side == 0 else -4.1))
+	feet.jump()
+	for tick in ticks:
+		feet.preview(Vector2.ZERO, DT)
+		feet.commit()
+	game.bird = feet.position + Vector3.UP * 2.95
+	feet.prepare(action, 0, game.bird, Vector2.ZERO)
+	game._return_shot(side)
+	return game
+
+
+func _jump_bonus(check: Callable) -> void:
+	var early := _jump_return(18, &"smash")
+	var rising := _jump_return(25, &"smash")
+	var peak := _jump_return(36, &"smash")
+	var falling := _jump_return(48, &"smash")
+	var late := _jump_return(54, &"smash")
+	var auto := _jump_return(36, &"hit")
+	var far := _jump_return(36, &"hit", 1)
+	check.call(
+		(
+			early.launch_speed < rising.launch_speed
+			and rising.launch_speed < peak.launch_speed
+			and peak.launch_speed > falling.launch_speed
+			and falling.launch_speed > late.launch_speed
+			and is_equal_approx(early.launch_speed, late.launch_speed)
+		),
+		"Jump smash power rises and falls with timing around the apex"
+	)
+	check.call(
+		(
+			absf(peak.launch_speed / early.launch_speed - 1.16) < 0.001
+			and peak.velocity.normalized().y < early.velocity.normalized().y
+			and peak.launch_speed <= peak.config.max_launch_speed * 1.16 + 0.001
+		),
+		"Clean peak contact is faster and steeper within the jump speed limit"
+	)
+	check.call(
+		(
+			peak.velocity == auto.velocity
+			and auto.velocity.is_equal_approx(far.velocity.bounce(Vector3.BACK))
+		),
+		"Hit and manual jump smashes match on either side of the net"
+	)
+	for game: Match in [early, peak]:
+		for tick in 120:
+			game.step(DT, Vector2.ZERO, 0.0, &"")
+			if game.waiting:
+				break
+		check.call(
+			game.score == [1, 0] and not game.clipped_tape, "Jump smash clears the net and lands in"
+		)
+	check.call(
+		peak.point_contact.z > early.point_contact.z + 0.4, "Peak smash lands closer to the net"
+	)
 
 
 func _jump(check: Callable, game: Match) -> bool:
@@ -67,7 +185,7 @@ func _jump(check: Callable, game: Match) -> bool:
 	game.bird = game.human + Vector3.UP * 3.35
 	game.velocity = Vector3.UP * 0.2
 	var feet := game.human_feet
-	game.step(DT, Vector2.ZERO, 0, &"serve")
+	game.step(DT, Vector2.ZERO, 0, &"jump")
 	check.call(feet.airborne() and not feet.jump(), "One jump per take-off")
 	for tick in 35:
 		game.step(DT, Vector2.RIGHT, 0, &"")
@@ -78,6 +196,10 @@ func _jump(check: Callable, game: Match) -> bool:
 	check.call(
 		game.bird.y > game.config.max_contact and game.reachable(game.human),
 		"Jump opens a higher contact window"
+	)
+	check.call(
+		Shots.resolve(&"hit", 0, game.bird, feet, game.config).kind == &"jump_smash",
+		"A balanced jump opens the automatic jump smash"
 	)
 	game.step(DT, Vector2.ZERO, -1.0, &"smash")
 	check.call(

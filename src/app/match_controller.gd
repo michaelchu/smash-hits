@@ -36,6 +36,8 @@ var controls := Human.new()
 var view := MatchView.new()
 var frame := Frame.new()
 var _forecast := Contacts.new(Flight.new(simulation.config))
+var _auto_shot: StringName
+var _hit_window := 0.0
 var _wait := 0.0
 
 
@@ -89,9 +91,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"replay") and not link:
 		start_replay()
-		return
-	if event.is_action_pressed(&"guide"):
-		view.guide.enabled = not view.guide.enabled
 		return
 	controls.capture(event)
 
@@ -200,7 +199,11 @@ func _paired_tick(dt: float) -> void:
 
 
 func _present(delta: float) -> void:
+	_auto_shot = &""
+	_hit_window = simulation.config.swing_window
 	frame = replay.capture(simulation, training.hint() if training else _hint())
+	frame.auto_shot = _auto_shot
+	frame.hit_window = _hit_window
 	frame.competition = competition
 	frame.network_side = link.side if link else -1
 	frame.drill = -1
@@ -316,7 +319,8 @@ func _stroke_hint(side: int) -> String:
 	# based solely on sprint speed if braking would leave us short.
 	var elapsed := 0.0
 	# Leave one simulation tick of margin for steering between samples.
-	var horizon := maxf(0.0, config.swing_window - Simulation.MAX_INTERVAL)
+	_hit_window = player.hit_window(simulation.incoming_stroke(), point)
+	var horizon := maxf(0.0, _hit_window - Simulation.MAX_INTERVAL)
 	var jump := player.height_after(lead)
 	var speed := player.velocity.length()
 	var stop_time := speed / config.braking if config.braking > 0 and not player.airborne() else INF
@@ -336,11 +340,19 @@ func _stroke_hint(side: int) -> String:
 		point = _forecast.end.position
 		velocity = _forecast.end.velocity
 		jump = player.height_after(lead + elapsed)
+	var expected := player.position + player.velocity * (lead + elapsed)
+	var request := Shots.automatic(
+		point, expected, player.velocity, jump, player.energy, player.recovery, config
+	)
+	_auto_shot = Shots.classify(request, point, jump, config)
 	var versus := simulation.kind == Simulation.Kind.VERSUS
 	var keys: Dictionary = Keyboard.ACTIONS[side if versus and not link else 1]
 	var options := PackedStringArray()
 	if versus:
 		options.append("MINT" if side == 0 else "GOLD")
+	if elapsed > config.swing_window - Simulation.MAX_INTERVAL + Simulation.TIME_EPSILON:
+		options.append("Enter   Hit" if versus and not link and side == 1 else "Space   Hit")
+		return "     ".join(options)
 	for action: StringName in STROKES:
 		if point.y - jump >= Shots.minimum(action, config) - Movement.EPSILON:
 			var shot := Shots.classify(action, point, jump, config)

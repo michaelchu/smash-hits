@@ -10,6 +10,8 @@ run/main_scene="res://scenes/game.tscn"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800
+window/size/window_width_override=1920
+window/size/window_height_override=1200
 window/stretch/mode="canvas_items"
 [rendering]
 renderer/rendering_method="gl_compatibility"
@@ -46,6 +48,10 @@ aim_right={
 serve={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":32)]
+}
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":85)]
 }
 clear={
 "deadzone": 0.5,
@@ -86,10 +92,6 @@ style={
 level={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":86)]
-}
-guide={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":72)]
 }
 replay={
 "deadzone": 0.5,

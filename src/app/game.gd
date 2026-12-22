@@ -91,8 +91,6 @@ func _input(event: InputEvent) -> void:
 			_pause()
 	elif event.is_action_pressed(&"mute"):
 		_toggle(&"sound")
-	elif event.is_action_pressed(&"guide") and mode != &"local":
-		_toggle(&"guide")
 	elif (
 		mode == &"tour"
 		and not court.replay.active
@@ -205,10 +203,10 @@ func _choose(id: StringName, direction: int) -> void:
 		&"start_local":
 			_launch(Simulation.new(11, null, lobby.format, 1, 0, Simulation.Kind.VERSUS), &"local")
 		&"settings":
-			Pages.settings(menu, options, 0, not _on_title and mode == &"local")
+			Pages.settings(menu, options, 0)
 		&"sound", &"guide", &"keys":
 			_toggle(id)
-			Pages.settings(menu, options, menu.selected, not _on_title and mode == &"local")
+			Pages.settings(menu, options, menu.selected)
 		&"help":
 			Pages.help(menu, &"" if _on_title else mode)
 		&"training":

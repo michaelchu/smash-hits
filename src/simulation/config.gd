@@ -46,6 +46,10 @@ extends Resource
 @export var stroke_recovery := 0.08
 ## Duration of a pressed stroke in seconds. A lunge carries it through the step.
 @export var swing_window := 0.125
+@export var hit_window := 0.175
+@export var overhead_window := 0.15
+@export var drop_window := 0.25
+@export var rescue_window := 0.275
 @export var swing_cooldown := 0.16
 @export var side_runoff := 0.35
 @export var back_runoff := 0.60
@@ -67,6 +71,8 @@ extends Resource
 @export var fatigue_threshold := 0.28
 
 @export_group("Contact")
+@export var attack_reach_ratio := 0.65
+@export var attack_speed_ratio := 0.8
 @export var drive_height := 1.15
 @export var slice_height := 1.8
 @export var lift_height := 1.55
@@ -93,6 +99,10 @@ extends Resource
 @export var min_drop_time := 0.48
 
 @export_group("Smash placement")
+## Peak bonus scales with contact quality and height through the top of the jump.
+@export_range(0.0, 0.5) var jump_smash_speed_gain := 0.16
+@export_range(0.0, 0.2, 0.001, "radians_as_degrees") var jump_smash_angle := 0.05236
+@export_range(0.5, 0.99) var jump_smash_start := 0.8
 @export var smash_margin := 0.105
 @export var min_smash_depth := 1.65
 @export var min_smash_time := 0.20

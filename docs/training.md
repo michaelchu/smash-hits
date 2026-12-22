@@ -11,7 +11,7 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | Smashes | L | Strike high enough to clear the tape. A jump smash counts too. |
 | Footwork | A or D, then J | Move to each wide feed, brake and clear diagonally to the opposite back corner. |
 
-The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and Space to jump on an incoming feed. Press **R** to reset a drill. **Space** repeats a completed set.
+The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and U to jump on an incoming feed. During a feed, Space selects a return at contact. Use the indicated manual key to guarantee the requested shot type at a suitable height. Press **R** to reset a drill. **Space** repeats a completed set.
 
 ## Reading your results
 

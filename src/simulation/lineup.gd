@@ -93,7 +93,8 @@ func prepare(
 	cpu_enabled: bool,
 	near: Command,
 	far: Command,
-	new_press: bool
+	new_press: bool,
+	incoming: StringName
 ) -> void:
 	for id in players.size():
 		var feet := players[id]
@@ -111,11 +112,15 @@ func prepare(
 			command.movement = Vector2.ZERO
 			command.action = &""
 			command.sprint = false
-		if eligible and command.action != &"":
-			if command.action in [&"serve", &"jump"]:
-				feet.jump()
-			else:
-				feet.prepare(command.action, command.aim, bird, command.movement)
+		if not eligible:
+			continue
+		if command.action == &"jump":
+			feet.jump()
+		elif command.action != &"":
+			var action := &"hit" if command.action == &"serve" else command.action
+			feet.prepare(action, command.aim, bird, command.movement, incoming)
+		elif feet.swing == &"hit":
+			feet.try_rescue(bird, command.movement)
 
 
 func _observe(

@@ -4,7 +4,7 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 | Doubles on Court 01 | Singles replay at half speed |
 | :---: | :---: |
-| [![Four players in a doubles rally with a mint SWING cue at the near player's feet](docs/screenshots/doubles.png)](docs/screenshots/doubles.png) | [![A 324 km/h smash crossing the net in the tracking camera view](docs/screenshots/replay.png)](docs/screenshots/replay.png) |
+| [![Four players in a doubles rally with a green Space smash cue at the near player's feet](docs/screenshots/doubles.png)](docs/screenshots/doubles.png) | [![A 324 km/h smash crossing the net in the tracking camera view](docs/screenshots/replay.png)](docs/screenshots/replay.png) |
 
 ## Start a rally
 
@@ -12,7 +12,7 @@ Open **Smash Hits.app** in the local `build` folder if you have the Mac build. F
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the ring marked **MOVE HERE**. Release the movement keys to brake when you see **GET SET**.
-3. Tap **J** as the ring turns solid and says **SWING**. Aim with **←** or **→** as you tap. Try **K** to draw the opponent forward, then **L** to attack a high return.
+3. Tap **Space** when a shot appears by the ring. Aim with **←** or **→** as you tap. Green signals an attack, yellow a soft net shot and orange a defensive return. For a short drop, keep moving toward the shuttle and tap a little early to lunge.
 4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 
 ## Controls
@@ -23,11 +23,13 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | --- | --- |
 | Move, sprint | WASD, hold Shift |
 | Aim while striking | ← or →, release both for centre |
-| High serve, receive, jump or continue | Space |
+| High serve, receive, Hit or continue | Space |
+| Jump | U |
 | Short serve | K |
 | Clear or lift, drop or net shot, smash | J, K, L |
 | Drive, slice | I, O |
-| Toggle return guide, mute | H, M |
+| Return guide | Settings → Return guide |
+| Mute | M |
 | Pause, restart a friendly or drill | Esc, R |
 | Replay the last point | T |
 | Replay camera, speed, pause or resume | C, Space, P |

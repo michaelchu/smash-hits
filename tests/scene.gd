@@ -45,6 +45,13 @@ func run(check: Callable, root: Window) -> bool:
 	root.add_child(court)
 	check.call(Engine.physics_ticks_per_second == 120, "Project uses 120 Hz physics")
 	check.call(root.get_camera_3d() != null, "Match camera is active")
+	var hud: Court.MatchView.MatchHud = court.view._hud
+	for winner: String in ["You win", "CPU wins", "Mint wins", "Gold wins"]:
+		var result := winner + " the game   •   Change ends"
+		check.call(
+			hud.measure(result, hud._result_size(result), hud.italic) <= 420,
+			"Result leaves room on both sides for %s" % winner
+		)
 	var world: Node3D = court.view._court
 	var arena := world.get_node_or_null("Court01")
 	var stands := arena.find_children("*", "MeshInstance3D", true, false) if arena else []
@@ -68,8 +75,7 @@ func run(check: Callable, root: Window) -> bool:
 			edge.x > 0.2 * size.x and edge.x < 0.8 * size.x, "Near corner fits inside camera"
 		)
 	_tap(court, KEY_H)
-	check.call(not court.view.guide.enabled, "H turns the return guide off")
-	_tap(court, KEY_H)
+	check.call(court.view.guide.enabled, "H leaves the return guide enabled")
 	var high_clear := camera.unproject_position(Vector3(0, 6.35, -4.5))
 	var foot := camera.unproject_position(Vector3(0, 0, 7.3))
 	check.call(

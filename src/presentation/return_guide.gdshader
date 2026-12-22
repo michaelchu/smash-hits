@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never;
 
-uniform vec4 team : source_color;
+uniform vec4 cue : source_color;
 uniform float progress : hint_range(0.0, 1.0);
 uniform bool swing;
 
@@ -18,9 +18,9 @@ void fragment() {
 	float outline = 1.0 - smoothstep(0.12 - aa, 0.12 + aa, edge);
 	float width = swing ? 0.082 : 0.055;
 	float rim = 1.0 - smoothstep(width - aa, width + aa, edge);
-	vec3 accent = swing || angle < progress ? team.rgb : vec3(1.0);
+	vec3 accent = swing || angle < progress ? cue.rgb : vec3(0.52, 0.61, 0.67);
 	vec3 ink = vec3(0.03, 0.09, 0.14);
 	float fill = (swing ? 0.46 : 0.17) * (1.0 - smoothstep(0.84, 0.9, r));
-	ALBEDO = mix(team.rgb, mix(ink, accent, rim), outline * arc);
+	ALBEDO = mix(cue.rgb, mix(ink, accent, rim), outline * arc);
 	ALPHA = max(fill, outline * arc);
 }

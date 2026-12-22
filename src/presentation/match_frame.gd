@@ -43,6 +43,8 @@ var receiver: int
 var strokes: int
 var speed: int
 var hint: String
+var auto_shot: StringName
+var hit_window: float
 var result: String
 var history: Array[Vector2i] = []
 var winner: int
@@ -63,7 +65,7 @@ func hint_side() -> int:
 	if not live or hint.is_empty():
 		return -1
 	# In versus mode live prompts only appear for an actionable return.
-	if versus or hint.begins_with("J ") or hint.begins_with("NOW"):
+	if versus or not auto_shot.is_empty() or hint.begins_with("J ") or hint.begins_with("NOW"):
 		return receiver
 	return -1
 

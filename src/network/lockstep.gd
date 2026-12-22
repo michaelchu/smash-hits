@@ -6,7 +6,7 @@ const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const PROTOCOL := 1
-const RULESET := 3
+const RULESET := 5
 const RATE := 120
 const LEAD := 6
 const CHECK_PERIOD := 240
@@ -15,7 +15,7 @@ const MAGIC := 0x4853  # SH
 const HELLO := 1
 const INPUT := 2
 const SCALE := 32767
-const ACTIONS := [&"", &"serve", &"clear", &"drop", &"drive", &"smash", &"slice"]
+const ACTIONS := [&"", &"serve", &"clear", &"drop", &"drive", &"smash", &"slice", &"jump", &"hit"]
 # A peer can run one input lead ahead, plus its own queued lead.
 const CAPACITY := 2 * (LEAD + 1)
 

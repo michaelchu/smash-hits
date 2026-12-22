@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Convert a shot choice to target depth (metres) and airtime (seconds).
 ## These profile adjustments end at launch. Flight never steers to the target.
+const Flight := preload("res://src/simulation/flight.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Config := preload("res://src/simulation/config.gd")
 
@@ -42,6 +43,52 @@ static func smash(x: float, contact: Vector3, config: Config) -> Vector2:
 	return profile
 
 
+## Only a high, clean contact close to the apex earns the full bonus.
+## Preserve the shot's horizontal heading and apply all changes before flight.
+static func jump_launch(
+	point: Vector3, initial: Vector3, feet: Footwork, flight: Flight
+) -> Vector3:
+	var config := flight.config
+	var peak := config.jump_height
+	var timing := smoothstep(peak * config.jump_smash_start, peak, feet.jump_height)
+	var bonus := timing * smoothstep(0.75, 1.0, feet.quality)
+	if bonus <= 0.0 or point.z * initial.z >= 0.0:
+		return initial
+	var fast := initial * (1.0 + config.jump_smash_speed_gain * bonus)
+	var axis := fast.cross(Vector3.DOWN).normalized()
+	var low := 0.0
+	var high := config.jump_smash_angle * bonus
+	var angle := high
+	# Try full steepness first. Narrow the angle if it would bury a
+	# previously playable smash in the tape, especially from deep court.
+	for attempt in 7:
+		var trial := fast.rotated(axis, angle)
+		if _clears_tape(point, trial, flight):
+			if attempt == 0:
+				return trial
+			low = angle
+		else:
+			high = angle
+		angle = (low + high) * 0.5
+	return fast.rotated(axis, low)
+
+
+static func _clears_tape(point: Vector3, initial: Vector3, flight: Flight) -> bool:
+	var path := Flight.State.new()
+	path.reset(point, initial)
+	var config := flight.config
+	var step := 1.0 / 60.0
+	for tick in ceili(config.smash.y / step):
+		var before := path.position
+		flight.advance(path, step)
+		if point.z * path.position.z <= 0.0:
+			var cross := before.lerp(path.position, before.z / (before.z - path.position.z))
+			return cross.y > config.tape_height(cross.x) + config.smash_margin * 0.5
+		if path.position.y <= config.net_height:
+			break
+	return false
+
+
 static func minimum(action: StringName, config: Config) -> float:
 	match action:
 		&"smash":
@@ -51,6 +98,42 @@ static func minimum(action: StringName, config: Config) -> float:
 		&"slice":
 			return config.slice_height
 	return config.min_contact
+
+
+## Return a request, just like a manual button. Resolve variants (lift,
+## kill, net, jump smash) only after checking the actual contact.
+static func automatic(
+	point: Vector3,
+	body: Vector3,
+	velocity: Vector3,
+	jump: float,
+	energy: float,
+	recovery: float,
+	config: Config
+) -> StringName:
+	var offset := Vector2(point.x - body.x, point.z - body.z)
+	if (
+		offset.length() > config.reach * config.attack_reach_ratio
+		or velocity.length() > config.human_speed * config.attack_speed_ratio
+		or recovery > 0.0
+		or energy < config.fatigue_threshold
+	):
+		return &"clear"
+
+	# Deeper smashes need a higher interception to get over the tape.
+	var depth := absf(point.z)
+	var overhead := lerpf(config.smash_height, config.max_contact, depth / config.half_length)
+	if point.y >= maxf(overhead, config.smash_height + jump):
+		return &"smash"
+	if point.y >= maxf(config.drive_height + jump, config.lift_height):
+		return &"drive"
+	if (
+		depth <= config.net_play_depth
+		and depth >= config.net_standoff
+		and point.y >= config.hip_height + jump
+	):
+		return &"drop"
+	return &"clear"
 
 
 static func classify(
@@ -96,6 +179,17 @@ static func profile(kind: StringName, x: float, point: Vector3, config: Config) 
 static func resolve(
 	action: StringName, x: float, point: Vector3, feet: Footwork, config: Config
 ) -> Result:
+	var auto_hit := action == &"hit"
+	if auto_hit:
+		action = automatic(
+			point,
+			feet.position,
+			feet.velocity,
+			feet.jump_height,
+			feet.energy,
+			feet.recovery,
+			config
+		)
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)
 	result.target_x = x
@@ -123,4 +217,11 @@ static func resolve(
 			result.path.y *= 1.0 + 0.25 * penalty
 		_:
 			result.path.x -= 1.25 * penalty
+	if auto_hit and result.kind == &"lift":
+		# From close below the tape, trade depth for a steeper launch.
+		# Limit the target in proportion to the available run per metre of rise.
+		var rise := config.net_height + config.smash_margin - point.y
+		if rise > 0.0:
+			var safe_depth := absf(point.z) * config.lift.x / rise
+			result.path.x = minf(result.path.x, maxf(config.net_shot.x, safe_depth))
 	return result

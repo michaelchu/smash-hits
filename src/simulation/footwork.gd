@@ -19,6 +19,7 @@ var backhand := false
 var swing: StringName = &""
 var swing_aim := 0.0
 var _swing_time := 0.0
+var _tap_window := 0.0
 var _air_time := 0.0
 var _sprinting := false
 
@@ -116,15 +117,36 @@ func _recover(seconds: float) -> void:
 	recovery = 1.0 if seconds > 0 else 0.0
 
 
-func prepare(action: StringName, aim: float, bird: Vector3, move: Vector2) -> void:
+func hit_window(incoming: StringName, bird: Vector3) -> float:
+	if incoming in [&"drop", &"net", &"slice"]:
+		return _config.drop_window
+	if bird.y - jump_height >= _config.smash_height:
+		return _config.overhead_window
+	return _config.hit_window
+
+
+## Extend from the original press, even if the runner only enters lunge
+## range several ticks later. The step itself keeps its normal duration.
+func try_rescue(bird: Vector3, move: Vector2) -> void:
+	if start_lunge(bird, move):
+		_swing_time += maxf(0.0, _config.rescue_window - _tap_window)
+		_tap_window = _config.rescue_window
+
+
+func prepare(
+	action: StringName, aim: float, bird: Vector3, move: Vector2, incoming: StringName = &""
+) -> void:
 	if stroke_age < _config.swing_cooldown or lunging():
 		return
-	if action not in [&"clear", &"drop", &"smash", &"drive", &"slice"]:
+	if action not in [&"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]:
 		return
 	swing = action
 	swing_aim = aim
-	_swing_time = _config.swing_window
-	if action in [&"clear", &"drop"]:
+	_tap_window = hit_window(incoming, bird) if action == &"hit" else _config.swing_window
+	_swing_time = _tap_window
+	if action == &"hit":
+		try_rescue(bird, move)
+	elif action in [&"clear", &"drop"]:
 		start_lunge(bird, move)
 
 
@@ -136,7 +158,8 @@ func cancel_swing() -> void:
 ## A lunge carries the pressed shot through its final instant. The window
 ## can close between two samples, before the end of the current preview.
 func swing_active_at(seconds: float) -> bool:
-	return swing != &"" and seconds <= maxf(_swing_time, _lunge_time) + TIME_EPSILON
+	var remaining := _swing_time if swing == &"hit" else maxf(_swing_time, _lunge_time)
+	return swing != &"" and seconds <= remaining + TIME_EPSILON
 
 
 func strike(kind: StringName, point: Vector3) -> void:
@@ -236,7 +259,7 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 		recovery = maxf(0.0, recovery - dt / _recover_seconds)
 		lunge *= recovery / previous
 
-	if not contacting and _swing_time < TIME_EPSILON and not lunging():
+	if not contacting and _swing_time < TIME_EPSILON and (swing == &"hit" or not lunging()):
 		swing = &""
 
 

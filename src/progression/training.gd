@@ -104,7 +104,7 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 		if (
 			not resting
 			and _game.receiver == Simulation.HUMAN
-			and action in [&"clear", &"drop", &"smash", &"drive", &"slice"]
+			and action in [&"serve", &"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]
 		):
 			_note = _miss_hint()
 		_game.step(interval, movement, aim, action, sprint)

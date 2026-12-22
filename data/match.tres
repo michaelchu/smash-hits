@@ -5,3 +5,12 @@
 [resource]
 script = ExtResource("1")
 swing_window = 0.125
+hit_window = 0.175
+overhead_window = 0.15
+drop_window = 0.25
+rescue_window = 0.275
+attack_reach_ratio = 0.65
+attack_speed_ratio = 0.8
+jump_smash_speed_gain = 0.16
+jump_smash_angle = 0.05236
+jump_smash_start = 0.8
