@@ -65,10 +65,9 @@ Clear deep to the right and get behind the return. Move forward for the short re
 
 Take a short step toward centre after serving so you can cover a fast drive or smash on either side. The return guide uses the incoming flight to suggest where to put your feet.
 
-- **MOVE HERE** marks a place under a high clear or slightly behind a lower interception. Start braking as you enter the ring.
-- **GET SET** means you’re in position. Watch the ring fill as the shuttle approaches.
-- **SPACE** and a shot name mean a tap now can connect. Green predicts an attack, yellow a soft net shot and orange a defensive reply. The preview can change as you move. Manual choices appear when their shorter window opens. You can also intercept outside the ring.
-- **QUEUED** acknowledges a pending shot. Quick taps still allow aim changes until contact.
+- Move into the ring and start braking. The arcs fill as the shuttle approaches.
+- When the ring lights up, a tap can connect. Green predicts an attack, yellow a soft net shot and orange a defensive reply. The colour can change as you move.
+- You can intercept outside the ring. Quick taps still allow aim changes until contact.
 
 Choose **Settings → Return guide** from the main menu or pause menu. The game saves your choice on this Mac. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
 

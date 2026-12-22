@@ -2,7 +2,6 @@ extends "res://src/ui/canvas.gd"
 
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
-const Guide := preload("res://src/presentation/return_guide.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const KEYS := [
@@ -26,10 +25,7 @@ var slow := false
 var frozen := false
 var angle := ""
 var review_point := Vector2.INF
-var guide_point := Vector2.INF
 var charge_point := Vector2.INF
-var guide_phase := Guide.Phase.MOVE
-var guide_progress := 0.0
 var show_contact := false
 var stalled := false
 
@@ -69,8 +65,6 @@ func _draw() -> void:
 	if frame.live and frame.charging:
 		_charge_cue()
 		return
-	if guide_point.is_finite():
-		_return_cue()
 	if not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
 
@@ -94,35 +88,6 @@ func _charge_cue() -> void:
 	center(cue, x - 62, y + 5, 15, INK if frame.charge_ready else tint, bold)
 	block(x + 22, y - 4, 106, 8, LINE)
 	block(x + 22, y - 4, roundf(106 * clampf(frame.charge, 0, 1)), 8, tint)
-
-
-func _return_cue() -> void:
-	var tint := Guide.cue_color(frame, guide_phase)
-	var live := guide_phase == Guide.Phase.SWING
-	var text: String = ["MOVE HERE", "GET SET", "SWING", "QUEUED"][guide_phase]
-	var x := roundf(guide_point.x)
-	var y := roundf(guide_point.y) + 6
-	var bottom := size.y - (110 if show_keys else 65)
-	if frame.drill >= 0:
-		bottom -= 25
-	if y + 30 > bottom:
-		x += 108 if x < size.x * 0.5 else -108
-		y = bottom - 30
-	if live and frame.drill < 0 and not frame.auto_shot.is_empty():
-		var gold := frame.versus and frame.network_side < 0 and frame.receiver == 1
-		var shot := String(frame.auto_shot).replace("_", " ").to_upper()
-		var width := maxf(146, measure(shot, 15, bold) + 84)
-		var left := clampf(x - width * 0.5, 8, size.x - width - 8)
-		block(left, y, width, 30, tint)
-		block(left + 4, y + 4, 58, 22, INK)
-		center("ENTER" if gold else "SPACE", left + 33, y + 20, 13, PAPER, bold)
-		center(shot, left + (width + 62) * 0.5, y + 20, 15, INK, bold)
-		return
-	block(x - 51, y, 102, 30, tint if live else PANEL)
-	center(text, x, y + 20, 15, INK if live else PAPER, bold)
-	if not live:
-		block(x - 51, y + 27, 102, 3, LINE)
-		block(x - 51, y + 27, roundf(102 * guide_progress), 3, tint)
 
 
 func _drill() -> void:

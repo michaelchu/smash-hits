@@ -4,14 +4,14 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 | Doubles on Court 01 | Singles replay at half speed |
 | :---: | :---: |
-| [![Four players in a doubles rally with a green Space smash cue at the near player's feet](docs/screenshots/doubles.png)](docs/screenshots/doubles.png) | [![A 324 km/h smash crossing the net in the tracking camera view](docs/screenshots/replay.png)](docs/screenshots/replay.png) |
+| [![Four players in a doubles rally with a green timing ring at the near player's feet](docs/screenshots/doubles.png)](docs/screenshots/doubles.png) | [![A 324 km/h smash crossing the net in the tracking camera view](docs/screenshots/replay.png)](docs/screenshots/replay.png) |
 
 ## Start a rally
 
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
-2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the ring marked **MOVE HERE**. Release the movement keys to brake when you see **GET SET**.
+2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.
 3. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For quick exchanges, tap Space. For a short drop, move toward the shuttle and tap a little early to lunge.
 4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 

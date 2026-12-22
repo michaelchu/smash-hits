@@ -88,18 +88,11 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		target.scale = Vector3.ONE * frame.radius
 	_court.service_guide(frame.ready and frame.drill < 0, frame.receiver_position(), frame.doubles)
 	_hud.review_point = Vector2.INF
-	_hud.guide_point = Vector2.INF
 	_hud.charge_point = Vector2.INF
 	if _hud.replay_progress < 0.0:
 		if frame.live and frame.charging and frame.charge_target.is_finite():
 			_hud.charge_point = camera.unproject_position(frame.charge_target)
 		guide.sync(frame)
-		if guide.visible:
-			_hud.guide_point = camera.unproject_position(
-				guide.position + Vector3.BACK * guide.scale.x
-			)
-			_hud.guide_phase = guide.phase
-			_hud.guide_progress = guide.progress
 	else:
 		guide.reset()
 		if (

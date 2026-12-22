@@ -37,10 +37,7 @@ func run(check: Callable, root: Window) -> bool:
 	)
 	guide.enabled = false
 	court._physics_process(DT)
-	check.call(
-		not guide.visible and not court.view._hud.guide_point.is_finite(),
-		"Disabling the guide hides the floor patch and timing label during a return"
-	)
+	check.call(not guide.visible, "Disabling the guide hides the timing ring during a return")
 	guide.enabled = true
 	court._physics_process(DT)
 	check.call(
@@ -64,6 +61,11 @@ func run(check: Callable, root: Window) -> bool:
 			and not game.reachable(game.human)
 			and court.frame.hint.contains("Space   Hit")
 			and court.frame.auto_shot == &"smash"
+			and guide.material_override.get_shader_parameter("swing")
+			and (
+				guide.material_override.get_shader_parameter("cue")
+				== Guide.cue_color(court.frame, guide.phase)
+			)
 		),
 		"Stable spot counts down to a playable early tap at the actual feet"
 	)
@@ -75,13 +77,8 @@ func run(check: Callable, root: Window) -> bool:
 	for tick in 18:
 		court._physics_process(DT)
 	check.call(
-		(
-			game.strokes == 3
-			and game.hitter == 0
-			and not guide.visible
-			and not court.view._hud.guide_point.is_finite()
-		),
-		"The first advertised tap connects and clears both cues"
+		game.strokes == 3 and game.hitter == 0 and not guide.visible,
+		"The first advertised tap connects and clears the timing ring"
 	)
 	keys._tap(court, KEY_R)
 	check.call(
