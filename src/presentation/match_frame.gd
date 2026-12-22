@@ -57,6 +57,21 @@ var game_over: bool
 var swapped: bool
 
 
+## A single optional snapshot for developer inspection, outside the replay ring.
+class DoublesPlan:
+	var formations := PackedStringArray(["", ""])
+	var roles := PackedStringArray(["", "", "", ""])
+	var targets := PackedVector3Array()
+
+	func capture(lineup: Simulation.Lineup) -> void:
+		for team in 2:
+			formations[team] = lineup.formation_name(team)
+		targets.resize(4)
+		for id in 4:
+			roles[id] = lineup.role_name(id)
+			targets[id] = lineup.cover_target(id)
+
+
 func energy(side: int) -> float:
 	return near_pose.energy if side == 0 else far_pose.energy
 

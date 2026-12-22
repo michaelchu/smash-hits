@@ -107,6 +107,18 @@ extends Resource
 @export var min_smash_depth := 1.65
 @export var min_smash_time := 0.20
 
+@export_group("Doubles tactics")
+## Components correspond to Easy, Normal and Hard.
+@export var doubles_shift := Vector3(0.35, 0.7, 1.0)
+@export var doubles_defense_time := Vector3(0.56, 0.455, 0.405)
+@export var doubles_transition := Vector3(0.32, 0.20, 0.12)
+@export var doubles_short_serve := Vector3(0.65, 0.8, 0.9)
+@export var doubles_awareness := Vector3(0.35, 0.7, 0.95)
+## Shot multipliers for clear, drop, smash and drive, respectively.
+@export var doubles_shot_bias := Vector4(0.4, 0.9, 1.8, 1.65)
+@export var doubles_rotation_gap := 0.65
+@export var doubles_channel_shift := 1.0
+
 @export_group("Opponent")
 ## Each triplet is Easy, Normal, Hard. Reaction and replanning use seconds.
 @export var cpu_reaction := Vector3(0.32, 0.22, 0.145)

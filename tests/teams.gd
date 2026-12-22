@@ -7,6 +7,19 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, _root: Window) -> bool:
+	for level in 3:
+		var pair := (
+			Match.new(11, null, Match.Board.Format.QUICK, level, 0, Match.Kind.DOUBLES).lineup
+		)
+		check.call(
+			(
+				pair.controllers[1].difficulty == level
+				and pair.controllers[3].difficulty == level
+				and pair.controllers[2].difficulty == Match.Tactics.Difficulty.NORMAL
+			),
+			"Only opponents change skill on tier %d" % level
+		)
+	_coordination(check)
 	var game := _game()
 	check.call(
 		game.lineup.players.size() == 4 and game.server_id == 0 and game.lineup.assigned == 1,
@@ -57,10 +70,13 @@ func run(check: Callable, _root: Window) -> bool:
 			and replay.bird == game.bird
 			and replay.score == game.score
 			and game.hitter == replay.hitter
+			and game.lineup.assigned == replay.lineup.assigned
 		)
 		for id in 4:
 			var pos := game.lineup.players[id].position
 			same = same and pos == replay.lineup.players[id].position
+			same = same and game.lineup.cover_target(id) == replay.lineup.cover_target(id)
+			same = same and game.lineup.role_name(id) == replay.lineup.role_name(id)
 			if id < 2:
 				closest = minf(closest, pos.distance_to(game.lineup.players[id + 2].position))
 		if game.strokes > before and game.strokes > 1:
@@ -74,6 +90,48 @@ func run(check: Callable, _root: Window) -> bool:
 	check.call(closest >= game.config.teammate_spacing - 0.0001, "Doubles players maintain spacing")
 	check.call(same, "Four athletes, scores and flights agree at 60 and 120 Hz")
 	return true
+
+
+func _coordination(check: Callable) -> void:
+	var game := _game()
+	var ally := game.lineup.players[2]
+	game.human = Vector3(-1.5, 0, 5.6)
+	ally.position = Vector3(1.5, 0, 4.2)
+	game.bird = Vector3(0, 1.1, -2)
+	game.hit(1, -1.5, 6.25, 2.05, &"lift")
+	check.call(game.lineup.assigned == 0, "Human owns a lift into their rear corner")
+	# Hold the runner off the shuttle and leave the rear to the partner.
+	game.human = Vector3(2.5, 0, 1.2)
+	ally.position = Vector3(-1.5, 0, 5.6)
+	game.step(0.1, Vector2.ZERO, 0, &"")
+	check.call(game.lineup.assigned == 0, "The partner waits for a visible commitment")
+	game.step(0.2, Vector2.ZERO, 0, &"")
+	check.call(
+		game.lineup.assigned == 2 and game.lineup.role_name(0) == "Front",
+		"Partner takes over an abandoned rear corner"
+	)
+	for tick in 240:
+		game.step(DT, Vector2.ZERO, 0, &"")
+		if game.waiting or game.hitter == 2:
+			break
+	check.call(game.hitter == 2 and game.receiver == 1, "Covering player returns the lift")
+
+	game.restart()
+	game.human = Vector3(0, 0, 2.05)
+	ally.position = Vector3(0.9, 0, 1.8)
+	game.bird = Vector3(0, 1.65, -1.5)
+	game.hit(1, 0, 1.6, 1.0, &"drop")
+	game.lineup.assigned = 2
+	game.bird = Vector3(0, 1.5, 0.45)
+	game.velocity = Vector3(0, -1, 3.5)
+	ally.prepare(&"clear", 0, game.bird, Vector2.ZERO)
+	game.step(DT, Vector2.ZERO, 0, &"hit")
+	check.call(
+		game.lineup.assigned == 0 and ally.swing == &"" and game.hitter == 1,
+		"A reachable queued tap calls the partner off before contact"
+	)
+	game.step(0.15, Vector2.ZERO, 0, &"")
+	check.call(game.hitter == 0, "The committed human interception still has to connect")
 
 
 func _game() -> Match:

@@ -5,7 +5,7 @@ extends SceneTree
 const Scene := preload("res://scenes/game.tscn")
 const Game := preload("res://src/app/game.gd")
 const Keyboard := preload("res://tests/scene.gd")
-const Report := preload("res://tools/rally_report.gd")
+const Report := preload("res://tools/doubles_report.gd")
 const DT := 1.0 / 120.0
 
 var app: Game
@@ -138,12 +138,13 @@ func _practice() -> void:
 
 
 func _doubles() -> void:
-	var bot := Report.Player.new()
+	var bot := Report.PairPlayer.new(120)
 	var game := court.simulation
 	for i in 1842:
 		var action := bot.command(game)
-		if game.serving and game.lineup.assigned == 2:
-			action = &""
+		# Keep the right channel under pressure for the partner to finish.
+		if action == &"hit":
+			bot.aim = 1.0
 		game.step(DT, bot.move, bot.aim, action, bot.sprint)
 		court._present(DT)
 		if i % 2:

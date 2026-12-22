@@ -28,6 +28,18 @@ After reacting, the controller forecasts a descending interception from the visi
 
 A player near the net invites a deeper reply. A player behind the base invites a short ball. When the opponent moves wide, the CPU aims toward the open side. A stretched return favours safety. The last shot family receives less weight on the next exchange. A normal swing gets one attempt. A lunge holds its original shot and aim for the duration of the step. The simulation still decides whether the player can reach the shuttle and how accurately the shot travels.
 
+## Doubles
+
+The three AI players share the [doubles tactics](doubles.md#how-the-pair-makes-decisions) and individual movement limits. Azure uses Normal all-rounder settings. Both opponents use the chosen style and level. Doubles overrides the singles serve probabilities and recovery bases.
+
+| Tier | Short serve preference | Formation transition | Chance to anticipate a flat interception |
+| --- | ---: | ---: | ---: |
+| Easy | 65% | 320 ms | 35% |
+| Normal | 80% | 200 ms | 70% |
+| Hard | 90% | 120 ms | 95% |
+
+The same awareness setting governs how often the player reads gaps before aiming. On fast returns, the player may need longer than the initial reaction time to prepare a swing. The nominal total preparation times at full pace are 560, 455 and 405 ms, varied by up to 15% per shot. The player can move after the ordinary reaction delay. No tier changes the shuttle physics or racket reach.
+
 ## Integration and checks
 
 Create one controller per opponent. Pass the match configuration, seed, difficulty and style in that order. The defaults are Normal and All-rounder. Call `restart(seed)` to reproduce a sequence or `reset_point()` between rallies to clear the current read while keeping the random stream. Call `choose_serve()` once when selecting a CPU serve. It returns `short` or `high`. The match chooses the diagonal service box from the [current score](rules.md).

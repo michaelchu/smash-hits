@@ -40,7 +40,7 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 
 ## Modes
 
-- **Singles and doubles** offer five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). In [doubles](docs/doubles.md) you wear mint and your teammate wears blue.
+- **Singles and doubles** offer five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). In [doubles](docs/doubles.md) you wear mint. Your blue teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
 - **[Multiplayer](docs/network.md)** supports two-player singles. Play on one keyboard or connect two copies of the same build. Network play uses an unencrypted connection with no account authentication.

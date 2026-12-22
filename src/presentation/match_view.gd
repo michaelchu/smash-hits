@@ -8,9 +8,11 @@ const Actors := preload("res://src/presentation/actors.gd")
 const ReturnGuide := preload("res://src/presentation/return_guide.gd")
 const TrainingTarget := preload("res://src/presentation/training_target.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
+const DoublesOverlay := preload("res://src/ui/doubles_overlay.gd")
 const MatchHud := preload("res://src/ui/match_hud.gd")
 const Rules := preload("res://src/simulation/rules.gd")
 
+var overlay: DoublesOverlay
 var target := TrainingTarget.new()
 var guide := ReturnGuide.new()
 var light := DirectionalLight3D.new()
@@ -37,6 +39,17 @@ func setup(config: Config) -> void:
 	add_child(guide)
 	guide.setup(config)
 	add_child(_hud)
+
+
+func toggle_tactics() -> void:
+	if overlay:
+		overlay.hide()
+		overlay.queue_free()
+		overlay = null
+	else:
+		overlay = DoublesOverlay.new()
+		overlay.hide()
+		_hud.add_child(overlay)
 
 
 func sync(frame: Frame, delta: float, restore := false) -> void:
@@ -91,6 +104,10 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		elif _hud.show_contact:
 			_hud.review_point = camera.unproject_position(frame.hitter_pose().contact)
 	_hud.sync(frame)
+	if overlay:
+		overlay.visible = frame.doubles and (frame.live or frame.ready) and _hud.replay_progress < 0
+		if overlay.visible:
+			overlay.sync(frame, camera)
 
 
 func hide_extras() -> void:

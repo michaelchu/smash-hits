@@ -78,7 +78,11 @@ static func setup(menu: Menu, options: Options, selection: int, mode: StringName
 					&"difficulty",
 					"Difficulty",
 					Tactics.LEVELS[options.difficulty],
-					"Changes reaction time, positioning and accuracy.",
+					(
+						"Opponents only. Your partner plays at Normal."
+						if doubles
+						else "Changes reaction time, positioning and accuracy."
+					),
 					true
 				),
 				Menu.Entry.new(&"back", "Back"),

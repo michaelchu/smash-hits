@@ -25,6 +25,7 @@ From the project root, run `godot --headless --script test.gd` with the standard
 | Report | Command after `godot --headless --script` |
 | --- | --- |
 | Flight and contacts | `tools/flight_report.gd` |
+| Doubles, independent and paired play | `tools/doubles_report.gd -- matrix` and `tools/doubles_report.gd -- matrix pair` |
 | Single session | `tools/rally_report.gd` |
 | Difficulty and styles | `tools/rally_report.gd -- matrix` |
 | Host and guest match | `tools/network_report.gd` |

@@ -155,7 +155,7 @@ func hit(player: int, x: float, depth: float, duration: float, kind: StringName 
 		velocity = Shots.jump_launch(bird, velocity, feet, _flight)
 	launch_speed = velocity.length()
 	strokes += 1
-	lineup.next_shot(receiver, bird, velocity, board, serving)
+	lineup.next_shot(receiver, bird, velocity, board, serving, hitter)
 
 
 func incoming_stroke() -> StringName:
@@ -355,5 +355,5 @@ func _play_segment(seconds: float) -> float:
 			elif clearance < config.cork_radius:
 				velocity = _contacts.deflect()
 				clipped_tape = true
-				lineup.next_shot(receiver, bird, velocity, board, serving)
+				lineup.next_shot(receiver, bird, velocity, board, serving, hitter)
 	return time

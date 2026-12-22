@@ -21,20 +21,47 @@ The doubles court extends to `|x| = 3.05 m` and `|z| = 6.70 m`. During service o
 
 These rules follow Diagram A and Laws 1, 9, 11 and 13 in the [BWF 2025 edition](https://extranet.bwf.sport/docs/document-system/81/1466/1470/Section%204.1%20-%20Laws%20of%20Badminton%20-%2026%20April%202025%20V5.0%20%282%29%20.pdf) and the [BWF edition effective 4 January 2027](https://extranet.bwf.sport/docs/document-system/81/1466/1470/Section%204.1%20-%20Laws%20of%20Badminton%20-%2004%20January%202027%20V6.0.pdf). The three scoring formats are shared with singles.
 
-## Partner coverage
+## Playing with Azure
 
-[Coverage](../src/simulation/doubles_coverage.gd) works in court coordinates for either team. Construct it with the match configuration. For a serve, use `receiver_id()` directly. For a rally shot, call `chaser(team, first, second, bird, velocity)` with the positions of players `team` and `team + 2`. Keep the result until a new stroke, tape deflection or legal human takeover.
+Choose **Play doubles**. You wear mint. Azure, your teammate in blue, is an all-rounder at Normal skill. The difficulty and style controls change both opponents. Use the singles controls, including **Space** for Hit and **K** for a short serve. Leave a serve meant for Azure alone. After the serve you can intercept any legal return.
 
-The forecast uses visible shuttle position and velocity. It samples the descending flight, estimates each teammate's travel from rest and accounts for the smaller reach available overhead. If both can reach the first playable window, the closer one gets priority. If neither can reach it, the closest projected miss guides pursuit. The most recent estimate is available as `forecast`. An optional `human_claim` gives player 0 priority on the near team. The match still checks legal service order, actual swing timing, movement and reach.
+| When you… | Watch for… |
+| --- | --- |
+| Serve short | Azure guards the back and middle while you cover a short return. |
+| Lift or clear | Azure retreats to defend beside you. Take the open half. |
+| Smash straight from the rear | Azure moves toward that channel to cut off a block. |
+| Block low and move forward | Azure guards the rear unless already established at the net. |
+| Chase a wide reply | Azure protects the remaining court. A reachable swing lets Azure know you are taking the shot. |
 
-`cover(id, own, partner, attacking)` returns a floor target. Attackers cover the net and rear court. Defenders split the width. `steer(id, own, partner, desired_direction)` adjusts an AI movement request near a teammate. The lineup then enforces spacing during lunges, jumps and partial steps ending in a racket contact, including when the court boundaries constrain both partners.
+These two consecutive shots from the [showcase](../tools/showcase.gd) illustrate a change in roles. The markers show where each player is heading.
 
-[Regression checks](../tests/doubles.gd) exercise individual service turns, complete matches through extended deuce, line calls, rotation after a game and mirrored partner coverage.
+| You lift and defend side by side | Gold clears and Azure goes back to attack |
+| --- | --- |
+| ![Your pair splits the width as the far pair prepares to attack](screenshots/doubles-defense.png) | ![Mint guards the net and Azure covers the rear left corner](screenshots/doubles-attack.png) |
 
-## Playing a match
+## How the pair makes decisions
 
-Choose **Play doubles**. Mint is your player and Azure is your teammate. Use the singles controls. Space starts each point. When you serve, K is also available for a short serve. When Azure is the receiver, stay off the serve until the first return. Follow the coverage prompt during a rally. You may take any ordinary shot on your side if you can reach it.
+[Strategy](../src/simulation/doubles_strategy.gd) tracks both pairs in a doubles match. It reads the visible flight, the last contact and the players’ positions. The serving and receiving phases keep service roles explicit. A high reply gives the other pair an overhead opportunity. A downward shot puts the hitter’s team on the attack. Flat drives lead to a neutral midcourt exchange. Transitions blend the old and new targets. A player must move past a partner by 65 cm to exchange lanes through movement alone.
 
-The [lineup](../src/simulation/lineup.gd) previews all four movements together. A 65 cm minimum separation keeps teammates from passing through each other. It then compares times of contact. Equal-time hits give priority to the controlled player. Each new flight picks one chaser on the receiving team. A tape clip triggers a new estimate. The other player covers the remaining space.
+The front attacker shades toward the likely straight block after a strong smash. When the rear player is under pressure, the front player protects the exposed cross-court reply. On defense, the player facing the straight attack covers the sideline. The other shades toward the centre and steps forward. See [BWF Shuttle Time, lessons 21 and 22](https://www.northumberlandbadminton.org/wp-content/uploads/Shuttle-Time-Lesson-Plans.pdf#page=106) and [Badminton Insight’s channel attack examples](https://badminton-insight.com/6-common-net-mistakes/).
 
-[Team regressions](../tests/teams.gd) play a full Quick game at both update rates, verifying the score, all four player positions, shuttle, contact ownership and minimum separation. The tests also check the wrong receiver fault and a legal interception after service.
+[Coverage](../src/simulation/doubles_coverage.gd) samples the shuttle at 30 Hz and compares the first playable interception for each teammate. It considers movement, energy, jump height, recovery and available reach. A front player can cut off a flat rising drive and leave a steep lift for the rear player. Formation breaks close calls. A tape deflection triggers a fresh estimate.
+
+[Lineup](../src/simulation/lineup.gd) holds the assignment between shots. On ordinary returns it allows one movement-based handoff when the other player has a clear advantage. A visible, reachable human swing can still claim the return. No assignment moves the human, grants extra reach or guarantees contact. A 65 cm minimum gap separates teammates. The first legal contact wins, with ties going to the human.
+
+[Shot selection](../src/controllers/doubles_tactics.gd) considers the two opponents separately. It can target the gap, an exposed wing or a recovering defender. A soft block uses the existing drop or net shot. Attacks that arrive quickly can beat the defender while they prepare the racket. Movement continues during that preparation.
+
+## Developer checks
+
+In a Godot debug build, press **F8** during doubles to show or hide the inspection panel. The solid marker labelled **TAKE** identifies the assigned receiver. The other markers show coverage targets. Dotted lines connect players to targets. Replay hides the panel.
+
+The [regression suite](../test.gd) checks mirrored positioning, service ownership, shot choices, handoffs, replay visibility, spacing and 60/120 Hz agreement. Run the [doubles report](../tools/doubles_report.gd) with these commands from a source checkout.
+
+```sh
+godot --headless --script tools/doubles_report.gd -- matrix
+godot --headless --script tools/doubles_report.gd -- matrix pair
+```
+
+Each run covers three seeds, five opponent styles and three difficulties in Quick 11. The first script pursues returns independently. The second follows the team targets and taps Hit once per return opportunity. These are repeatable test inputs. They do not predict human win rates.
+
+The report samples far-side spacing 0.55 seconds after contact if the flight is still live. It counts a defensive split when lateral separation exceeds 1.4 m and depth separation is under 1.9 m. It counts a staggered attack when depth separation exceeds 1.4 m. Fast shots can finish before the sample.

@@ -16,6 +16,7 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | `src/simulation/match.gd` | Own authoritative state. Resolve actions, advance flight and movement, evaluate points and manage the serve cycle. |
 | `src/simulation/player_command.gd` and `lineup.gd` | Prepare per-athlete inputs, commit movement together and choose the earliest legal contact. |
 | `src/simulation/doubles.gd` and `doubles_coverage.gd` | Rotate service, call the wider lines, choose coverage and separate partners. |
+| `src/simulation/doubles_strategy.gd` and `src/controllers/doubles_tactics.gd` | Track formations and roles per pair, then choose targets and shots from the positions of both opponents. |
 | `src/simulation/shots.gd` | Resolve shot type, timing, placement and airtime from the contact, movement and fatigue. |
 | `src/simulation/flight.gd` | Solve initial velocity and integrate free flight. |
 | `src/simulation/contacts.gd` | Locate the first net or floor crossing and model glancing tape contact. |

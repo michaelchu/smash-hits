@@ -86,6 +86,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if replay.active:
 		_replay_key(event)
 		return
+	if (
+		OS.is_debug_build()
+		and simulation.kind == Simulation.Kind.DOUBLES
+		and event is InputEventKey
+		and event.pressed
+		and not event.echo
+		and (event.keycode == KEY_F8 or event.physical_keycode == KEY_F8)
+	):
+		view.toggle_tactics()
+		if view.overlay:
+			view.overlay.plan.capture(simulation.lineup)
+		return
 	if simulation.kind == Simulation.Kind.VERSUS and not link:
 		keyboard.capture(event)
 		return
@@ -216,6 +228,8 @@ func _present(delta: float) -> void:
 		frame.attempts = training.attempts
 		frame.targets = training.score
 		frame.summary = training.summary() if training.complete else ""
+	if view.overlay and frame.doubles:
+		view.overlay.plan.capture(simulation.lineup)
 	view.sync(frame, delta)
 	sound.sync(frame, delta)
 

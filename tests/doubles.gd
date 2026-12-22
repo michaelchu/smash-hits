@@ -193,6 +193,9 @@ func _boundaries(check: Callable) -> void:
 func _coverage(check: Callable) -> void:
 	var config := Config.new()
 	var coverage := Coverage.new(config)
+	var players: Array[Feet] = []
+	for id in 4:
+		players.append(Feet.new(config, 1 if id % 2 == 0 else -1, config.cpu_speed))
 	var flight := Flight.new(config)
 	for team in 2:
 		var side := 1 if team == 0 else -1
@@ -201,38 +204,42 @@ func _coverage(check: Callable) -> void:
 		var front := Vector3(0, 0, 2 * side)
 		var back := Vector3(0, 0, 5.6 * side)
 		var start := Vector3(-1, 2.6, -2.9 * side)
+		players[team].reset(left)
+		players[team + 2].reset(right)
 		var deep := flight.launch(start, Vector3(2.4, 0, 6.25 * side), 2.05)
 		var short := flight.launch(start, Vector3(0, 0, 1.65 * side), 1.25)
 		check.call(
 			(
-				coverage.chaser(team, left, right, start, deep) == team + 2
+				coverage.chaser(team, players, start, deep) == team + 2
 				and coverage.forecast.x > 0.0
 				and coverage.forecast.z * side > 5.0
 			),
 			"Visible crosscourt clear chooses the opposite wing"
 		)
 		check.call(
-			coverage.chaser(team, left, right, start, deep, true) == (0 if team == 0 else 3),
-			"Human takeover only applies to the near side"
+			coverage.chaser(team, players, start, deep, -1, team) == team,
+			"A serve stays with its designated receiver"
 		)
+		players[team].reset(front)
+		players[team + 2].reset(back)
 		check.call(
 			(
-				coverage.chaser(team, front, back, start, deep) == team + 2
-				and coverage.chaser(team, front, back, start, short) == team
+				coverage.chaser(team, players, start, deep) == team + 2
+				and coverage.chaser(team, players, start, short) == team
 			),
 			"Back player takes clears, front player covers drops"
 		)
-		var one := coverage.cover(team, front, back, false)
-		var two := coverage.cover(team + 2, back, front, false)
+		var drive := Vector3(0, 1.57, 0.8 * side)
 		check.call(
-			one.x * two.x < 0.0 and one.z == two.z and one.z * side > 0,
-			"Defending players split the court even from the same X"
+			(
+				coverage.chaser(team, players, drive, Vector3(0, 1, 10 * side)) == team
+				and coverage.forecast == drive
+			),
+			"Front player can cut off a rising drive"
 		)
-		one = coverage.cover(team, right, left, true)
-		two = coverage.cover(team + 2, left, right, true)
 		check.call(
-			absf(one.z) < absf(two.z) and one.z * two.z > 0,
-			"Attack covers net and rear even from the same depth"
+			not Coverage.early_window(drive, Vector3(0, 9, 6 * side), config),
+			"Front player lets a steep lift through"
 		)
 		var apart := coverage.steer(team, front, front, Vector2.ZERO)
 		check.call(
@@ -248,6 +255,9 @@ func _coverage(check: Callable) -> void:
 func _passing(check: Callable) -> void:
 	var config := Config.new()
 	var coverage := Coverage.new(config)
+	var players: Array[Feet] = []
+	for id in 4:
+		players.append(Feet.new(config, 1 if id % 2 == 0 else -1, config.cpu_speed))
 	var human := Feet.new(config, 1.0, config.human_speed)
 	var partner := Feet.new(config, 1.0, config.cpu_speed)
 	for depth: float in [0.4, 3.0, 6.5]:

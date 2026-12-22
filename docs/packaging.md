@@ -48,7 +48,7 @@ Both modes passed headless startup and packed game checks with Godot 4.8 on an A
 
 ## Capturing gameplay
 
-The [showcase](../tools/showcase.gd) plays actual simulation inputs through singles, a replay, training and a fifteen-stroke doubles point. It opens the tour draw with an in-memory save. Run this in a window, leaving about 1.3 GB free for PNG frames and a WAV.
+The [showcase](../tools/showcase.gd) plays actual simulation inputs through singles, a replay, training and a thirteen-stroke doubles point. It opens the tour draw with an in-memory save. Run this in a window, leaving about 1.3 GB free for PNG frames and a WAV.
 
 ```sh
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
