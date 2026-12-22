@@ -24,15 +24,21 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | `src/simulation/movement.gd` | Find the first simultaneous intersection of reach, side and height. |
 | `src/simulation/rules.gd` and `scoreboard.gd` | Classify landings, hold score, match format, ends and service. |
 | `src/controllers/tactics.gd` | Predict interceptions from visible flight and choose seeded, style-dependent requests. |
+| `src/controllers/singles_strategy.gd` | Weigh legal strokes and targets, choose serves and retain observations across points until match restart. |
+| `src/controllers/singles_movement.gd` | Predict the opponent’s contact lane for recovery and evaluate jump timing from the interception forecast. |
 | `data/` | Supply tuning and court measurements to simulation and presentation. |
 | `src/presentation/match_view.gd` and `src/ui/` | Draw the arena, court, animated players, shuttle and HUD from copied frames. |
 | `src/presentation/return_guide.gd` | Forecast one stance per incoming shot, update it on a tape deflection and draw the receiving player's timing cue. |
 
 ## A physics tick
 
-The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. Aim is a lateral direction. An action represents a single request, such as a smash. Only the simulation decides whether contact succeeds.
+The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick or manual swing, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming and an existing lunge continues along its original direction. Network peers derive depth from the same decoded movement under ruleset 7.
+
+On an incoming shuttle, the Space press starts preparation. Held samples steer the aim and release opens a single contact window. A charged release freezes aim. The [landing forecast](../src/presentation/charge_forecast.gd) brakes a private copy of the player's motion, predicts the first legal contact, and resolves the same shot and drag model as play. Only the local HUD reads this prediction. It cannot hit or steer a shuttle. An action represents a single request, such as a smash. Only the simulation decides whether contact succeeds.
 
 Each MatchFrame copies the active players, shuttle, service, point history, launch speed and HUD state. The view animates the athletes and captures their joint transforms and shuttle orientation in the same frame. Playback restores those poses without advancing the simulation. Changing a camera or mesh cannot change a point.
+
+In debug builds, **F8** toggles the [tactics overlay](opponents.md#inspecting-a-rally). For singles the match controller copies the CPU’s current estimates into `MatchFrame.SinglesPlan` only while the inspector is enabled. The overlay projects those values through the active camera. It never asks the CPU to choose again or consumes a gameplay random number.
 
 The simulation is a Godot `RefCounted` object. Headless tests can construct it directly, issue commands and inspect state without creating a court scene. For repeatable experiments, keep the build, configuration, seed, tick rate and input sequence fixed. Cross-platform bitwise determinism is unverified.
 

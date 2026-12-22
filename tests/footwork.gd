@@ -87,18 +87,18 @@ func _lunges(check: Callable) -> bool:
 	check.call(
 		not feet.start_lunge(game.bird + Vector3.RIGHT, Vector2.RIGHT), "No unreachable lunge"
 	)
-	game.step(DT, Vector2.RIGHT, -1, &"clear")
+	game.step(DT, Vector2.RIGHT, 1, &"clear")
 	check.call(
 		feet.lunging() and game.receiver == Match.HUMAN and game.human.x < 0.01,
 		"A lunge starts without teleporting or extending the racket"
 	)
 	for i in 22:
-		game.step(DT, Vector2.ZERO, 1.0, &"")
+		game.step(DT, Vector2.LEFT, -1.0, &"")
 		if game.receiver == Match.CPU:
 			break
 	check.call(
 		game.receiver == Match.CPU and game.velocity.x < 0.0 and feet.stroke == &"lift",
-		"Lunge holds the first shot and aim until contact"
+		"A right lunge stays committed while the player aims left"
 	)
 	check.call(
 		feet.recovery > 0.9 and feet.lunge.x > 0.9 and not feet.lunging(),

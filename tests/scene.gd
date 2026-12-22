@@ -4,7 +4,8 @@ const Court := preload("res://src/app/match_controller.gd")
 const Game := preload("res://src/simulation/match.gd")
 const Session := preload("res://src/network/session.gd")
 const DT := 1.0 / 120.0
-# A complete point on the default seed. Each row replaces the held keys.
+const RALLY_SEED := 178
+# A complete point against the live singles AI. Each row replaces the held keys.
 # Clear right, recover for a forecourt touch on the left, then meet
 # the opponent's high lift in the rear court and smash to the open side.
 const RALLY := {
@@ -16,14 +17,14 @@ const RALLY := {
 	185: [KEY_A, KEY_S],
 	238: [KEY_S],
 	250: [],
-	362: [KEY_RIGHT, KEY_J],
+	362: [KEY_D, KEY_J],
 	363: [],
 	377: [KEY_D, KEY_W],
 	414: [KEY_W],
 	439: [],
 	578: [KEY_D, KEY_W, KEY_SHIFT],
 	635: [KEY_W, KEY_SHIFT],
-	641: [KEY_W, KEY_SHIFT, KEY_LEFT, KEY_K],
+	641: [KEY_A, KEY_K],
 	642: [],
 	656: [KEY_A, KEY_S],
 	715: [KEY_S],
@@ -31,7 +32,7 @@ const RALLY := {
 	737: [KEY_A, KEY_S],
 	800: [KEY_S],
 	805: [],
-	923: [KEY_RIGHT, KEY_L],
+	923: [KEY_D, KEY_L],
 	924: [],
 	938: [KEY_D, KEY_W],
 	984: [KEY_D],
@@ -86,7 +87,10 @@ func run(check: Callable, root: Window) -> bool:
 	court._physics_process(DT)
 	_keys([KEY_SPACE], false)
 	check.call(not court.simulation.waiting, "Space starts rally through input map")
-	check.call(court.controls.take_action() == &"", "Button consumed once")
+	check.call(
+		court.controls.take_action() == &"release" and court.controls.take_action() == &"",
+		"Button release consumed once"
+	)
 	for tick in 600:
 		court._physics_process(DT)
 		if court.view.guide.visible:
@@ -111,6 +115,7 @@ func run(check: Callable, root: Window) -> bool:
 		court.simulation.waiting and court.simulation.score == [0, 0], "Restart resets match"
 	)
 
+	court.start(Game.new(RALLY_SEED))
 	var held := []
 	var contacts := 0
 	var max_error := 0.0

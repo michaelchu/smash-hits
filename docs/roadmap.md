@@ -27,9 +27,11 @@ From the project root, run `godot --headless --script test.gd` with the standard
 | Flight and contacts | `tools/flight_report.gd` |
 | Doubles, independent and paired play | `tools/doubles_report.gd -- matrix` and `tools/doubles_report.gd -- matrix pair` |
 | Single session | `tools/rally_report.gd` |
-| Difficulty and styles | `tools/rally_report.gd -- matrix` |
+| Singles styles, difficulty, shot mix and fatigue | `tools/rally_report.gd -- matrix` |
 | Host and guest match | `tools/network_report.gd` |
 | Menus, stalls and disconnects | `tools/lobby_report.gd` |
 | CPU budgets | `tools/performance_report.gd -- --check` |
+
+For the [singles AI](opponents.md#singles) playtest, toggle **F8** in a debug build. Check that the CPU follows a good smash forward, covers the straight return after a clear and looks for a lift after a drop. On Hard, repeat straight smashes from a wide position across several points. Check the player habit and recovery markers, then restart the match and verify that the habit resets.
 
 For the next playtest, compare first-time players' timing at full and half practice speed, try two physical Macs over a private network, and check the universal app on Intel hardware. Keep any failing match seeds with the regression tests.

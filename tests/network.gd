@@ -36,7 +36,8 @@ func run(check: Callable, _root: Window) -> bool:
 		)
 	_records(check)
 	check.call(_delayed(), "A stall preserves each queued press and both court sides exactly once")
-	check.call(_catch_up(), "Only a delayed peer can repeat held controls without a second press")
+	for action: StringName in [&"smash", &"serve", &"hold", &"release"]:
+		check.call(_catch_up(action), "Catch-up preserves holds and consumes edges for %s" % action)
 	check.call(_comparison(), "Divergent simulation state stops both streams at a shared frame")
 	return true
 
@@ -53,7 +54,7 @@ func _records(check: Callable) -> void:
 		var changed := hello.duplicate()
 		changed[offset] = 255
 		check.call(not Lockstep.valid_hello(changed), "Reject incompatible match field %d" % offset)
-	for action: StringName in [&"jump", &"hit"]:
+	for action: StringName in [&"jump", &"hit", &"hold", &"release"]:
 		var packet := Lockstep.new(0).submit(Command.new(Vector2.ZERO, 0, action))
 		check.call(Lockstep.new(1).receive(packet), "Accept live %s command" % action)
 	var source := Lockstep.new(0)
@@ -182,13 +183,13 @@ func _comparison() -> bool:
 	return false
 
 
-func _catch_up() -> bool:
+func _catch_up(action: StringName) -> bool:
 	var fast := Lockstep.new(0)
 	var slow := Lockstep.new(1)
 	for index in Lockstep.LEAD:
 		if not slow.receive(fast.submit(Command.new())) or not fast.consume():
 			return false
-	var shot := Command.new(Vector2.RIGHT, -1, &"smash", true)
+	var shot := Command.new(Vector2.RIGHT, -1, action, true)
 	if not fast.receive(slow.submit(shot)) or not slow.consume():
 		return false
 	var extra := slow.catch_up_input()
@@ -198,6 +199,6 @@ func _catch_up() -> bool:
 		and extra.movement == shot.movement
 		and extra.sprint
 		and extra.aim == shot.aim
-		and extra.action == &""
-		and shot.action == &"smash"
+		and extra.action == (&"hold" if action in [&"serve", &"hold"] else &"")
+		and shot.action == action
 	)

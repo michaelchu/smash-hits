@@ -104,7 +104,7 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 		if (
 			not resting
 			and _game.receiver == Simulation.HUMAN
-			and action in [&"serve", &"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]
+			and action in [&"release", &"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]
 		):
 			_note = _miss_hint()
 		_game.step(interval, movement, aim, action, sprint)
@@ -116,7 +116,7 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 			)
 			if not complete:
 				_feed()
-		action = &""
+		action = &"hold" if action in [&"serve", &"hold"] else &""
 		dt -= interval
 
 
@@ -151,7 +151,7 @@ func _judge() -> void:
 			"Net   •   Take the shuttle higher" if _game.outcome == Rules.Outcome.NET else "Short"
 		)
 	elif _game.point_contact.distance_to(target) > radius:
-		_note = "In   •   Aim for the ring with the arrow keys"
+		_note = "In   •   Aim for the ring with WASD"
 	else:
 		score += 1
 		_note = "On target   •   %d%% quality" % roundi(feet.quality * 100)

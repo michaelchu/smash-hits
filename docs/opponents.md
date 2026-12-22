@@ -12,13 +12,15 @@ The Opponent group in [match settings](../data/match.tres) uses one triplet per 
 | Normal | 220 ms | 105 ms | 0.36 m | ±15% |
 | Hard | 145 ms | 65 ms | 0.13 m | ±6% |
 
-Reaction varies by up to 10% each time the opponent hits. During the delay, the CPU continues recovering toward its previous goal. A read error shifts the intended interception on the court and can delay the swing until the shuttle descends farther. The error is sampled once per incoming shot. Aim error is measured against the configured lateral shot width. These values are gameplay settings.
+Reaction varies by up to 10% for each incoming shot. During the delay, the CPU continues recovering toward its previous goal. A read error shifts the intended interception on the court and can delay the swing until the shuttle descends farther. The error is sampled once per incoming shot. Aim error is measured against the configured lateral shot width. These values are gameplay settings.
 
 After reacting, the controller forecasts a descending interception from the visible shuttle position and velocity. It samples the [flight model](physics.md) at 30 Hz for up to three seconds and checks how far the athlete could travel. A high overhead shot requires the athlete to stand closer to the shuttle than a waist-high return. The CPU requests a sprint if running is unlikely to suffice. A low return outside ordinary reach can trigger a lunge. The next forecast starts from the new observation, so a tape deflection can catch the player wrong-footed.
 
-## Styles
+## Singles
 
-| Profile | Typical choice | Recovery depth | Short serve preference |
+### Styles
+
+| Profile | Typical choice | Starting base depth | Initial short serve preference |
 | --- | --- | ---: | ---: |
 | All-rounder | Mixes high, short, steep and flat returns | 3.45 m | 35% |
 | Attacker | Looks to smash or finish a high ball at the net | 3.10 m | 50% |
@@ -26,7 +28,35 @@ After reacting, the controller forecasts a descending interception from the visi
 | Technician | Draws an opponent forward with touches, drops and slices | 2.90 m | 65% |
 | Counterattacker | Redirects pace with drives | 3.70 m | 40% |
 
-A player near the net invites a deeper reply. A player behind the base invites a short ball. When the opponent moves wide, the CPU aims toward the open side. A stretched return favours safety. The last shot family receives less weight on the next exchange. A normal swing gets one attempt. A lunge holds its original shot and aim for the duration of the step. The simulation still decides whether the player can reach the shuttle and how accurately the shot travels.
+### How the CPU builds a rally
+
+The [singles planner](../src/controllers/singles_strategy.gd) uses each style as a starting point. It weighs legal strokes by contact height, reach, fatigue and recovery. It scores targets using the opponent’s position and momentum, the time the shuttle will spend in flight and the risk of playing across court under pressure. A weighted draw varies the reply over a match. Restarting with the same seed and inputs reproduces the same rally.
+
+| Situation | What to watch for |
+| --- | --- |
+| You wait deep to receive | The CPU increases its chance of a short serve. It varies placement between the centre line and the wide side of the diagonal box. |
+| You serve short | The CPU can press with a drive or play softly to draw a lift. A deep serve encourages a clear. |
+| You rush forward | An attacking clear travels deep with less airtime than a high clear. |
+| You stay at the back | A drop draws you forward. A fast drop lands farther from the net and gets there sooner. |
+| You lift in response to a drop or smash | The CPU looks for a smash. A half smash changes the pace, and a high return can invite a jump smash. |
+| You are still moving or recovering | The CPU can send you back the way you came or drive at your body. |
+| The CPU is stretched | A clear or low defensive lift buys time. A long cross-court reply carries more risk. |
+
+### Recovery and jumps
+
+The [movement planner](../src/controllers/singles_movement.gd) estimates where you can meet the outgoing shuttle. It shifts the recovery base toward that lane to cover a straight reply. After a good smash it moves forward to cover a block. After a short lift it holds deeper to defend. A tired player or a poor contact tempers the adjustment.
+
+The CPU considers a jump when the forecast puts a high shuttle above standing reach away from the net. It times takeoff for the peak, checks its projected position and keeps energy in reserve. Running too fast, lunging or recovering can rule out the jump. The shared [footwork](movement.md) and [shot rules](game-design.md) still determine contact and the jump smash bonus.
+
+### What carries over between points
+
+Easy plays without learned habits. Normal and Hard track trouble in each of four court corners, straight attacks from wide positions, frequent high replies and how well each serve works. Recent evidence carries more weight. For example, repeated straight smashes can shift the CPU’s base toward the straight lane, while repeated lifts encourage it to play softly. Hard gives these observations more weight. Restarting the match clears this history.
+
+### Inspecting a rally
+
+Press **F8** in a debug build before the serve or during a singles rally against the CPU. The panel shows the CPU’s state, rally plan, chosen shot and the player habit it has identified. Gold marks the recovery base, blue the predicted interception and red the intended target. Markers appear when an estimate is available. The actual landing can differ after contact. The inspector hides during replays and is unavailable in training and two-player singles.
+
+![The singles inspector shows the CPU moving forward after a drop to force a lift.](screenshots/singles-tactics.png)
 
 ## Doubles
 
@@ -42,15 +72,29 @@ The same awareness setting governs how often the player reads gaps before aiming
 
 ## Integration and checks
 
-Create one controller per opponent. Pass the match configuration, seed, difficulty and style in that order. The defaults are Normal and All-rounder. Call `restart(seed)` to reproduce a sequence or `reset_point()` between rallies to clear the current read while keeping the random stream. Call `choose_serve()` once when selecting a CPU serve. It returns `short` or `high`. The match chooses the diagonal service box from the [current score](rules.md).
+The [lineup](../src/simulation/lineup.gd) owns one controller per CPU player. Each controller uses a seeded random stream. Resetting a point clears the current read and preserves the stream. Restarting the match resets the stream and the singles planner’s memory. The CPU reads observed flight and player movement without access to human input or intended landing targets.
 
-Call `observe` once per live 120 Hz tick with elapsed time, receiving flag, visible shuttle position and velocity, and both player positions. Pass `direction` and `sprint` to movement. When `wants_swing` is true, pass `action` and `aim` to `Footwork.prepare` once. [Footwork](movement.md) handles the duration of the swing and any lunge. The controller has no access to player inputs or intended landing targets.
-
-[Controller tests](../tests/tactics.gd) check delayed reactions, replanning, interception under acceleration, placement, serve variation, profile preferences and repeatability. The [rally report](../tools/rally_report.gd) compares a five-minute scripted session at two physics rates. Its point totals describe a particular input sequence.
+[Controller tests](../tests/tactics.gd) cover reaction, interception and repeatability. [Singles strategy](../tests/singles_strategy.gd), [shot variations](../tests/singles_variations.gd) and [overlay](../tests/singles_overlay.gd) checks exercise decisions, contact and presentation.
 
 ## Seeded comparison
 
-Run `godot --headless --script tools/rally_report.gd -- matrix` for four five-minute sessions per style and tier. Every input is played at both 60 and 120 Hz. Seeds 0, 11, 27 and 42 cover different opening strokes. The benchmark player has its own timing and steering delays. Its success is a comparison between builds rather than a prediction of how often a person will win.
+Run `godot --headless --script tools/rally_report.gd -- matrix` for four five-minute sessions per style and tier. Every input is played at both 60 and 120 Hz. Seeds 0, 11, 27 and 42 cover different opening strokes. The report breaks down each shot family, including attacking clears, fast drops, half smashes and jump smashes. It also tracks jumps, time spent fatigued, mean strokes per point and the longest rally. The scripted player has its own timing and steering delays. Use its results to compare builds.
+
+### Singles planner
+
+| Tier | Scripted points | CPU points | CPU point share |
+| --- | ---: | ---: | ---: |
+| Easy | 186 | 106 | 36% |
+| Normal | 106 | 135 | 56% |
+| Hard | 11 | 526 | 98% |
+
+All 60 pairs agreed. Each specialist used its preferred family most often at every tier. On Normal, the Attacker played 340 smashes in 524 returns, the Defender played 271 clears or lifts in 409, the Technician played 306 soft shots in 483 and the Counterattacker played 322 drives in 528. These counts include the new variations and exclude serves.
+
+Hard consistently beat this scripted player. The script uses a simple pursuit rule and never jumps. Human playtesting is still needed to judge difficulty.
+
+### Earlier baseline
+
+The figures below record the original Phase 5 baseline, before the singles planner was added.
 
 | Phase 5 tier | Scripted points | CPU points | CPU point share |
 | --- | ---: | ---: | ---: |

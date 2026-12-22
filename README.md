@@ -12,7 +12,7 @@ Open **Smash Hits.app** in the local `build` folder if you have the Mac build. F
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the ring marked **MOVE HERE**. Release the movement keys to brake when you see **GET SET**.
-3. Tap **Space** when a shot appears by the ring. Aim with **←** or **→** as you tap. Green signals an attack, yellow a soft net shot and orange a defensive return. For a short drop, keep moving toward the shuttle and tap a little early to lunge.
+3. For a high return, **hold Space** once in position. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release Space** when the cue turns mint. For quick exchanges, tap Space. For a short drop, move toward the shuttle and tap a little early to lunge.
 4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 
 ## Controls
@@ -22,13 +22,16 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | During play | Keys |
 | --- | --- |
 | Move, sprint | WASD, hold Shift |
-| Aim while striking | ← or →, release both for centre |
-| High serve, receive, Hit or continue | Space |
+| Aim during a swing | A / D left or right, W / S deeper or shorter |
+| Aim a serve | A / D left or right |
+| High serve, receive, quick Hit or continue | Tap Space |
+| Plant, aim and swing | Hold Space, aim with WASD, release Space |
 | Jump | U |
 | Short serve | K |
 | Clear or lift, drop or net shot, smash | J, K, L |
 | Drive, slice | I, O |
 | Return guide | Settings → Return guide |
+| Inspect singles or doubles tactics in debug builds | F8 |
 | Mute | M |
 | Pause, restart a friendly or drill | Esc, R |
 | Replay the last point | T |
@@ -40,7 +43,8 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 
 ## Modes
 
-- **Singles and doubles** offer five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). In [doubles](docs/doubles.md) you wear mint. Your blue teammate covers the net when you attack from the back and defends beside you after a lift.
+- **[Singles](docs/opponents.md#singles)** offers five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). Watch for a fast drop if you stay deep. On Normal and Hard, the CPU learns which corners give you trouble during the match.
+- **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. You wear mint. Your blue teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
 - **[Multiplayer](docs/network.md)** supports two-player singles. Play on one keyboard or connect two copies of the same build. Network play uses an unencrypted connection with no account authentication.

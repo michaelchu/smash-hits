@@ -12,6 +12,60 @@ const OPENINGS := 32
 const SESSION_SEED := 27
 
 
+class Totals:
+	var wins := Vector2i.ZERO
+	var replies: Dictionary[StringName, int] = {}
+	var faults := 0
+	var strokes := 0
+	var longest := 0
+	var jumps := 0
+	var tired_ticks := 0
+	var live_ticks := 0
+
+	func movement() -> String:
+		return (
+			"CPU jumps %d, fatigued %.1f%% of play"
+			% [jumps, 100.0 * tired_ticks / maxi(1, live_ticks)]
+		)
+
+	func report(tier: int, style: int) -> void:
+		var attacks: int = replies.get(&"attack_clear", 0)
+		var fast: int = replies.get(&"fast_drop", 0)
+		var half: int = replies.get(&"half_smash", 0)
+		var jump: int = replies.get(&"jump_smash", 0)
+		var clears: int = replies.get(&"clear", 0) + replies.get(&"lift", 0) + attacks
+		var drops: int = (
+			replies.get(&"drop", 0) + replies.get(&"slice", 0) + replies.get(&"net", 0) + fast
+		)
+		var smashes: int = replies.get(&"smash", 0) + replies.get(&"kill", 0) + half + jump
+		print(
+			(
+				"%s/%s  human %d CPU %d, clears %d, drops %d, smashes %d, drives %d, faults %d, strokes %d"
+				% [
+					Tactics.LEVELS[tier],
+					Tactics.STYLES[style],
+					wins.x,
+					wins.y,
+					clears,
+					drops,
+					smashes,
+					replies.get(&"drive", 0),
+					faults,
+					strokes
+				]
+			),
+			(
+				", attack clears %d, fast drops %d, half smashes %d, jump smashes %d, "
+				% [attacks, fast, half, jump]
+			),
+			movement(),
+			(
+				", strokes per point mean %.2f, longest %d"
+				% [strokes / float(wins.x + wins.y), longest]
+			)
+		)
+
+
 # The player moves in eight directions, follows drops to the net and aims
 # away from the opponent. The steering and swing delays use a separate seed.
 class Player:
@@ -104,27 +158,11 @@ func _run() -> void:
 	if OS.get_cmdline_user_args().has("matrix"):
 		for tier in Tactics.LEVELS.size():
 			for style in Tactics.STYLES.size():
-				var aggregate := [0, 0, 0, 0, 0, 0, 0, 0]
+				var aggregate := Totals.new()
 				for value: int in [0, 11, 27, 42]:
 					if not _session(value, tier, style, aggregate):
 						return
-				print(
-					(
-						"%s/%s  human %d CPU %d, clears %d, drops %d, smashes %d, drives %d, faults %d, strokes %d"
-						% [
-							Tactics.LEVELS[tier],
-							Tactics.STYLES[style],
-							aggregate[0],
-							aggregate[1],
-							aggregate[2],
-							aggregate[3],
-							aggregate[4],
-							aggregate[5],
-							aggregate[6],
-							aggregate[7]
-						]
-					)
-				)
+				aggregate.report(tier, style)
 		print("60 paired five-minute sessions complete")
 		quit(0)
 		return
@@ -186,11 +224,12 @@ func _window(label: String, frames: Array[int]) -> void:
 	)
 
 
-func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = []) -> bool:
+func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Totals = null) -> bool:
 	var game := Match.new(value, null, Match.Board.Format.CLASSIC, tier, style)
 	var replay := Match.new(value, null, Match.Board.Format.CLASSIC, tier, style)
 	var player := Player.new()
 	var shots: Dictionary[StringName, int] = {}
+	var totals := aggregate if aggregate != null else Totals.new()
 	var replies: Dictionary[StringName, int] = {}
 	var wins := Vector2i.ZERO
 	var faults := 0
@@ -202,7 +241,14 @@ func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = [
 		var live := not game.waiting
 		var human_age := game.human_feet.stroke_age
 		var cpu_age := game.cpu_feet.stroke_age
+		var airborne := game.cpu_feet.airborne()
 		game.step(DT, player.move, player.aim, action, player.sprint)
+		if live:
+			totals.live_ticks += 1
+			if game.cpu_feet.energy < game.config.fatigue_threshold:
+				totals.tired_ticks += 1
+			if not airborne and game.cpu_feet.airborne():
+				totals.jumps += 1
 		# Compare the same inputs at both rates. Only repeat held keys.
 		replay.step(DT / 2, player.move, player.aim, action, player.sprint)
 		replay.step(DT / 2, player.move, player.aim, &"", player.sprint)
@@ -217,6 +263,8 @@ func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = [
 			or game.strokes != replay.strokes
 			or game.human != replay.human
 			or game.cpu != replay.cpu
+			or game.cpu_feet.energy != replay.cpu_feet.energy
+			or game.cpu_feet.jump_height != replay.cpu_feet.jump_height
 			or game.bird != replay.bird
 			or game.velocity != replay.velocity
 		):
@@ -246,15 +294,13 @@ func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = [
 	if points == 0 or shots.is_empty() or replies.is_empty():
 		push_error("No completed points or a player never returned a shot")
 		return false
-	if not aggregate.is_empty():
-		aggregate[0] += wins.x
-		aggregate[1] += wins.y
-		aggregate[2] += replies.get(&"clear", 0) + replies.get(&"lift", 0)
-		aggregate[3] += replies.get(&"drop", 0) + replies.get(&"slice", 0) + replies.get(&"net", 0)
-		aggregate[4] += replies.get(&"smash", 0) + replies.get(&"kill", 0)
-		aggregate[5] += replies.get(&"drive", 0)
-		aggregate[6] += faults
-		aggregate[7] += total
+	if aggregate != null:
+		aggregate.wins += wins
+		aggregate.faults += faults
+		aggregate.strokes += total
+		aggregate.longest = maxi(aggregate.longest, longest)
+		for kind: StringName in replies:
+			aggregate.replies[kind] = aggregate.replies.get(kind, 0) + replies[kind]
 		return true
 	print(
 		"%d s, seed %d, human %d CPU %d, %d net faults" % [SECONDS, value, wins.x, wins.y, faults]
@@ -267,5 +313,6 @@ func _session(value := SESSION_SEED, tier := 1, style := 0, aggregate: Array = [
 	)
 	print("Human returns ", shots)
 	print("CPU returns ", replies)
+	print(totals.movement())
 	print("60/120 Hz positions and outcomes agree for %d inputs" % (SECONDS * HZ))
 	return true

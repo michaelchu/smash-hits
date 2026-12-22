@@ -139,7 +139,9 @@ func _serve(short: bool, aim: float) -> void:
 		_finish(Rules.Outcome.SERVICE)
 
 
-func hit(player: int, x: float, depth: float, duration: float, kind: StringName = &"clear") -> void:
+func hit(
+	player: int, x: float, depth: float, duration: float, kind: StringName = &"clear", pace := 1.0
+) -> void:
 	serving = kind == &"serve"
 	var feet := lineup.players[player]
 	hitter = player
@@ -150,7 +152,7 @@ func hit(player: int, x: float, depth: float, duration: float, kind: StringName 
 	clipped_tape = false
 	receiver = 1 - player % 2
 	var target := Vector3(x, 0, depth if player % 2 == CPU else -depth)
-	velocity = _flight.launch(bird, target, duration).limit_length(config.max_launch_speed)
+	velocity = _flight.launch(bird, target, duration).limit_length(config.max_launch_speed * pace)
 	if kind == &"jump_smash":
 		velocity = Shots.jump_launch(bird, velocity, feet, _flight)
 	launch_speed = velocity.length()
@@ -170,16 +172,24 @@ func _return_shot(player: int) -> void:
 		return
 	var width := config.doubles_aim_width if board is Doubles else config.aim_width
 	var x := clampf(feet.swing_aim, -1, 1) * width
-	var shot := Shots.resolve(feet.swing, x, bird, feet, config)
+	var shot := Shots.resolve(
+		feet.swing, x, bird, feet, config, feet.swing_depth, feet.charge_ratio
+	)
 	feet.quality = shot.quality
 	feet.backhand = shot.backhand
-	hit(player, shot.target_x, shot.path.x, shot.path.y, shot.kind)
+	hit(player, shot.target_x, shot.path.x, shot.path.y, shot.kind, shot.pace)
 
 
 func _finish(result: Rules.Outcome) -> void:
+	for feet in lineup.players:
+		if feet.charging or feet.charge_armed:
+			feet.cancel_swing()
 	outcome = result
 	point_contact = bird
-	board.award(Rules.winner(result, receiver))
+	var winner := Rules.winner(result, receiver)
+	board.award(winner)
+	if _controller.singles:
+		_controller.singles.finish_point(winner == CPU)
 	serving = false
 	# A net fault is dead immediately, but the shuttle still falls back
 	# onto the striker's side during the point announcement.
@@ -268,15 +278,23 @@ func _ready_action(near: Command, far: Command) -> void:
 				return
 			&"style":
 				_controller.style = (style + 1) % Tactics.Style.size()
+				_controller.configure_singles(cpu_feet, human_feet)
 				return
 			&"level":
 				_controller.difficulty = (difficulty + 1) % Tactics.Difficulty.size()
+				_controller.configure_singles(cpu_feet, human_feet)
 				return
 	var input := far if far != null and server == CPU else near
 	var manual := server_id == HUMAN or far != null
 	if input.action == &"serve":
-		var short := not manual and lineup.controllers[server_id].choose_serve() == &"short"
-		_serve(short, input.aim if manual else 0.0)
+		var short := (
+			not manual
+			and (
+				lineup.controllers[server_id].choose_serve(board.service_sign(1 - server))
+				== &"short"
+			)
+		)
+		_serve(short, input.aim if manual else (_controller.aim if _controller.singles else 0.0))
 	elif manual and input.action == &"drop":
 		_serve(true, input.aim)
 

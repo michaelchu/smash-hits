@@ -21,10 +21,22 @@ func run(check: Callable, _root: Window) -> bool:
 	return true
 
 
+func _singles(
+	config: Config, value: int, level := 1, style := 0, own := OWN, rival := RIVAL
+) -> Tactics:
+	var ai := Tactics.new(config, value, level, style)
+	var feet := Footwork.new(config, -1, config.cpu_speed)
+	var other := Footwork.new(config, 1, config.human_speed)
+	feet.reset(own)
+	other.reset(rival)
+	ai.configure_singles(feet, other)
+	return ai
+
+
 func _reaction(check: Callable) -> void:
 	var config := Config.new()
-	var left := Tactics.new(config, 45)
-	var right := Tactics.new(config, 45)
+	var left := _singles(config, 45)
+	var right := _singles(config, 45)
 	for tick in 18:
 		left.observe(DT, true, Vector3(-2, 1.6, -1), Vector3.DOWN, OWN, RIVAL)
 		right.observe(DT, true, Vector3(2, 1.6, -1), Vector3.DOWN, OWN, RIVAL)
@@ -35,7 +47,7 @@ func _reaction(check: Callable) -> void:
 	var incoming := Vector3(0, 1.8, -3.5)
 	var last_delay := INF
 	for level in 3:
-		var ai := Tactics.new(config, 6, level)
+		var ai := _singles(config, 6, level)
 		var frames := 0
 		while not ai.wants_swing and frames < 120:
 			ai.observe(DT, true, incoming, Vector3.DOWN, OWN, RIVAL)
@@ -71,7 +83,7 @@ func _prediction(check: Callable) -> void:
 	var incoming := Flight.State.new()
 	var origin := Vector3(-2.4, 2.4, 5.3)
 	incoming.reset(origin, flight.launch(origin, Vector3(1.9, 0, -5.65), 2.0))
-	var ai := Tactics.new(config, 11)
+	var ai := _singles(config, 11)
 	var feet := Footwork.new(config, -1, config.cpu_speed)
 	feet.reset(OWN)
 	var anticipated := false
@@ -97,7 +109,7 @@ func _prediction(check: Callable) -> void:
 	config.cpu_reaction = Vector3.ZERO
 	config.cpu_read_error = Vector3.ZERO
 	var wide := Vector3(2, 1.7, -1.2)
-	ai = Tactics.new(config, 11)
+	ai = _singles(config, 11)
 	ai.observe(DT, true, wide, Vector3.DOWN, OWN, RIVAL)
 	check.call(
 		ai.sprint and ai.direction.x > 0 and ai.direction.length() <= 1.00001,
@@ -115,7 +127,7 @@ func _placement(check: Callable) -> void:
 	var config := Config.new()
 	config.cpu_reaction = Vector3.ZERO
 	config.cpu_read_error = Vector3.ZERO
-	var ai := Tactics.new(config, 17)
+	var ai := _singles(config, 17, 1, 0, Vector3(0, 0, -1.25))
 	var start := Vector3(0, 0, -1.25)
 	for point: Vector3 in [
 		Vector3(0, 2, 0.05),
@@ -161,8 +173,8 @@ func _placement(check: Callable) -> void:
 func _court_position(check: Callable) -> void:
 	var config := Config.new()
 	config.cpu_reaction = Vector3.ZERO
-	var against_front := Tactics.new(config, 29)
-	var against_back := Tactics.new(config, 29)
+	var against_front := _singles(config, 29, 1, 0, OWN, Vector3(-1, 0, 1))
+	var against_back := _singles(config, 29, 1, 0, OWN, Vector3(-1, 0, 6))
 	var more_clears := 0
 	var more_drops := 0
 	for i in 96:
@@ -185,7 +197,7 @@ func _styles(check: Callable) -> void:
 	config.cpu_reaction = Vector3.ZERO
 	var preferred := [&"", &"smash", &"clear", &"drop", &"drive"]
 	for style in preferred.size():
-		var ai := Tactics.new(config, 127, Tactics.Difficulty.NORMAL, style)
+		var ai := _singles(config, 127, Tactics.Difficulty.NORMAL, style)
 		var count: Dictionary[StringName, int] = {}
 		var serves := {}
 		var placed := true
@@ -193,7 +205,14 @@ func _styles(check: Callable) -> void:
 			ai.observe(DT, false, HIGH, Vector3.UP, OWN, RIVAL)
 			ai.observe(DT, true, HIGH, Vector3.DOWN, OWN, RIVAL)
 			placed = placed and ai.wants_swing and ai.aim < 0 and ai.aim >= -1
-			var kind := &"drop" if ai.action == &"slice" else ai.action
+			var kind := ai.action
+			match kind:
+				&"slice", &"fast_drop":
+					kind = &"drop"
+				&"attack_clear":
+					kind = &"clear"
+				&"half_smash":
+					kind = &"smash"
 			count[kind] = count.get(kind, 0) + 1
 			serves[ai.choose_serve()] = true
 		check.call(placed, "Style %d targets open space within the aim bounds" % style)

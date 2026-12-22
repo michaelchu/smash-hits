@@ -1,6 +1,6 @@
 # Practice court
 
-Choose a drill and press **Space** to start eight feeds. Hold the **left or right arrow** toward the gold ring as the shuttle falls. **Get set** appears roughly a quarter of a second before a high contact at full speed. Tap the stroke key as the white marker enters the mint band. **NOW** indicates the shuttle is high enough and in reach. The next feed follows automatically.
+Choose a drill and press **Space** to start eight feeds. **Get set** appears roughly a quarter of a second before a high contact at full speed. Tap the stroke key as the white marker enters the mint band. Use **A** or **D** during the swing to aim at the gold ring. Hold your direction through contact. Add **W** for more depth or **S** for less. **NOW** indicates the shuttle is high enough and in reach. The next feed follows automatically.
 
 For more time, select **Practice speed** before picking a drill. Use the arrow keys to cycle between full speed, 75% and 50%. The whole drill slows down, including the rest between feeds. Try half speed for smashes, then speed up after you can land a few. This setting stays in the practice menu for the session. Regular matches always run at full speed.
 
@@ -9,9 +9,9 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | Clears | J | Hit overhead into alternating back corners. A late lift misses the objective. |
 | Drops | K | Land a soft shot just beyond the net. |
 | Smashes | L | Strike high enough to clear the tape. A jump smash counts too. |
-| Footwork | A or D, then J | Move to each wide feed, brake and clear diagonally to the opposite back corner. |
+| Footwork | A or D, then J | Move to each wide feed and brake. Tap J with the opposite direction to clear diagonally. |
 
-The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and U to jump on an incoming feed. During a feed, Space selects a return at contact. Use the indicated manual key to guarantee the requested shot type at a suitable height. Press **R** to reset a drill. **Space** repeats a completed set.
+The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and U to jump on an incoming feed. During a feed, tap Space for a quick return or hold Space and release on mint to practice a charged shot. The small marker forecasts your landing. The larger gold ring remains the drill target. Use the indicated manual key to guarantee the requested shot type at a suitable height. Press **R** to reset a drill. **Space** repeats a completed set.
 
 ## Reading your results
 

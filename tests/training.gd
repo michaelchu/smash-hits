@@ -23,7 +23,7 @@ func run(check: Callable, _root: Window) -> bool:
 	return true
 
 
-# Play with held arrow keys and one timed press. React 250 ms after the
+# Play with A/D aiming and one timed press. React 250 ms after the
 # advance cue. Footwork also needs A/D movement and room to brake.
 func _play_set(mode: int, hz: int, speed: int) -> bool:
 	var game := Simulation.new()
@@ -52,7 +52,9 @@ func _play_set(mode: int, hz: int, speed: int) -> bool:
 			if is_equal_approx(elapsed, 0.25):
 				action = Training.STROKES[mode]
 			elapsed += coach.speed / hz
-		coach.step(1.0 / hz, move, aim, action)
+		if action == Training.STROKES[mode] or game.human_feet.swing != &"":
+			move = Vector2.RIGHT * aim
+		coach.step(1.0 / hz, move, move.x, action)
 		if coach.attempts != previous:
 			if (
 				not now

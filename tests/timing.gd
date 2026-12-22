@@ -43,9 +43,9 @@ func run(check: Callable, _root: Window) -> bool:
 	timed.receiver = Match.HUMAN
 	timed.bird = timed.human + Vector3.UP * 3.3
 	timed.velocity = Vector3.DOWN * 6
-	timed.step(DT, Vector2.ZERO, -1, &"smash")
+	timed.step(DT, Vector2.LEFT, -1, &"smash")
 	for tick in 7:
-		timed.step(DT, Vector2.ZERO, 1, &"")
+		timed.step(DT, Vector2.RIGHT, 1, &"")
 	check.call(
 		(
 			timed.receiver == Match.HUMAN
@@ -54,10 +54,10 @@ func run(check: Callable, _root: Window) -> bool:
 		),
 		"The tap survives the old eight-tick deadline"
 	)
-	timed.step(7 * DT, Vector2.ZERO, 1, &"")
+	timed.step(7 * DT, Vector2.RIGHT, 1, &"")
 	check.call(
-		timed.receiver == Match.CPU and timed.velocity.x < 0 and timed.human_feet.swing == &"",
-		"A swing holds the initial aim through a short contact window, then clears"
+		timed.receiver == Match.CPU and timed.velocity.x > 0 and timed.human_feet.swing == &"",
+		"A swing uses the updated direction at contact, then clears"
 	)
 
 	var low := Match.new()

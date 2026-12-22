@@ -6,11 +6,10 @@ const Guide := preload("res://src/presentation/return_guide.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const KEYS := [
-	["Space", "Hit"],
-	["WASD", "Move"],
+	["Space", "Hit / Charge"],
+	["WASD", "Move / Aim"],
 	["Shift", "Sprint"],
 	["U", "Jump"],
-	["← →", "Aim"],
 	["J", "Clear"],
 	["K", "Drop"],
 	["L", "Smash"],
@@ -28,6 +27,7 @@ var frozen := false
 var angle := ""
 var review_point := Vector2.INF
 var guide_point := Vector2.INF
+var charge_point := Vector2.INF
 var guide_phase := Guide.Phase.MOVE
 var guide_progress := 0.0
 var show_contact := false
@@ -62,13 +62,40 @@ func _draw() -> void:
 		_shot()
 	if show_keys:
 		_controls()
-	if guide_point.is_finite() and not stalled:
-		_return_cue()
 	if stalled:
 		block(size.x * 0.5 - 134, 360, 268, 60, PANEL)
 		center("Waiting for the other player", size.x * 0.5, 397, 17, PAPER, bold)
-	elif not frame.hint.is_empty() and frame.hint != frame.result:
+		return
+	if frame.live and frame.charging:
+		_charge_cue()
+		return
+	if guide_point.is_finite():
+		_return_cue()
+	if not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
+
+
+func _charge_cue() -> void:
+	var tint := MINT if frame.charge_ready else GOLD
+	# A screen-space outline keeps the estimate visible over white lines,
+	# through the net and at either end of the court.
+	if charge_point.is_finite():
+		draw_circle(charge_point, 15, INK, false, 6, true)
+		draw_circle(charge_point, 15, tint, false, 3, true)
+		draw_circle(charge_point, 5, INK, true, -1, true)
+		draw_circle(charge_point, 3, tint, true, -1, true)
+	var gold := frame.versus and frame.network_side < 0 and frame.receiver == 1
+	var key := "ENTER" if gold else "SPACE"
+	var cue := "RELEASE " + key if frame.charge_ready else "CHARGING"
+	if not charge_point.is_finite() and not frame.charge_ready:
+		cue = "OUT OF REACH"
+	var x := roundf(size.x * 0.5)
+	var y := size.y - (83 if show_keys else 38)
+	block(x - 140, y - 20, 280, 40, PANEL)
+	block(x - 134, y - 14, 144, 28, tint if frame.charge_ready else NAVY)
+	center(cue, x - 62, y + 5, 15, INK if frame.charge_ready else tint, bold)
+	block(x + 22, y - 4, 106, 8, LINE)
+	block(x + 22, y - 4, roundf(106 * clampf(frame.charge, 0, 1)), 8, tint)
 
 
 func _return_cue() -> void:
@@ -227,7 +254,7 @@ func _shot() -> void:
 	block(x, 24, 232, 82, PANEL)
 	block(x, 24, 232, 3, color)
 	var kind := String(pose.stroke).replace("_", " ").to_upper()
-	label(kind, x + 16, 53, 16, color, bold)
+	label(kind, x + 16, 53, 14 if measure(kind, 16, bold) > 120 else 16, color, bold)
 	label("RALLY  %02d" % frame.strokes, x + 144, 52, 13, SOFT, bold)
 	label("%d" % frame.speed, x + 15, 93, 33, PAPER, italic)
 	label("km/h", x + 86, 91, 16, SOFT)
@@ -242,7 +269,7 @@ func _controls() -> void:
 	if frame.versus and frame.network_side < 0:
 		block(0, size.y - 52, size.x, 52, PANEL)
 		label(
-			"MINT   WASD Move   Space Hit   V Jump   C Sprint   Q E Aim   F G H R T Shots",
+			"MINT   WASD Move / Aim   Space Hit / Charge   V Jump   C Sprint   F G H R T Shots",
 			22,
 			size.y - 20,
 			14,
@@ -250,7 +277,7 @@ func _controls() -> void:
 			bold
 		)
 		label(
-			"GOLD   ←↑↓→ Move   Enter Hit   B Jump   N Sprint   U P Aim   J K L I O Shots",
+			"GOLD   ←↑↓→ Move / Aim   Enter Hit / Charge   B Jump   N Sprint   J K L I O Shots",
 			660,
 			size.y - 20,
 			14,

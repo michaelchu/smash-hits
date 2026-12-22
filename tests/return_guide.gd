@@ -14,7 +14,8 @@ func run(check: Callable, root: Window) -> bool:
 	root.add_child(court)
 	var guide := court.view.guide
 	var keys := Keys.new()
-	var game := court.simulation
+	var game := Game.new(Keys.RALLY_SEED)
+	court.start(game)
 	keys._tap(court, KEY_SPACE)
 	check.call(
 		not guide.visible and court.frame.hint == "Recover to centre",
@@ -88,7 +89,7 @@ func run(check: Callable, root: Window) -> bool:
 		"Restart clears the return cue and queued shot"
 	)
 
-	game = Game.new(0)
+	game = Game.new(16)
 	court.start(game)
 	keys._tap(court, KEY_SPACE)
 	for tick in 300:

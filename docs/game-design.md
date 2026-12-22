@@ -4,9 +4,9 @@ An elevated camera shows the whole court. Move early enough to get behind the sh
 
 ## A singles match
 
-1. Choose **Play singles** and set the format, style and difficulty. Space serves high or accepts the opponent’s service. When serving, K starts short. Aim into the diagonal box using the arrows.
-2. Move with WASD. Hold Shift to sprint. For a low return just out of reach, steer toward it and swing to [lunge](movement.md). Hold Left or Right to aim laterally, or release both for the centre.
-3. Tap **Space** to Hit or use a manual shot below. Aim at the moment you tap. Holding the key won’t repeat the swing. The shuttle must still come within reach at a legal height.
+1. Choose **Play singles** and set the format, style and difficulty. Space serves high or accepts the opponent’s service. When serving, K starts short. Hold A or D as you serve to aim within the diagonal box.
+2. Move with WASD. Hold Shift to sprint. For a low return just out of reach, steer toward it and swing to [lunge](movement.md).
+3. Tap **Space** for a quick Hit, hold it to prepare a [charged return](#charging-a-return), or use a manual shot below. The shuttle must still come within reach at a legal height.
 4. A net fault or a shot falling short awards the receiver a point. A glancing tape hit stays live if it crosses. A legal landing on the receiving side awards the hitter a point. The winner serves next after a brief pause. When a game ends, press Space to continue. R restarts the match.
 
 Before the first serve of a singles friendly, C cycles through [five opponent styles](opponents.md), V sets Easy, Normal or Hard, and F changes the format. Each opponent has its own recovery position, serve mix and shot preferences. See the [service, scoring and line rules](rules.md).
@@ -25,15 +25,41 @@ Before the first serve of a singles friendly, C cycles through [five opponent st
 
 The legal window rises with your feet. A high shuttle needs a closer approach. Attacking from deep court can still clip the net. Get behind the shuttle, brake and hit from a balanced stance for control. Stretch, late timing, speed, fatigue and recovery affect accuracy. A pulled clear falls short, a rushed drop sits up and a poorly timed smash loses speed.
 
+## Charging a return
+
+Get behind the shuttle before holding **Space**. Your player brakes, and WASD controls only the target. A and D aim left and right. W and S send the shot deeper or shorter. Combine keys for a diagonal.
+
+The gold ring on the opposite court shows where the shot would land from the first reachable contact, assuming no interception. It follows your aim and updates as the shuttle descends. If you see **OUT OF REACH**, release Space and reposition. The marker works with the return guide off.
+
+**Release Space when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. A release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
+
+![A charged backcourt shot aimed at the right sideline with the mint release cue](screenshots/charge.png)
+
+A hold becomes a charge after 90 ms and fills at 450 ms of game time. A charged release can connect up to 230 ms early, or 250 ms against a soft return. Preparation improves precision and can add up to 8% pace to a balanced drive or grounded smash. A jump smash keeps its own speed bonus. Charge never extends racket reach or triggers a lunge.
+
+## Aiming during a swing
+
+For quick taps and manual strokes, use the direction you want as the racket meets the shuttle. If the shuttle is already in reach, hold that direction as you tap. If you tap early, you can still change your aim until contact. Release all four keys for a centred shot at its natural depth.
+
+**A** aims left and **D** aims right. Add **W** for a deeper shot or **S** for a shorter one. For example, after chasing a shuttle left, tap K with S + D to play a short drop to the right. Once the swing ends, the same keys move you again.
+
+| Shot | W | S |
+| --- | --- | --- |
+| Clear | High, deep clear | Lower punch clear |
+| Smash | Flatter, deeper smash | Steeper smash |
+| Drop | Fast drop | Stop drop close to the net |
+
+The same aiming controls apply to the shot selected by Space. Poor contact can still pull the shuttle off target.
+
 ## Timing a Hit
 
-At full speed, Space can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. A lunge extends the window to 275 ms from the original tap. Manual strokes keep their 125 ms window, with J and K carried through a lunge.
+At full speed, a quick Space release can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. A lunge extends the window to 275 ms from the original tap. Manual strokes keep their 125 ms window, with J and K carried through a lunge.
 
 Arrive early and brake to open up an attack. A balanced high contact produces a smash or forecourt kill. At shoulder height you can drive. At the net, a lower controlled touch plays a soft reply. A stretched, rushed or tired player clears or lifts. A very low lift close to the tape sacrifices depth to get over the net.
 
 ## A rally to try
 
-Clear deep to the right and get behind the return. Move forward for the short reply and play a soft net shot left. If the CPU lifts its reply, recover deep, catch it high and smash right. The [keyboard replay](../tests/scene.gd) exercises this sequence from the default seed. Late or low attacks from deep court can strike the net even when a swing is allowed.
+Clear deep to the right and get behind the return. Move forward for the short reply and play a soft net shot left. If the CPU lifts its reply, recover deep, catch it high and smash right. The [keyboard replay](../tests/scene.gd) exercises this sequence from the fixed test seed 178. Late or low attacks from deep court can strike the net even when a swing is allowed.
 
 ## Learning the timing
 
@@ -42,7 +68,7 @@ Take a short step toward centre after serving so you can cover a fast drive or s
 - **MOVE HERE** marks a place under a high clear or slightly behind a lower interception. Start braking as you enter the ring.
 - **GET SET** means you’re in position. Watch the ring fill as the shuttle approaches.
 - **SPACE** and a shot name mean a tap now can connect. Green predicts an attack, yellow a soft net shot and orange a defensive reply. The preview can change as you move. Manual choices appear when their shorter window opens. You can also intercept outside the ring.
-- **QUEUED** acknowledges a tap while the shuttle travels into reach. Keep your position steady. Changing direction can still cause a miss.
+- **QUEUED** acknowledges a pending shot. Quick taps and manual strokes still allow aim changes until contact.
 
 Choose **Settings → Return guide** from the main menu or pause menu. The game saves your choice on this Mac. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
 

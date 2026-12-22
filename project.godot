@@ -37,11 +37,11 @@ move_back={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":83)]
 }
-aim_left={
+replay_back={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194319)]
 }
-aim_right={
+replay_forward={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194321)]
 }

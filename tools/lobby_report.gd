@@ -31,10 +31,7 @@ func _run() -> void:
 	if host.court.frame.network_side != 0 or guest.court.frame.network_side != 1:
 		push_error("Host and guest roles were not assigned")
 		return
-	var serve := InputEventKey.new()
-	serve.physical_keycode = KEY_SPACE
-	serve.pressed = true
-	host.court._unhandled_input(serve)
+	_serve(host)
 	var next := false
 	for tick in 1000:
 		if tick == 30:
@@ -45,7 +42,7 @@ func _run() -> void:
 			host.court._physics_process(DT)
 		guest.court._physics_process(DT)
 		if guest.court.simulation.score == [1, 0] and guest.court.frame.ready and not next:
-			host.court._unhandled_input(serve)
+			_serve(host)
 			next = true
 		if host.court.link == null or guest.court.link == null:
 			push_error("Connection dropped during play")
@@ -68,6 +65,14 @@ func _run() -> void:
 	guest.free()
 	print("Loopback lobby, delayed commands, shared score, exit and disconnection passed")
 	quit(0)
+
+
+func _serve(host: App) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_SPACE
+	for down in [true, false]:
+		event.pressed = down
+		host.court._unhandled_input(event)
 
 
 func _create() -> App:

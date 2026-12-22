@@ -13,6 +13,7 @@ class Result:
 	var target_x: float
 	var quality: float
 	var backhand: bool
+	var pace := 1.0
 
 
 static func drop(profile: Vector2, contact: Vector3, config: Config) -> Vector2:
@@ -24,7 +25,9 @@ static func drop(profile: Vector2, contact: Vector3, config: Config) -> Vector2:
 	return profile
 
 
-static func smash(x: float, contact: Vector3, config: Config) -> Vector2:
+static func smash(
+	x: float, contact: Vector3, config: Config, half := false, depth_aim := 0.0
+) -> Vector2:
 	# A high forecourt contact can attack a steeper angle. Project the
 	# line through the tape margin, bounded by the playable target depths.
 	var profile := config.smash
@@ -32,14 +35,33 @@ static func smash(x: float, contact: Vector3, config: Config) -> Vector2:
 	if contact.y > height:
 		var depth := absf(contact.z) * height / (contact.y - height)
 		profile.x = clampf(depth, config.min_smash_depth, profile.x)
-	# Estimate flight time from the drag-only distance at full speed.
-	# Very long shots can fall short once the launch speed is capped.
-	var target := Vector3(x, 0.0, -signf(contact.z) * profile.x)
+	# A steep finish still has to pass the tape. Retain half the normal
+	# margin where a lower contact or a longer approach limits the angle.
+	if depth_aim != 0.0:
+		var margin := config.net_height + config.smash_margin * 0.5
+		var floor_depth := absf(contact.z) * margin / maxf(contact.y - margin, 0.01)
+		var limit := minf(profile.x, maxf(floor_depth, config.net_shot.x))
+		profile.x = clampf(
+			profile.x + depth_aim * config.smash_depth_adjustment, limit, config.half_length
+		)
 	var length := config.aerodynamic_length
+	if half:
+		# Keep flight time within the drive window so the slower
+		# smash still leaves the racket on a downward trajectory.
+		profile.y = minf(profile.y, config.half_smash_pace * config.drive.y)
+		# On long diagonals a shorter target keeps the half smash
+		# under the speed cap without resorting to a high arc.
+		var max_length := length * log(1.0 + config.max_launch_speed * profile.y / length)
+		var length_z := sqrt(maxf(0.0, max_length ** 2 - (x - contact.x) ** 2 - contact.y ** 2))
+		profile.x = clampf(length_z - absf(contact.z), config.min_smash_depth, profile.x)
+	# Estimate flight time from the drag-only distance at full speed.
+	var target := Vector3(x, 0.0, -signf(contact.z) * profile.x)
 	var seconds := (
 		length * (exp(contact.distance_to(target) / length) - 1.0) / config.max_launch_speed
 	)
 	profile.y = clampf(seconds, config.min_smash_time, profile.y)
+	if half:
+		profile.y /= config.half_smash_pace
 	return profile
 
 
@@ -91,11 +113,13 @@ static func _clears_tape(point: Vector3, initial: Vector3, flight: Flight) -> bo
 
 static func minimum(action: StringName, config: Config) -> float:
 	match action:
+		&"half_smash":
+			return config.half_smash_height
 		&"smash":
 			return config.smash_height
 		&"drive":
 			return config.drive_height
-		&"slice":
+		&"slice", &"attack_clear", &"fast_drop":
 			return config.slice_height
 	return config.min_contact
 
@@ -157,10 +181,11 @@ static func classify(
 
 static func profile(kind: StringName, x: float, point: Vector3, config: Config) -> Vector2:
 	match kind:
-		&"lift":
-			return config.lift
-		&"drop", &"slice":
-			return drop(config.drop if kind == &"drop" else config.slice, point, config)
+		&"lift", &"attack_clear":
+			return config.lift if kind == &"lift" else config.attack_clear
+		&"drop", &"slice", &"fast_drop":
+			var soft := config.drop if kind == &"drop" else config.slice
+			return drop(config.fast_drop if kind == &"fast_drop" else soft, point, config)
 		&"net":
 			var touch := config.net_shot
 			touch.y -= 0.195 * point.y
@@ -169,15 +194,50 @@ static func profile(kind: StringName, x: float, point: Vector3, config: Config) 
 			var flat := config.drive
 			flat.y += 0.2 * (1.8 - point.y)
 			return flat
-		&"smash", &"jump_smash", &"kill":
-			return smash(x, point, config)
+		&"smash", &"jump_smash", &"kill", &"half_smash":
+			return smash(x, point, config, kind == &"half_smash")
 	return config.clear
+
+
+## Positive depth aims toward the opposing baseline on either side.
+static func _place(
+	kind: StringName, x: float, point: Vector3, config: Config, depth: float
+) -> Vector2:
+	if depth != 0.0 and kind in [&"smash", &"jump_smash", &"kill"]:
+		return smash(x, point, config, false, depth)
+	var path := profile(kind, x, point, config)
+	if depth == 0.0:
+		return path
+	match kind:
+		&"clear":
+			var clear := config.high_clear if depth > 0 else config.attack_clear
+			path = path.lerp(clear, absf(depth))
+		&"drop", &"slice":
+			if depth > 0.0:
+				depth *= smoothstep(config.lift_height, config.smash_height, point.y)
+			var soft := config.fast_drop if depth > 0 else config.stop_drop
+			path = path.lerp(drop(soft, point, config), absf(depth))
+		&"net":
+			if depth > 0.0:
+				depth *= smoothstep(config.hip_height, config.lift_height, point.y)
+			path += config.net_adjustment * depth
+		&"lift":
+			path += config.lift_adjustment * depth
+		&"drive":
+			path += config.drive_adjustment * depth
+	return path
 
 
 ## Resolve once, at the actual contact. Errors follow momentum or reach
 ## direction, so the same input and contact always give the same placement.
 static func resolve(
-	action: StringName, x: float, point: Vector3, feet: Footwork, config: Config
+	action: StringName,
+	x: float,
+	point: Vector3,
+	feet: Footwork,
+	config: Config,
+	depth_aim: float = 0.0,
+	charge := 0.0
 ) -> Result:
 	var auto_hit := action == &"hit"
 	if auto_hit:
@@ -193,7 +253,7 @@ static func resolve(
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)
 	result.target_x = x
-	result.path = profile(result.kind, x, point, config)
+	result.path = _place(result.kind, x, point, config, clampf(depth_aim, -1.0, 1.0))
 
 	var offset := Vector2(point.x - feet.position.x, point.z - feet.position.z)
 	var stretched := smoothstep(0.6, 1.0, offset.length() / config.reach)
@@ -204,17 +264,24 @@ static func resolve(
 	var penalty := (
 		0.22 * stretched + 0.19 * rushed + 0.25 * late + 0.14 * feet.recovery + 0.2 * tired
 	)
+	# Preparation improves precision on a balanced return. A late or
+	# stretched rescue still carries its physical penalty.
+	var boost := clampf(charge, 0, 1) * (1.0 - maxf(stretched, maxf(tired, rushed)))
+	penalty *= 1.0 - 0.35 * boost
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
 	result.backhand = offset.x < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)
 	result.target_x += config.max_placement_error * (1.0 - result.quality) * drift
 	match result.kind:
-		&"drop", &"net", &"slice":
+		&"drop", &"fast_drop", &"net", &"slice":
 			# A hurried soft shot sits up and travels deeper.
 			result.path.x += 0.65 * penalty
 			result.path.y += 0.08 * penalty
-		&"smash", &"jump_smash", &"kill", &"drive":
-			result.path.y *= 1.0 + 0.25 * penalty
+		&"smash", &"half_smash", &"jump_smash", &"kill", &"drive":
+			# Avoid stacking two speed bonuses on a jump smash.
+			if result.kind != &"jump_smash":
+				result.pace += config.charge_pace * boost
+			result.path.y *= (1.0 + 0.25 * penalty) / result.pace
 		_:
 			result.path.x -= 1.25 * penalty
 	if auto_hit and result.kind == &"lift":

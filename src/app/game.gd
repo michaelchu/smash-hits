@@ -55,7 +55,7 @@ func _notification(what: int) -> void:
 		return
 	if court.link:
 		# The other player can still be returning a live shuttle.
-		court.controls.take_action()
+		court.controls.clear()
 		return
 	if court.replay.active:
 		court.stop_replay()
@@ -107,7 +107,7 @@ func _input(event: InputEvent) -> void:
 func _playing(active: bool) -> void:
 	court.set_physics_process(active)
 	court.set_process_unhandled_input(active)
-	court.controls.take_action()
+	court.controls.clear()
 	court.keyboard.clear()
 	court.view._hud.visible = active
 	menu.visible = not active
@@ -128,7 +128,7 @@ func _home() -> void:
 func _pause() -> void:
 	if court.link:
 		court.network_blocked = true
-		court.controls.take_action()
+		court.controls.clear()
 		menu.show_page(
 			&"leave",
 			"Network match",

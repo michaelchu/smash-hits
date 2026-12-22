@@ -50,6 +50,12 @@ extends Resource
 @export var overhead_window := 0.15
 @export var drop_window := 0.25
 @export var rescue_window := 0.275
+## Short presses keep the ordinary Hit and its lunge. Longer holds
+## prepare a planted return, with time measured in simulation seconds.
+@export var charge_threshold := 0.09
+@export var charge_duration := 0.45
+@export var charge_window := 0.23
+@export_range(0.0, 0.15) var charge_pace := 0.08
 @export var swing_cooldown := 0.16
 @export var side_runoff := 0.35
 @export var back_runoff := 0.60
@@ -93,6 +99,15 @@ extends Resource
 @export var net_shot := Vector2(1.12, 1.24)
 @export var slice := Vector2(1.47, 1.32)
 
+@export_group("Directional placement")
+@export var high_clear := Vector2(6.45, 2.25)
+@export var stop_drop := Vector2(1.2, 1.38)
+## Depth and time adjustments for a deeper shot. Reverse for a shorter shot.
+@export var lift_adjustment := Vector2(0.35, 0.12)
+@export var drive_adjustment := Vector2(0.55, -0.025)
+@export var net_adjustment := Vector2(0.22, 0.025)
+@export var smash_depth_adjustment := 0.55
+
 @export_group("Drop timing")
 @export_range(0.1, 6.7) var drop_reference_depth := 5.5
 @export var drop_height_gain := Vector2(0.1, 0.375)
@@ -106,6 +121,18 @@ extends Resource
 @export var smash_margin := 0.105
 @export var min_smash_depth := 1.65
 @export var min_smash_time := 0.20
+
+@export_group("Singles tactics")
+@export var attack_clear := Vector2(6.20, 1.40)
+@export var fast_drop := Vector2(2.4, 1.10)
+@export_range(0.5, 1.0) var half_smash_pace := 0.72
+@export var half_smash_height := 2.2
+@export var singles_awareness := Vector3(0.3, 0.65, 0.95)
+@export var singles_learning := Vector3(0.0, 0.55, 1.0)
+@export var singles_variation := Vector3(0.45, 0.23, 0.12)
+@export var singles_jump_chance := Vector3(0.025, 0.12, 0.23)
+@export var singles_recovery_shift := 0.85
+@export var singles_jump_reserve := 0.35
 
 @export_group("Doubles tactics")
 ## Components correspond to Easy, Normal and Hard.

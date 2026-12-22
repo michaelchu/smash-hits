@@ -87,6 +87,7 @@ func _run() -> void:
 	_court = scene.instantiate() as Court
 	root.add_child(_court)
 	_court.set_physics_process(false)
+	_court.start(Game.new(SceneTest.RALLY_SEED))
 	_game = _court.simulation
 	print("Singles scene load and setup %.2f ms" % ((Time.get_ticks_usec() - start) * 0.001))
 	if _graphics:
@@ -114,7 +115,7 @@ func _run() -> void:
 	_court.free()
 	_court = null
 	if valid and not _graphics:
-		_game = Game.new()
+		_game = Game.new(SceneTest.RALLY_SEED)
 		valid = await _measure("Simulation", SIM_MS)
 	var deadline := Time.get_ticks_msec() + 200
 	for voice in voices:

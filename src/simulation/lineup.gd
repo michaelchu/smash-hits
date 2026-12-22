@@ -56,6 +56,8 @@ func _init(config: Config, seed_value: int, level: int, style: int, format: Kind
 	if _coverage:
 		for id in range(1, 4):
 			controllers[id].configure_doubles(players, id)
+	elif kind == Kind.SINGLES:
+		controllers[1].configure_singles(players[1], players[0])
 
 
 func _player_seed(id: int) -> int:
@@ -187,7 +189,8 @@ func prepare(
 		var feet := players[id]
 		var command := _commands[id]
 		var eligible := id % 2 == team
-		if id == 0 or (id == 1 and far != null):
+		var manual := id == 0 or (id == 1 and far != null)
+		if manual:
 			var input := near if id == 0 else far
 			command.movement = input.movement
 			command.sprint = input.sprint
@@ -201,13 +204,50 @@ func prepare(
 			command.sprint = false
 		if not eligible:
 			continue
-		if command.action == &"jump":
+		if manual:
+			_control(feet, command, id, bird, incoming, new_press)
+		elif command.action == &"jump":
 			feet.jump()
 		elif command.action != &"":
-			var action := &"hit" if command.action == &"serve" else command.action
-			feet.prepare(action, command.aim, bird, command.movement, incoming)
-		elif feet.swing == &"hit":
-			feet.try_rescue(bird, command.movement)
+			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
+
+
+func _control(
+	feet: Footwork, command: Command, id: int, bird: Vector3, incoming: StringName, new_press: bool
+) -> void:
+	# A press starts preparation only on a live return. Holding a serve
+	# through the opponent's shot cannot start a second stroke.
+	if new_press and feet.charging and command.action not in [&"hold", &"release"]:
+		feet.cancel_swing()
+	match command.action:
+		&"serve":
+			feet.begin_charge(command.movement)
+		&"release":
+			feet.release_charge(bird, incoming)
+			if feet.charge_armed:
+				feet.approach = command.movement
+		&"jump":
+			feet.jump()
+		&"", &"hold":
+			if feet.swing == &"hit" and not feet.charge_armed:
+				feet.try_rescue(bird, feet.approach)
+		_:
+			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
+	# A deliberate release locks the displayed target. Ordinary taps
+	# and manual swings can still change direction until contact.
+	if feet.charge_armed:
+		# A direction still held from aiming must not pull the player
+		# away during an early release. A fresh direction can move them.
+		if command.movement == feet.approach:
+			command.movement = Vector2.ZERO
+			command.sprint = false
+		else:
+			feet.approach = Vector2.ZERO
+	elif feet.charging or feet.swing != &"":
+		feet.swing_aim = command.aim
+		feet.swing_depth = signf(command.movement.y) * (-1 if id == 0 else 1)
+		command.movement = Vector2.ZERO
+		command.sprint = false
 
 
 func _observe(
@@ -224,6 +264,8 @@ func _observe(
 	out.movement = Vector2(ai.direction.x, ai.direction.y * mirror.z)
 	out.sprint = ai.sprint
 	out.action = ai.action if receiving and ai.wants_swing else &""
+	if receiving and ai.wants_jump:
+		out.action = &"jump"
 	out.aim = ai.aim
 	if _coverage:
 		var partner := players[id ^ 2].position

@@ -8,10 +8,12 @@ const Actors := preload("res://src/presentation/actors.gd")
 const ReturnGuide := preload("res://src/presentation/return_guide.gd")
 const TrainingTarget := preload("res://src/presentation/training_target.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
+const SinglesOverlay := preload("res://src/ui/singles_overlay.gd")
 const DoublesOverlay := preload("res://src/ui/doubles_overlay.gd")
 const MatchHud := preload("res://src/ui/match_hud.gd")
 const Rules := preload("res://src/simulation/rules.gd")
 
+var singles_overlay: SinglesOverlay
 var overlay: DoublesOverlay
 var target := TrainingTarget.new()
 var guide := ReturnGuide.new()
@@ -41,7 +43,17 @@ func setup(config: Config) -> void:
 	add_child(_hud)
 
 
-func toggle_tactics() -> void:
+func toggle_tactics(doubles: bool) -> void:
+	if not doubles:
+		if singles_overlay:
+			singles_overlay.hide()
+			singles_overlay.queue_free()
+			singles_overlay = null
+		else:
+			singles_overlay = SinglesOverlay.new()
+			singles_overlay.hide()
+			_hud.add_child(singles_overlay)
+		return
 	if overlay:
 		overlay.hide()
 		overlay.queue_free()
@@ -77,7 +89,10 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 	_court.service_guide(frame.ready and frame.drill < 0, frame.receiver_position(), frame.doubles)
 	_hud.review_point = Vector2.INF
 	_hud.guide_point = Vector2.INF
+	_hud.charge_point = Vector2.INF
 	if _hud.replay_progress < 0.0:
+		if frame.live and frame.charging and frame.charge_target.is_finite():
+			_hud.charge_point = camera.unproject_position(frame.charge_target)
 		guide.sync(frame)
 		if guide.visible:
 			_hud.guide_point = camera.unproject_position(
@@ -104,8 +119,15 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		elif _hud.show_contact:
 			_hud.review_point = camera.unproject_position(frame.hitter_pose().contact)
 	_hud.sync(frame)
+	var inspecting := (frame.live or frame.ready) and _hud.replay_progress < 0
+	if singles_overlay:
+		singles_overlay.visible = (
+			inspecting and not frame.doubles and not frame.versus and frame.drill < 0
+		)
+		if singles_overlay.visible:
+			singles_overlay.sync(camera)
 	if overlay:
-		overlay.visible = frame.doubles and (frame.live or frame.ready) and _hud.replay_progress < 0
+		overlay.visible = frame.doubles and inspecting
 		if overlay.visible:
 			overlay.sync(frame, camera)
 

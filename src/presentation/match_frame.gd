@@ -51,6 +51,10 @@ var winner: int
 var outcome: int
 var live: bool
 var swing_pending: bool
+var charging := false
+var charge := 0.0
+var charge_ready := false
+var charge_target := Vector3.INF
 var clipped: bool
 var ready: bool
 var game_over: bool
@@ -58,6 +62,26 @@ var swapped: bool
 
 
 ## A single optional snapshot for developer inspection, outside the replay ring.
+class SinglesPlan:
+	var state: String
+	var intent: String
+	var tendency: String
+	var shot: String
+	var recovery := Vector3.INF
+	var interception := Vector3.INF
+	var target := Vector3.INF
+
+	func capture(lineup: Simulation.Lineup) -> void:
+		var ai := lineup.controllers[1]
+		state = ai.singles.state
+		intent = ai.singles.intent
+		tendency = ai.singles.tendency
+		shot = String(ai.planned_shot).capitalize()
+		recovery = ai.recovery_target
+		interception = ai.interception
+		target = ai.singles.target
+
+
 class DoublesPlan:
 	var formations := PackedStringArray(["", ""])
 	var roles := PackedStringArray(["", "", "", ""])
@@ -111,6 +135,12 @@ func capture(game: Simulation, message: String) -> void:
 	var board := game.board
 	outcome = game.outcome
 	live = not game.waiting
+	# The controller only fills a forecast on live, locally controlled shots.
+	# Clear the last forecast when the replay buffer reuses this frame.
+	charging = false
+	charge = 0.0
+	charge_ready = false
+	charge_target = Vector3.INF
 	clipped = game.clipped_tape
 	ready = game.waiting and game.pause <= 0.0 and not board.game_over
 	human = game.human

@@ -3,6 +3,7 @@ extends Node3D
 signal match_finished(winner: int)
 signal disconnected(message: String)
 
+const ChargeForecast := preload("res://src/presentation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Session := preload("res://src/network/session.gd")
 const Lockstep := preload("res://src/network/lockstep.gd")
@@ -35,6 +36,7 @@ var simulation := Simulation.new()
 var controls := Human.new()
 var view := MatchView.new()
 var frame := Frame.new()
+var _charge_forecast := ChargeForecast.new(simulation.config)
 var _forecast := Contacts.new(Flight.new(simulation.config))
 var _auto_shot: StringName
 var _hit_window := 0.0
@@ -64,11 +66,12 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	view._hud.stalled = false
 	training = practice
 	simulation = game
+	_charge_forecast = ChargeForecast.new(game.config)
 	_forecast = Contacts.new(Flight.new(game.config))
 	view.guide.configure(game.config, INPUT_DELAY if link else 0.0)
 	replay.clear()
 	sound.reset()
-	controls.take_action()
+	controls.clear()
 	view.camera.select(Camera.Angle.END)
 	view._hud.replay_progress = -1.0
 	_present(0.0)
@@ -88,15 +91,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if (
 		OS.is_debug_build()
-		and simulation.kind == Simulation.Kind.DOUBLES
+		and simulation.kind != Simulation.Kind.VERSUS
+		and not training
 		and event is InputEventKey
 		and event.pressed
 		and not event.echo
 		and (event.keycode == KEY_F8 or event.physical_keycode == KEY_F8)
 	):
-		view.toggle_tactics()
-		if view.overlay:
-			view.overlay.plan.capture(simulation.lineup)
+		view.toggle_tactics(frame.doubles)
+		_capture_tactics()
 		return
 	if simulation.kind == Simulation.Kind.VERSUS and not link:
 		keyboard.capture(event)
@@ -110,7 +113,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func start_replay() -> bool:
 	if link or not replay.begin():
 		return false
-	controls.take_action()
+	controls.clear()
 	keyboard.clear()
 	sound.stop_all()
 	view.camera.select(Camera.Angle.SIDELINE)
@@ -135,9 +138,9 @@ func _replay_key(event: InputEvent) -> void:
 		replay.frozen = not replay.frozen
 	elif event.is_action_pressed(&"replay_camera"):
 		view.camera.select((view.camera.angle + 1) % Camera.Angle.size())
-	elif event.is_action_pressed(&"aim_left", true):
+	elif event.is_action_pressed(&"replay_back", true):
 		replay.seek(-1.0 / Replay.RATE if replay.frozen else -1.0)
-	elif event.is_action_pressed(&"aim_right", true):
+	elif event.is_action_pressed(&"replay_forward", true):
 		replay.seek(1.0 / Replay.RATE if replay.frozen else 1.0)
 	else:
 		return
@@ -228,10 +231,41 @@ func _present(delta: float) -> void:
 		frame.attempts = training.attempts
 		frame.targets = training.score
 		frame.summary = training.summary() if training.complete else ""
-	if view.overlay and frame.doubles:
-		view.overlay.plan.capture(simulation.lineup)
+	_capture_charge()
+	_capture_tactics()
 	view.sync(frame, delta)
 	sound.sync(frame, delta)
+
+
+func _capture_charge() -> void:
+	var side := simulation.receiver
+	if simulation.waiting or (link and link.side != side):
+		return
+	var feet := simulation.lineup.players[side]
+	if not feet.charging:
+		return
+	frame.swing_pending = true
+	if feet.charge_time < simulation.config.charge_threshold:
+		return
+	frame.charging = true
+	frame.charge = feet.charge_ratio
+	frame.charge_target = _charge_forecast.predict(simulation, side)
+	var lead := INPUT_DELAY if link else 0.0
+	var window := maxf(
+		simulation.config.charge_window,
+		feet.hit_window(simulation.incoming_stroke(), simulation.bird)
+	)
+	frame.charge_ready = (
+		frame.charge_target.is_finite()
+		and _charge_forecast.seconds <= lead + window - Simulation.MAX_INTERVAL
+	)
+
+
+func _capture_tactics() -> void:
+	if view.overlay and frame.doubles:
+		view.overlay.plan.capture(simulation.lineup)
+	if view.singles_overlay and simulation.kind == Simulation.Kind.SINGLES and not training:
+		view.singles_overlay.plan.capture(simulation.lineup)
 
 
 func _hint() -> String:

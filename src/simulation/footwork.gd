@@ -18,6 +18,15 @@ var quality := 1.0
 var backhand := false
 var swing: StringName = &""
 var swing_aim := 0.0
+var swing_depth := 0.0
+var charging := false
+var charge_time := 0.0
+var charge_armed := false
+var charge_ratio: float:
+	get:
+		return smoothstep(_config.charge_threshold, _config.charge_duration, charge_time)
+
+var approach := Vector2.ZERO
 var _swing_time := 0.0
 var _tap_window := 0.0
 var _air_time := 0.0
@@ -43,9 +52,10 @@ func _init(config: Config, court_side: float, speed: float) -> void:
 func reset(at: Vector3) -> void:
 	position = at
 	velocity = Vector3.ZERO
-	swing = &""
+	cancel_swing()
 	swing_aim = 0.0
-	_swing_time = 0.0
+	swing_depth = 0.0
+	approach = Vector2.ZERO
 	stroke = &""
 	stroke_age = INF
 	contact = Vector3.ZERO
@@ -59,6 +69,20 @@ func reset(at: Vector3) -> void:
 	_lunge_time = 0.0
 	_lunge_direction = Vector3.ZERO
 	_recover_seconds = 0.0
+
+
+## Copy only motion into an independent view-side forecast.
+func copy_motion(other: RefCounted) -> void:
+	position = other.position
+	velocity = other.velocity
+	jump_height = other.jump_height
+	_air_time = other._air_time
+	energy = other.energy
+	recovery = other.recovery
+	_recover_seconds = other._recover_seconds
+	_lunge_direction = other._lunge_direction
+	_lunge_time = other._lunge_time
+	stroke_age = other.stroke_age
 
 
 func airborne() -> bool:
@@ -118,7 +142,7 @@ func _recover(seconds: float) -> void:
 
 
 func hit_window(incoming: StringName, bird: Vector3) -> float:
-	if incoming in [&"drop", &"net", &"slice"]:
+	if incoming in [&"fast_drop", &"drop", &"net", &"slice"]:
 		return _config.drop_window
 	if bird.y - jump_height >= _config.smash_height:
 		return _config.overhead_window
@@ -133,24 +157,66 @@ func try_rescue(bird: Vector3, move: Vector2) -> void:
 		_tap_window = _config.rescue_window
 
 
+func begin_charge(move: Vector2) -> void:
+	if lunging() or charging or swing != &"":
+		return
+	charging = true
+	charge_time = 0.0
+	approach = move
+
+
+func release_charge(bird: Vector3, incoming: StringName) -> void:
+	if not charging:
+		return
+	var duration := charge_time
+	var planted := duration >= _config.charge_threshold
+	cancel_swing()
+	prepare(&"hit", swing_aim, bird, Vector2.ZERO if planted else approach, incoming)
+	if planted and swing == &"hit":
+		charge_armed = true
+		charge_time = duration
+		_swing_time = maxf(_swing_time, _config.charge_window)
+
+
 func prepare(
 	action: StringName, aim: float, bird: Vector3, move: Vector2, incoming: StringName = &""
 ) -> void:
 	if stroke_age < _config.swing_cooldown or lunging():
 		return
-	if action not in [&"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]:
+	if (
+		action
+		not in [
+			&"attack_clear",
+			&"fast_drop",
+			&"half_smash",
+			&"hit",
+			&"clear",
+			&"drop",
+			&"smash",
+			&"drive",
+			&"slice"
+		]
+	):
 		return
+	cancel_swing()
 	swing = action
 	swing_aim = aim
+	swing_depth = 0.0
+	# Remember the approach for delayed rescues. Steering during the
+	# swing can then change the target without redirecting the step.
+	approach = move
 	_tap_window = hit_window(incoming, bird) if action == &"hit" else _config.swing_window
 	_swing_time = _tap_window
 	if action == &"hit":
-		try_rescue(bird, move)
+		try_rescue(bird, approach)
 	elif action in [&"clear", &"drop"]:
 		start_lunge(bird, move)
 
 
 func cancel_swing() -> void:
+	charging = false
+	charge_armed = false
+	charge_time = 0.0
 	swing = &""
 	_swing_time = 0.0
 
@@ -239,6 +305,8 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	velocity = velocity.lerp(_end_velocity, fraction)
 	var dt := fraction * _interval
 	stroke_age += dt
+	if charging:
+		charge_time = minf(_config.charge_duration, charge_time + dt)
 	_swing_time = maxf(0.0, _swing_time - dt)
 	_advance_jump(dt)
 	if _sprinting:
@@ -259,8 +327,13 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 		recovery = maxf(0.0, recovery - dt / _recover_seconds)
 		lunge *= recovery / previous
 
-	if not contacting and _swing_time < TIME_EPSILON and (swing == &"hit" or not lunging()):
-		swing = &""
+	if (
+		swing != &""
+		and not contacting
+		and _swing_time < TIME_EPSILON
+		and (swing == &"hit" or not lunging())
+	):
+		cancel_swing()
 
 
 func stop(dt: float) -> void:

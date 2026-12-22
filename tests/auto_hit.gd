@@ -64,6 +64,7 @@ func _windows(check: Callable) -> void:
 
 
 func _cpu_drop(check: Callable, court: Court) -> void:
+	court.start(Game.new(Keys.RALLY_SEED))
 	var keys := Keys.new()
 	var held := []
 	for tick in 675:
@@ -133,8 +134,12 @@ func _singles(check: Callable, court: Court) -> void:
 	keys._keys([KEY_SPACE], true)
 	court._physics_process(DT)
 	check.call(
-		game.human_feet.swing == &"hit" and not game.human_feet.airborne(),
-		"Space queues Hit during a rally"
+		(
+			game.human_feet.charging
+			and game.human_feet.swing == &""
+			and not game.human_feet.airborne()
+		),
+		"Space prepares a Hit without swinging until release"
 	)
 	var repeat := InputEventKey.new()
 	repeat.physical_keycode = KEY_SPACE
@@ -145,7 +150,9 @@ func _singles(check: Callable, court: Court) -> void:
 			court._unhandled_input(repeat)
 		court._physics_process(DT)
 	keys._keys([KEY_SPACE], false)
-	check.call(game.score == [0, 1], "Holding Space cannot refresh an expired tap")
+	check.call(
+		game.score == [0, 1], "Holding Space through the entire flight never swings automatically"
+	)
 
 	game = _drop(84)
 	court.start(game)

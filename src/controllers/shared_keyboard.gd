@@ -2,9 +2,10 @@ extends RefCounted
 
 ## Two independent sets of physical keys on a shared, screen-relative court.
 const Command := preload("res://src/simulation/player_command.gd")
+const Human := preload("res://src/controllers/human.gd")
 const KEYS := [
-	[KEY_A, KEY_D, KEY_W, KEY_S, KEY_Q, KEY_E, KEY_C],
-	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_U, KEY_P, KEY_N],
+	[KEY_A, KEY_D, KEY_W, KEY_S, KEY_C],
+	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_N],
 ]
 const ACTIONS := [
 	{
@@ -28,12 +29,13 @@ const ACTIONS := [
 ]
 
 var _held: Dictionary[int, bool] = {}
-var _pending: Array[StringName] = [&"", &""]
+var _buttons: Array[Human.Buttons] = [Human.Buttons.new(), Human.Buttons.new()]
 
 
 func clear() -> void:
 	_held.clear()
-	_pending.fill(&"")
+	for buttons in _buttons:
+		buttons.clear()
 
 
 func capture(event: InputEvent) -> void:
@@ -41,10 +43,9 @@ func capture(event: InputEvent) -> void:
 		return
 	var code: int = event.physical_keycode if event.physical_keycode else event.keycode
 	_held[code] = event.pressed
-	if event.pressed:
-		for side in 2:
-			if ACTIONS[side].has(code):
-				_pending[side] = ACTIONS[side][code]
+	for side in 2:
+		if ACTIONS[side].has(code):
+			_buttons[side].capture(ACTIONS[side][code], event.pressed)
 
 
 func _axis(minus: int, plus: int) -> float:
@@ -54,7 +55,6 @@ func _axis(minus: int, plus: int) -> float:
 func command(side: int) -> Command:
 	var keys: Array = KEYS[side]
 	var move := Vector2(_axis(keys[0], keys[1]), _axis(keys[2], keys[3]))
-	var aim := _axis(keys[4], keys[5])
-	var action := _pending[side]
-	_pending[side] = &""
-	return Command.new(move, aim, action, _held.get(keys[6], false))
+	var aim := move.x
+	var action := _buttons[side].take_action()
+	return Command.new(move, aim, action, _held.get(keys[4], false))

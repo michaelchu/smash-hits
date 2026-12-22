@@ -5,6 +5,8 @@ extends RefCounted
 enum Difficulty { EASY, NORMAL, HARD }
 enum Style { ALL_ROUNDER, ATTACKER, DEFENDER, TECHNICIAN, COUNTERATTACKER }
 
+const Singles := preload("res://src/controllers/singles_strategy.gd")
+const SoloMovement := preload("res://src/controllers/singles_movement.gd")
 const DoublesTactics := preload("res://src/controllers/doubles_tactics.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Coverage := preload("res://src/simulation/doubles_coverage.gd")
@@ -24,6 +26,7 @@ const PREFERENCES := [
 	Vector4(2, 8, 1, 2),
 	Vector4(2, 1, 2, 8),
 ]
+const JUMP_WEIGHT := [1.0, 1.45, 0.38, 0.65, 0.42]
 const BASE_DEPTH := [3.45, 3.1, 3.95, 2.9, 3.7]
 const SHORT_SERVE := [0.35, 0.50, 0.15, 0.65, 0.40]
 
@@ -35,6 +38,13 @@ var wants_swing := false
 var action: StringName = &""
 var aim := 0.0
 
+var singles: Singles
+var recovery_target := Vector3.INF
+var interception := Vector3.INF
+var planned_shot: StringName
+var wants_jump := false
+
+var _solo: SoloMovement
 var _doubles: DoublesTactics
 var _early := false
 var _ready_time := 0.0
@@ -67,10 +77,19 @@ func _init(
 
 func restart(seed_value: int) -> void:
 	_rng.seed = seed_value
+	if singles:
+		singles.restart()
 	reset_point()
 
 
 func reset_point() -> void:
+	recovery_target = Vector3.INF
+	interception = Vector3.INF
+	planned_shot = &""
+	wants_jump = false
+	if singles:
+		singles.reset_point()
+		_solo.reset()
 	_receiving = false
 	_goal = Vector2.ZERO
 	_previous = &""
@@ -79,6 +98,13 @@ func reset_point() -> void:
 	action = &""
 	aim = 0.0
 	wants_swing = false
+
+
+func configure_singles(own: Footwork, opponent: Footwork) -> void:
+	singles = Singles.new(
+		_config, difficulty, own, opponent, PREFERENCES[style], SHORT_SERVE[style]
+	)
+	_solo = SoloMovement.new(_config, own, difficulty, BASE_DEPTH[style], JUMP_WEIGHT[style])
 
 
 func configure_doubles(players: Array[Footwork], id: int) -> void:
@@ -91,22 +117,34 @@ func cover(goal: Vector3) -> void:
 	_goal = Vector2(goal.x, goal.z)
 
 
-func choose_serve() -> StringName:
-	if _doubles:
-		return &"short" if _rng.randf() < _config.doubles_short_serve[difficulty] else &"high"
-	return &"short" if _rng.randf() < SHORT_SERVE[style] else &"high"
+func choose_serve(sign_x := 1.0) -> StringName:
+	if singles:
+		var serve := singles.serve(sign_x, _rng)
+		aim = singles.aim
+		planned_shot = &"serve"
+		return serve
+	return &"short" if _rng.randf() < _config.doubles_short_serve[difficulty] else &"high"
 
 
 func observe(
 	dt: float, receiving: bool, bird: Vector3, velocity: Vector3, own: Vector3, opponent: Vector3
 ) -> void:
+	wants_jump = false
+	if singles:
+		singles.observe(bird, velocity, receiving)
 	var position := Vector2(own.x, own.z)
 	if not receiving:
 		_receiving = false
 		wants_swing = false
 		action = &""
 		aim = 0.0
-		_goal = Vector2(opponent.x * 0.18, -BASE_DEPTH[style])
+		if singles:
+			recovery_target = _solo.recovery(bird, velocity, opponent, singles.anticipation)
+			_goal = Vector2(recovery_target.x, recovery_target.z)
+			interception = Vector3.INF
+			planned_shot = _solo.feet.stroke
+		else:
+			_goal = Vector2(opponent.x * 0.18, -BASE_DEPTH[style])
 		_steer(position, false)
 		return
 
@@ -120,6 +158,9 @@ func observe(
 		_offset = Vector2.from_angle(_rng.randf() * TAU) * radius
 		_height = _config.max_contact - _rng.randf() * _config.cpu_read_error[difficulty]
 		_early = _doubles != null and _rng.randf() < _config.doubles_awareness[difficulty]
+		if singles:
+			_solo.read_shot(_rng)
+			planned_shot = &""
 		if _doubles:
 			# A fast downward attack can beat even a well-positioned pair.
 			# Track it while preparing the racket, without slowing the feet.
@@ -146,10 +187,16 @@ func observe(
 		_plan(position, bird, velocity)
 		_replan = _config.cpu_replan[difficulty]
 	_steer(position, _urgent)
+	if singles:
+		if _solo.feet.energy < _config.fatigue_threshold and bird.y > _height:
+			sprint = false
+		wants_jump = _solo.jump_now(dt)
+		if wants_jump:
+			return
 	if _doubles and _ready_time > 0.0:
 		_ready_time -= dt
 		return
-	_prepare_swing(position, bird, velocity, opponent)
+	_prepare_swing(position, bird, velocity)
 
 
 func _steer(position: Vector2, urgent: bool) -> void:
@@ -166,10 +213,14 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 	var speed := _config.cpu_speed
 	_goal = Vector2(bird.x, bird.z)
 	_urgent = false
+	if singles:
+		_solo.begin_plan()
 	for sample in 90:
 		var point := _forecast.position
 		if point.y < _config.min_contact and _forecast.velocity.y <= 0.0:
 			break
+		if singles and _forecast.velocity.y <= 0.0:
+			_solo.consider_jump(point, sample * FORECAST_STEP, _height)
 		var playable := (
 			_forecast.velocity.y <= 0.0
 			or (_early and Coverage.early_window(point, _forecast.velocity, _config))
@@ -192,10 +243,13 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 	var limit := _config.doubles_half_width if _doubles else _config.half_width
 	_goal.x = clampf(_goal.x, -limit, limit)
 	_goal.y = clampf(_goal.y, -_config.half_length, -_config.net_standoff)
+	if singles:
+		interception = Vector3(_goal.x, 0, _goal.y)
 
 
-func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, opponent: Vector3) -> void:
-	if bird.z > -Movement.NET_GAP or bird.y < _config.min_contact or bird.y > _height:
+func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
+	var jump := _solo.feet.jump_height if singles else 0.0
+	if bird.z > -Movement.NET_GAP or bird.y < _config.min_contact or bird.y > _height + jump:
 		return
 	if (
 		velocity.y > 0.0
@@ -211,7 +265,7 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, opponen
 	if lunging:
 		if distance > _config.reach + _config.lunge_distance or bird.y > _config.lunge_height:
 			return
-		if velocity.y >= 0.0:
+		if jump > 0 or velocity.y >= 0.0:
 			return
 		# A fast return coming straight toward us will enter normal reach.
 		# Save a lunge for shuttles that would fall before we can intercept.
@@ -221,53 +275,32 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, opponen
 			return
 		direction = offset.normalized()
 		sprint = false
-		var touch := (
-			-bird.z < _config.net_play_depth
-			and (_doubles.opponents_deep() if _doubles else opponent.z > 4.0)
-		)
-		action = &"drop" if touch and bird.y > 0.85 else &"clear"
+	elif not Movement.reachable(
+		Vector3(position.x, 0.0, position.y), bird - Vector3.UP * jump, _config
+	):
+		return
+	if singles:
+		action = singles.choose(bird, velocity, lunging, _rng)
+		planned_shot = action
+		aim = singles.aim
 	else:
-		if not Movement.reachable(Vector3(position.x, 0.0, position.y), bird, _config):
-			return
-		action = _choose_shot(bird, velocity, opponent, distance / _config.reach)
-
-	# Prefer the open side. Leave a bigger margin when stretching.
-	aim = _aim(bird, opponent, lunging)
-	wants_swing = true
-	_previous = &"drop" if action == &"slice" else action
-
-
-func _aim(bird: Vector3, opponent: Vector3, lunging: bool) -> float:
-	var error := _config.cpu_aim_error[difficulty]
-	if _doubles:
+		if lunging:
+			var touch := -bird.z < _config.net_play_depth and _doubles.opponents_deep()
+			action = &"drop" if touch and bird.y > 0.85 else &"clear"
+		else:
+			action = _doubles_shot(bird, velocity, distance / _config.reach)
+		var error := _config.cpu_aim_error[difficulty]
 		var target := _doubles.placement(bird, action, _config.doubles_awareness[difficulty], _rng)
-		return clampf(
+		aim = clampf(
 			target * (0.75 if lunging else 1.0) + _rng.randf_range(-error, error), -1.0, 1.0
 		)
-	var side := -signf(opponent.x) if absf(opponent.x) > 0.4 else signf(_rng.randf() - 0.5)
-	var width := 0.65 if lunging else Vector3(0.55, 0.78, 0.88)[difficulty]
-	return clampf(side * width + _rng.randf_range(-error, error), -1.0, 1.0)
+		_previous = &"drop" if action == &"slice" else action
+	wants_swing = true
 
 
-func _choose_shot(
-	bird: Vector3, velocity: Vector3, opponent: Vector3, stretch: float
-) -> StringName:
-	var weights: Vector4 = PREFERENCES[style]
+func _doubles_shot(bird: Vector3, velocity: Vector3, stretch: float) -> StringName:
+	var weights := _doubles.preferences(PREFERENCES[style], bird, stretch)
 	var front := -bird.z <= _config.net_play_depth
-	if _doubles:
-		weights = _doubles.preferences(weights, bird, stretch)
-	else:
-		if opponent.z < 2.5:
-			weights.x *= 3.0
-			weights.y *= 0.3
-		elif opponent.z > 4.5:
-			weights.y *= 3.0
-			weights.x *= 0.4
-		if stretch > 0.85:
-			weights.x *= 2.0
-			weights.z *= 0.35
-		if front:
-			weights.z *= 3.0
 	if style == Style.COUNTERATTACKER and velocity.length() > 8.0:
 		weights.w *= 2.0
 	if bird.y < _config.smash_height + maxf(0.0, -bird.z - 3.0) * 0.12:

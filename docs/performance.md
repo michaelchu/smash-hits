@@ -18,7 +18,7 @@ Each workload runs one separate warmup, then three measured rallies. Add `--runs
 
 ## Workload
 
-All runs replay [the scene test's key changes](../tests/scene.gd) at 120 simulation ticks per second, with the default seed and fixed match camera. Each rally lasts 1,040 ticks. The serve, two clears, drop, net shot, lift and smash finish 1–0 in the right rear court. A divergent finish invalidates the run. Replay buffers are populated during warmup and reused on restart.
+All runs replay [the scene test's key changes](../tests/scene.gd) at 120 simulation ticks per second, with the fixed test seed 178 and fixed match camera. Each rally lasts 1,040 ticks. The serve, two clears, drop, net shot, lift and smash finish 1–0 in the right rear court. A divergent finish invalidates the run. Replay buffers are populated during warmup and reused on restart.
 
 - **Simulation tick** times `Game.step` after sampling controls.
 - **Scene tick** times the match controller's physics callback, including control polling, simulation, replay capture, athlete poses, shuttle, hints, HUD and sound requests. Automatic physics callbacks are disabled so each command advances exactly once. Key event injection and restart are outside both tick timers.

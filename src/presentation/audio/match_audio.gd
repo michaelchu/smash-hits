@@ -43,13 +43,13 @@ func impact(kind: StringName, speed_mps: float, point: Vector3) -> void:
 		return
 	var key: StringName
 	match kind:
-		&"kill", &"jump_smash", &"smash":
+		&"kill", &"jump_smash", &"smash", &"half_smash":
 			key = &"smash"
 		&"drive":
 			key = &"drive"
 		&"slice":
 			key = &"slice"
-		&"net", &"drop":
+		&"net", &"drop", &"fast_drop":
 			key = &"touch"
 		&"serve":
 			key = &"serve"

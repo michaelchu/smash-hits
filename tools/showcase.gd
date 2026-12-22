@@ -79,6 +79,8 @@ func _setup(mode: StringName) -> void:
 
 
 func _singles() -> void:
+	court.start(Keyboard.Game.new(Keyboard.RALLY_SEED))
+	court.set_physics_process(false)
 	var held := []
 	var shots := {KEY_SPACE: &"serve", KEY_J: &"clear", KEY_K: &"drop", KEY_L: &"smash"}
 	for i in 1092:
@@ -91,7 +93,7 @@ func _singles() -> void:
 		var move := Vector2(
 			int(KEY_D in held) - int(KEY_A in held), int(KEY_S in held) - int(KEY_W in held)
 		)
-		var aim := int(KEY_RIGHT in held) - int(KEY_LEFT in held)
+		var aim := move.x
 		court.simulation.step(DT, move.normalized(), aim, action, KEY_SHIFT in held)
 		court._present(DT)
 		if i % 2:

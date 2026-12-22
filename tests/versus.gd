@@ -10,6 +10,7 @@ const DT := 1.0 / 120.0
 
 func run(check: Callable, root: Window) -> bool:
 	_inputs(check)
+	_charge(check)
 	_duel(check)
 	_menus(check, root)
 	return true
@@ -31,8 +32,8 @@ func _inputs(check: Callable) -> void:
 		"Two players can move independently and diagonally"
 	)
 	check.call(
-		a.action == &"slice" and b.action == &"smash" and a.aim == -1 and b.aim == 1,
-		"Opposite simultaneous shots hold separate aim"
+		a.action == &"slice" and b.action == &"smash" and a.aim == 1 and b.aim == -1,
+		"Each player aims with movement, ignoring the old aim keys"
 	)
 	check.call(
 		keys.command(0).action == &"" and keys.command(1).action == &"",
@@ -40,6 +41,50 @@ func _inputs(check: Callable) -> void:
 	)
 	keys.clear()
 	check.call(keys.command(0).movement == Vector2.ZERO, "Pause clears held local movement")
+
+
+func _charge(check: Callable) -> void:
+	var human := Keyboard.Human.new()
+	var down := _key(KEY_SPACE)
+	var up := _key(KEY_SPACE)
+	up.pressed = false
+	human.capture(down)
+	check.call(human.command().action == &"serve", "Space sends one initial press")
+	var repeated := _key(KEY_SPACE)
+	repeated.echo = true
+	human.capture(repeated)
+	check.call(
+		human.take_action() == &"hold" and human.take_action() == &"hold",
+		"Holding Space never repeats the press"
+	)
+	human.capture(up)
+	check.call(
+		human.take_action() == &"release" and human.take_action() == &"", "Space releases once"
+	)
+	human.capture(down)
+	human.capture(up)
+	check.call(
+		human.take_action() == &"serve" and human.take_action() == &"release",
+		"A quick tap preserves both edges"
+	)
+	human.capture(down)
+	human.clear()
+	human.capture(up)
+	check.call(human.take_action() == &"", "Clearing input discards the press and stray release")
+	var shared := Keyboard.new()
+	shared.capture(down)
+	shared.capture(_key(KEY_ENTER))
+	check.call(
+		shared.command(0).action == &"serve" and shared.command(1).action == &"serve",
+		"Both local players can press Hit"
+	)
+	shared.capture(up)
+	check.call(
+		shared.command(0).action == &"release" and shared.command(1).action == &"hold",
+		"Mint can release while Gold keeps charging"
+	)
+	shared.clear()
+	check.call(shared.command(1).action == &"", "Clearing local play discards the held charge")
 
 
 func _duel(check: Callable) -> void:

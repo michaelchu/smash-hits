@@ -6,7 +6,7 @@ const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const PROTOCOL := 1
-const RULESET := 5
+const RULESET := 7
 const RATE := 120
 const LEAD := 6
 const CHECK_PERIOD := 240
@@ -15,7 +15,19 @@ const MAGIC := 0x4853  # SH
 const HELLO := 1
 const INPUT := 2
 const SCALE := 32767
-const ACTIONS := [&"", &"serve", &"clear", &"drop", &"drive", &"smash", &"slice", &"jump", &"hit"]
+const ACTIONS := [
+	&"",
+	&"serve",
+	&"clear",
+	&"drop",
+	&"drive",
+	&"smash",
+	&"slice",
+	&"jump",
+	&"hit",
+	&"hold",
+	&"release"
+]
 # A peer can run one input lead ahead, plus its own queued lead.
 const CAPACITY := 2 * (LEAD + 1)
 
@@ -130,7 +142,7 @@ func catch_up_input() -> Command:
 	if not wants_input or _remote.size() <= LEAD + 2:
 		return null
 	var held := _decode(_local.back())
-	held.action = &""
+	held.action = &"hold" if held.action in [&"serve", &"hold"] else &""
 	return held
 
 
@@ -175,6 +187,11 @@ static func _state_tag(game: Simulation) -> int:
 				feet.stroke_age,
 				feet.swing,
 				feet.swing_aim,
+				feet.swing_depth,
+				feet.charging,
+				feet.charge_time,
+				feet.charge_armed,
+				feet.approach,
 				feet.lunge
 			]
 		)

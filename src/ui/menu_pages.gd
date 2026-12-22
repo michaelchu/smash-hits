@@ -141,8 +141,8 @@ static func shared_controls() -> PackedStringArray:
 	return PackedStringArray(
 		[
 			"Controls|Mint     /     Gold",
-			"Move|WASD     /     Arrow keys",
-			"Aim|Q  E     /     U  P",
+			"Move and aim|WASD     /     Arrow keys",
+			"Deep, short|W  S     /     ↓  ↑",
 			"Serve or hit|Space     /     Enter",
 			"Clear, drop, smash|F  G  H     /     J  K  L",
 			"Drive, slice|R  T     /     I  O",
@@ -159,7 +159,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 		menu.show_page(
 			&"help",
 			"Two players",
-			"Both players move in screen directions.",
+			"Hold Hit to charge, aim and release to swing.",
 			[Menu.Entry.new(&"back", "Back")],
 			keys
 		)
@@ -172,20 +172,20 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 		. show_page(
 			&"help",
 			"How to play",
-			"Reach the ring. Tap Space when a shot appears.",
+			"Move into the ring. Hold Space to plant and aim.",
 			[Menu.Entry.new(&"back", "Back")],
 			PackedStringArray(
 				[
 					"Space  /  K|High serve or receive  /  Short serve",
-					"Space in rallies|Hit based on timing and position",
-					"WASD / Shift / ← →|Move  /  Sprint  /  Aim",
-					"Ring colors|Green attack, yellow net, orange defense",
+					"Space in rallies|Tap to hit or release on mint",
+					"WASD  /  Shift|Move  /  Sprint",
+					"Aim with WASD|A D left/right, W S deep/short",
+					"Ring colors|Green attack, yellow net, orange safe",
 					"J  /  K|Clear or lift  /  Drop or net shot",
 					"L  /  U|Smash a high shuttle  /  Jump",
 					"I  /  O|Flat drive  /  Slice",
-					"M|Toggle sound",
+					"M  /  Esc|Mute  /  Pause and settings",
 					replay,
-					"Esc|Pause, settings and main menu",
 				]
 			)
 		)

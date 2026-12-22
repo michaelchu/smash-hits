@@ -13,6 +13,8 @@ class Player:
 	var link := Session.new()
 	var game: Match
 	var history := PackedInt64Array()
+	var preparing := false
+	var released := false
 	var serves := 0
 	var returns := 0
 	var stalls := 0
@@ -128,6 +130,8 @@ func _input(player: Player) -> Command:
 	var link := player.link
 	var command := Command.new()
 	if game.waiting:
+		player.preparing = false
+		player.released = false
 		var starter := 1 if game.board.game_over else game.server
 		if game.pause == 0 and link.side == starter and link.frame % 15 == 0:
 			command.action = &"serve"
@@ -136,9 +140,21 @@ func _input(player: Player) -> Command:
 		var body := game.human if link.side == 0 else game.cpu
 		if absf(body.z) < 4.4:
 			command.movement = Vector2.DOWN if link.side == 0 else Vector2.UP
-		if game.velocity.y < 0 and game.bird.y < 2.9 and link.frame % 8 == 0:
-			command.action = &"clear"
-			command.aim = 0.37
+		if game.velocity.y < 0 and not player.released:
+			# Aim diagonally through contact on both screens, even on
+			# frames without a new shot request.
+			command.movement = (
+				Vector2(1, -1).normalized() if link.side == 0 else Vector2(-1, 1).normalized()
+			)
+			command.aim = signf(command.movement.x)
+			if not player.preparing:
+				player.preparing = true
+				command.action = &"serve"
+			elif game.bird.y < 3.3:
+				player.released = true
+				command.action = &"release"
+			else:
+				command.action = &"hold"
 	return command
 
 
@@ -168,6 +184,8 @@ func _play_frame(player: Player) -> void:
 				game.cpu,
 				game.bird,
 				game.velocity,
+				game.human_feet.charge_time,
+				game.cpu_feet.charge_time,
 				game.receiver,
 				game.score,
 				game.strokes,
