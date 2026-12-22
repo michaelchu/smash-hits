@@ -159,7 +159,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 		menu.show_page(
 			&"help",
 			"Two players",
-			"Hold Hit to charge, aim and release to swing.",
+			"Hold any shot key to aim. Release on mint.",
 			[Menu.Entry.new(&"back", "Back")],
 			keys
 		)
@@ -172,12 +172,12 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 		. show_page(
 			&"help",
 			"How to play",
-			"Move into the ring. Hold Space to plant and aim.",
+			"Hold any shot key to aim. Release on mint.",
 			[Menu.Entry.new(&"back", "Back")],
 			PackedStringArray(
 				[
 					"Space  /  K|High serve or receive  /  Short serve",
-					"Space in rallies|Tap to hit or release on mint",
+					"Space in rallies|Automatic shot selection",
 					"WASD  /  Shift|Move  /  Sprint",
 					"Aim with WASD|A D left/right, W S deep/short",
 					"Ring colors|Green attack, yellow net, orange safe",

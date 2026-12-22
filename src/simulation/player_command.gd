@@ -1,6 +1,17 @@
 extends RefCounted
 
 ## A single sampled input, expressed in the shared court coordinate system.
+# Keyboard preparation is distinct from an immediate stroke requested
+# by a simulation caller. Space also starts service between points.
+const CHARGES := {
+	&"serve": &"hit",
+	&"charge_clear": &"clear",
+	&"charge_drop": &"drop",
+	&"charge_smash": &"smash",
+	&"charge_drive": &"drive",
+	&"charge_slice": &"slice",
+}
+
 var movement: Vector2
 var aim: float
 var action: StringName

@@ -116,7 +116,7 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 			)
 			if not complete:
 				_feed()
-		action = &"hold" if action in [&"serve", &"hold"] else &""
+		action = &"hold" if action == &"hold" or Simulation.Command.CHARGES.has(action) else &""
 		dt -= interval
 
 

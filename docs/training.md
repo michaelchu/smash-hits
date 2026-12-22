@@ -11,7 +11,7 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | Smashes | L | Strike high enough to clear the tape. A jump smash counts too. |
 | Footwork | A or D, then J | Move to each wide feed and brake. Tap J with the opposite direction to clear diagonally. |
 
-The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and U to jump on an incoming feed. During a feed, tap Space for a quick return or hold Space and release on mint to practice a charged shot. The small marker forecasts your landing. The larger gold ring remains the drill target. Use the indicated manual key to guarantee the requested shot type at a suitable height. Press **R** to reset a drill. **Space** repeats a completed set.
+The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and U to jump on an incoming feed. During a feed, tap or hold the indicated manual key. Release on mint to practice a charged shot. Space chooses a shot automatically. The small marker forecasts your landing. The larger gold ring remains the drill target. Press **R** to reset a drill. **Space** repeats a completed set.
 
 ## Reading your results
 

@@ -149,7 +149,7 @@ func _input(player: Player) -> Command:
 			command.aim = signf(command.movement.x)
 			if not player.preparing:
 				player.preparing = true
-				command.action = &"serve"
+				command.action = &"charge_clear" if link.side == 1 else &"serve"
 			elif game.bird.y < 3.3:
 				player.released = true
 				command.action = &"release"

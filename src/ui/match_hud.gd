@@ -84,9 +84,7 @@ func _charge_cue() -> void:
 		draw_circle(charge_point, 15, tint, false, 3, true)
 		draw_circle(charge_point, 5, INK, true, -1, true)
 		draw_circle(charge_point, 3, tint, true, -1, true)
-	var gold := frame.versus and frame.network_side < 0 and frame.receiver == 1
-	var key := "ENTER" if gold else "SPACE"
-	var cue := "RELEASE " + key if frame.charge_ready else "CHARGING"
+	var cue := ("RELEASE " if frame.charge_ready else "CHARGING ") + frame.charge_key
 	if not charge_point.is_finite() and not frame.charge_ready:
 		cue = "OUT OF REACH"
 	var x := roundf(size.x * 0.5)

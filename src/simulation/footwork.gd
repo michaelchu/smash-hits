@@ -20,6 +20,7 @@ var swing: StringName = &""
 var swing_aim := 0.0
 var swing_depth := 0.0
 var charging := false
+var charge_shot: StringName = &"hit"
 var charge_time := 0.0
 var charge_armed := false
 var charge_ratio: float:
@@ -157,10 +158,11 @@ func try_rescue(bird: Vector3, move: Vector2) -> void:
 		_tap_window = _config.rescue_window
 
 
-func begin_charge(move: Vector2) -> void:
+func begin_charge(move: Vector2, shot: StringName) -> void:
 	if lunging() or charging or swing != &"":
 		return
 	charging = true
+	charge_shot = shot
 	charge_time = 0.0
 	approach = move
 
@@ -168,14 +170,17 @@ func begin_charge(move: Vector2) -> void:
 func release_charge(bird: Vector3, incoming: StringName) -> void:
 	if not charging:
 		return
+	var shot := charge_shot
+	var depth := swing_depth
 	var duration := charge_time
 	var planted := duration >= _config.charge_threshold
 	cancel_swing()
-	prepare(&"hit", swing_aim, bird, Vector2.ZERO if planted else approach, incoming)
-	if planted and swing == &"hit":
+	prepare(shot, swing_aim, bird, Vector2.ZERO if planted else approach, incoming)
+	if planted and swing == shot:
+		swing_depth = depth
 		charge_armed = true
 		charge_time = duration
-		_swing_time = maxf(_swing_time, _config.charge_window)
+		_swing_time = maxf(hit_window(incoming, bird), _config.charge_window)
 
 
 func prepare(
@@ -215,6 +220,7 @@ func prepare(
 
 func cancel_swing() -> void:
 	charging = false
+	charge_shot = &"hit"
 	charge_armed = false
 	charge_time = 0.0
 	swing = &""

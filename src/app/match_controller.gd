@@ -248,6 +248,12 @@ func _capture_charge() -> void:
 	if feet.charge_time < simulation.config.charge_threshold:
 		return
 	frame.charging = true
+	var shared := frame.versus and not link
+	if feet.charge_shot == &"hit":
+		frame.charge_key = "ENTER" if shared and side == 1 else "SPACE"
+	else:
+		var keys: Dictionary = Keyboard.ACTIONS[side if shared else 1]
+		frame.charge_key = "%c" % keys.find_key(feet.charge_shot)
 	frame.charge = feet.charge_ratio
 	frame.charge_target = _charge_forecast.predict(simulation, side)
 	var lead := INPUT_DELAY if link else 0.0

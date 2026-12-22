@@ -32,11 +32,11 @@ func _inputs(check: Callable) -> void:
 		"Two players can move independently and diagonally"
 	)
 	check.call(
-		a.action == &"slice" and b.action == &"smash" and a.aim == 1 and b.aim == -1,
+		a.action == &"charge_slice" and b.action == &"charge_smash" and a.aim == 1 and b.aim == -1,
 		"Each player aims with movement, ignoring the old aim keys"
 	)
 	check.call(
-		keys.command(0).action == &"" and keys.command(1).action == &"",
+		keys.command(0).action == &"hold" and keys.command(1).action == &"hold",
 		"Each keyboard consumes only one press"
 	)
 	keys.clear()
@@ -82,6 +82,24 @@ func _charge(check: Callable) -> void:
 	check.call(
 		shared.command(0).action == &"release" and shared.command(1).action == &"hold",
 		"Mint can release while Gold keeps charging"
+	)
+	shared.capture(_key(KEY_F))
+	shared.capture(_key(KEY_L))
+	check.call(
+		shared.command(0).action == &"charge_clear" and shared.command(1).action == &"charge_smash",
+		"Both players can switch to their own manual shot"
+	)
+	var release := _key(KEY_ENTER)
+	release.pressed = false
+	shared.capture(release)
+	check.call(
+		shared.command(1).action == &"hold", "Releasing the old key cannot release the new charge"
+	)
+	release.physical_keycode = KEY_L
+	shared.capture(release)
+	check.call(
+		shared.command(1).action == &"release" and shared.command(0).action == &"hold",
+		"Only the selected manual key releases its shot"
 	)
 	shared.clear()
 	check.call(shared.command(1).action == &"", "Clearing local play discards the held charge")

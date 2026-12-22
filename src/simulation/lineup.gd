@@ -220,8 +220,8 @@ func _control(
 	if new_press and feet.charging and command.action not in [&"hold", &"release"]:
 		feet.cancel_swing()
 	match command.action:
-		&"serve":
-			feet.begin_charge(command.movement)
+		var action when Command.CHARGES.has(action):
+			feet.begin_charge(command.movement, Command.CHARGES[action])
 		&"release":
 			feet.release_charge(bird, incoming)
 			if feet.charge_armed:

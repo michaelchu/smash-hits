@@ -6,8 +6,8 @@ Both sides use the same [movement model](../src/simulation/footwork.gd). Each pl
 
 - Move with WASD. Hold Shift for a sprint. Releasing the keys applies brakes. Start slowing down before you reach the ideal hitting position.
 - Move toward a low shuttle just outside reach and tap Space, J or K. A committed lunge keeps its direction even if you aim across court. The shuttle still needs to enter the normal moving reach cylinder before landing.
-- Hold Space to brake and [charge](game-design.md#charging-a-return). Release to lock your aim and swing. A new direction resumes movement immediately. The original aim direction resumes movement after contact or expiry.
-- During a quick tap or manual swing, WASD controls [placement](game-design.md#aiming-during-a-swing). Your feet carry their momentum and brake on the ground. Movement input resumes at contact or when the swing expires.
+- Hold Space or any manual shot key to brake and [charge](game-design.md#charging-a-return). Release to lock your aim and swing. A new direction resumes movement immediately. The original aim direction resumes movement after contact or expiry.
+- During a quick tap, WASD controls [placement](game-design.md#aiming-during-a-swing). Your feet carry their momentum and brake on the ground. Movement input resumes at contact or when the swing expires.
 - Recover after a wide return. Lunges cost more recovery than a balanced hit, even if the shuttle gets away. A follow-through prevents an instant second swing.
 
 ## Tuning

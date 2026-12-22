@@ -12,6 +12,8 @@ func run(check: Callable, root: Window) -> bool:
 	root.add_child(court)
 	court.set_sound(false)
 	_backcourt(check, court)
+	for key: Key in [KEY_J, KEY_K, KEY_L, KEY_I, KEY_O, KEY_SPACE]:
+		_manual(check, court, key)
 	_cancel(check, court)
 	court.free()
 	_compare(check)
@@ -153,4 +155,50 @@ func _compare(check: Callable) -> void:
 	check.call(
 		fast.launch_speed > tap.launch_speed and fast.human_feet.contact == tap.human_feet.contact,
 		"Balanced preparation adds pace at identical contact"
+	)
+
+
+func _manual(check: Callable, court: Court, key: Key) -> void:
+	var game := _feed()
+	var name := "SPACE" if key == KEY_SPACE else "%c" % key
+	var expected: StringName = Court.Keyboard.ACTIONS[1].get(key, &"smash")
+	court.start(game)
+	var start := game.human
+	_keys._keys([key, KEY_A], true)
+	for tick in 24:
+		court._physics_process(DT)
+	check.call(
+		court.frame.charge_key == name and court.frame.charge_target.x < 0,
+		"%s previews its shot on the left" % name
+	)
+	_keys._keys([KEY_A], false)
+	_keys._keys([KEY_W, KEY_D], true)
+	for tick in 54:
+		court._physics_process(DT)
+	var marker := court.frame.charge_target
+	check.call(
+		game.human == start and game.strokes == 1 and court.frame.charge_ready and marker.x > 0,
+		"%s plants the feet and allows a diagonal adjustment" % name
+	)
+	_keys._keys([key, KEY_W, KEY_D], false)
+	court._physics_process(DT)
+	check.call(
+		(
+			game.human_feet.charge_armed
+			and game.human_feet.swing_depth == 1
+			and game.human_feet.swing_aim == 1
+		),
+		"%s release locks depth and lateral aim" % name
+	)
+	for tick in 330:
+		court._physics_process(DT)
+		if game.waiting:
+			break
+	check.call(
+		game.human_feet.stroke == expected and game.strokes == 2,
+		"%s keeps the selected stroke" % name
+	)
+	check.call(
+		game.waiting and game.point_contact.distance_to(marker) < 0.01,
+		"%s lands at the projected spot" % name
 	)

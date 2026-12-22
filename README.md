@@ -12,7 +12,7 @@ Open **Smash Hits.app** in the local `build` folder if you have the Mac build. F
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the ring marked **MOVE HERE**. Release the movement keys to brake when you see **GET SET**.
-3. For a high return, **hold Space** once in position. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release Space** when the cue turns mint. For quick exchanges, tap Space. For a short drop, move toward the shuttle and tap a little early to lunge.
+3. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For quick exchanges, tap Space. For a short drop, move toward the shuttle and tap a little early to lunge.
 4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 
 ## Controls
@@ -25,7 +25,7 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | Aim during a swing | A / D left or right, W / S deeper or shorter |
 | Aim a serve | A / D left or right |
 | High serve, receive, quick Hit or continue | Tap Space |
-| Plant, aim and swing | Hold Space, aim with WASD, release Space |
+| Plant, aim and swing | Hold Space or a manual shot key, aim with WASD, release on mint |
 | Jump | U |
 | Short serve | K |
 | Clear or lift, drop or net shot, smash | J, K, L |

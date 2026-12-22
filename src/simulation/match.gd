@@ -295,7 +295,7 @@ func _ready_action(near: Command, far: Command) -> void:
 			)
 		)
 		_serve(short, input.aim if manual else (_controller.aim if _controller.singles else 0.0))
-	elif manual and input.action == &"drop":
+	elif manual and input.action in [&"drop", &"charge_drop"]:
 		_serve(true, input.aim)
 
 

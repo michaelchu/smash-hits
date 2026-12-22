@@ -2,6 +2,7 @@ extends RefCounted
 
 const Command := preload("res://src/simulation/player_command.gd")
 const ACTIONS := [
+	&"serve",
 	&"restart",
 	&"format",
 	&"level",
@@ -19,31 +20,35 @@ const ACTIONS := [
 ## Each player owns a separate buffer, including on a shared keyboard.
 class Buttons:
 	var _pending: StringName = &""
-	var _held := false
+	var _held: StringName = &""
 	var _active := false
 
 	func clear() -> void:
 		_pending = &""
-		_held = false
+		_held = &""
 		_active = false
 
 	func capture(action: StringName, pressed: bool) -> void:
-		if action == &"serve":
-			if pressed == _held:
-				return
-			_held = pressed
-		if pressed and _pending != &"restart":
-			_pending = action
+		if not pressed:
+			if action == _held:
+				_held = &""
+			return
+		if _pending == &"restart" or action == _held:
+			return
+		var shot := &"hit" if action == &"serve" else action
+		var charge: Variant = Command.CHARGES.find_key(shot)
+		_held = action if charge != null else &""
+		_pending = charge if charge != null else action
 
 	func take_action() -> StringName:
 		if _pending != &"":
 			var action := _pending
 			_pending = &""
-			_active = action == &"serve"
+			_active = Command.CHARGES.has(action)
 			return action
 		if not _active:
 			return &""
-		if _held:
+		if _held != &"":
 			return &"hold"
 		_active = false
 		return &"release"
@@ -57,15 +62,12 @@ func clear() -> void:
 
 
 func capture(event: InputEvent) -> void:
-	if event.is_action_pressed(&"serve"):
-		_buttons.capture(&"serve", true)
-		return
-	if event.is_action_released(&"serve"):
-		_buttons.capture(&"serve", false)
-		return
 	for action: StringName in ACTIONS:
 		if event.is_action_pressed(action):
 			_buttons.capture(action, true)
+			return
+		if event.is_action_released(action):
+			_buttons.capture(action, false)
 			return
 
 

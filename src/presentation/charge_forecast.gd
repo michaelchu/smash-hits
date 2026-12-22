@@ -35,12 +35,14 @@ func predict(game: Game, side: int) -> Vector3:
 		return Vector3.INF
 	var feet := _feet[side]
 	feet.copy_motion(actual)
-	var point := _contact(game.bird, game.velocity, feet)
+	var point := _contact(
+		game.bird, game.velocity, feet, Shots.minimum(actual.charge_shot, _config)
+	)
 	if not point.is_finite():
 		return Vector3.INF
 	var width := _config.doubles_aim_width if game.kind == Game.Kind.DOUBLES else _config.aim_width
 	var shot := Shots.resolve(
-		&"hit",
+		actual.charge_shot,
 		actual.swing_aim * width,
 		point,
 		feet,
@@ -52,7 +54,7 @@ func predict(game: Game, side: int) -> Vector3:
 	return _landing(point, feet, shot)
 
 
-func _contact(point: Vector3, velocity: Vector3, feet: Feet) -> Vector3:
+func _contact(point: Vector3, velocity: Vector3, feet: Feet, minimum: float) -> Vector3:
 	# Use the same bounded step and moving reach as the actual racket.
 	# Movement inputs while charging change aim only.
 	const DT := Game.MAX_INTERVAL
@@ -67,7 +69,7 @@ func _contact(point: Vector3, velocity: Vector3, feet: Feet) -> Vector3:
 			point - Vector3.UP * feet.jump_height,
 			_path.end.position - Vector3.UP * feet.height_after(DT),
 			_config.reach,
-			_config.min_contact,
+			minimum,
 			_config.max_contact,
 			maxf(0, _config.swing_cooldown - feet.stroke_age) / DT,
 			_config

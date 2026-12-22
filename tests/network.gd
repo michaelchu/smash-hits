@@ -36,7 +36,7 @@ func run(check: Callable, _root: Window) -> bool:
 		)
 	_records(check)
 	check.call(_delayed(), "A stall preserves each queued press and both court sides exactly once")
-	for action: StringName in [&"smash", &"serve", &"hold", &"release"]:
+	for action: StringName in [&"smash", &"serve", &"charge_smash", &"hold", &"release"]:
 		check.call(_catch_up(action), "Catch-up preserves holds and consumes edges for %s" % action)
 	check.call(_comparison(), "Divergent simulation state stops both streams at a shared frame")
 	return true
@@ -199,6 +199,6 @@ func _catch_up(action: StringName) -> bool:
 		and extra.movement == shot.movement
 		and extra.sprint
 		and extra.aim == shot.aim
-		and extra.action == (&"hold" if action in [&"serve", &"hold"] else &"")
+		and extra.action == (&"hold" if action == &"hold" or Command.CHARGES.has(action) else &"")
 		and shot.action == action
 	)

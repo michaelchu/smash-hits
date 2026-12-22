@@ -79,7 +79,7 @@ func _recover(check: Callable, court: Court) -> void:
 		game.human_feet.velocity.x < 0 and game.human_feet.velocity.x > -3,
 		"Changing aim brakes existing momentum"
 	)
-	for tick in 14:
+	for tick in 15:
 		court._physics_process(DT)
 	check.call(
 		game.human_feet.velocity.is_zero_approx(), "Aim cannot accelerate the player during a swing"

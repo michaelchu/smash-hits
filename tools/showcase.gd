@@ -82,14 +82,16 @@ func _singles() -> void:
 	court.start(Keyboard.Game.new(Keyboard.RALLY_SEED))
 	court.set_physics_process(false)
 	var held := []
+	var buttons := Game.Court.Human.Buttons.new()
 	var shots := {KEY_SPACE: &"serve", KEY_J: &"clear", KEY_K: &"drop", KEY_L: &"smash"}
 	for i in 1092:
-		var action: StringName = &""
 		if Keyboard.RALLY.has(i):
-			held = Keyboard.RALLY[i]
-			for key: Key in held:
-				if shots.has(key):
-					action = shots[key]
+			var next: Array = Keyboard.RALLY[i]
+			for key: Key in shots:
+				if (key in held) != (key in next):
+					buttons.capture(shots[key], key in next)
+			held = next
+		var action := buttons.take_action()
 		var move := Vector2(
 			int(KEY_D in held) - int(KEY_A in held), int(KEY_S in held) - int(KEY_W in held)
 		)

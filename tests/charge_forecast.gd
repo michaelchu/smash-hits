@@ -7,6 +7,7 @@ const DT := Game.MAX_INTERVAL
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_height(check)
 	for side in 2:
 		_preview(check, side)
 	return true
@@ -66,3 +67,20 @@ func _preview(check: Callable, side: int) -> void:
 	)
 	game.restart()
 	check.call(preview.predict(game, side) == Vector3.INF, "Restart clears the landing estimate")
+
+
+func _height(check: Callable) -> void:
+	var game := Game.new()
+	game.waiting = false
+	game.receiver = 0
+	game.bird = game.human + Vector3.UP * 1.3
+	game.velocity = Vector3.DOWN
+	var preview := Forecast.new(game.config)
+	game.step(DT, Vector2.ZERO, 0, &"charge_smash")
+	check.call(
+		not preview.predict(game, 0).is_finite(), "A low shuttle cannot advertise a charged smash"
+	)
+	game.step(DT, Vector2.ZERO, 0, &"charge_clear")
+	check.call(
+		preview.predict(game, 0).is_finite(), "Switching to clear previews the available lift"
+	)

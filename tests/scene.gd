@@ -17,14 +17,16 @@ const RALLY := {
 	185: [KEY_A, KEY_S],
 	238: [KEY_S],
 	250: [],
-	362: [KEY_D, KEY_J],
+	361: [KEY_J],
+	362: [KEY_D],
 	363: [],
 	377: [KEY_D, KEY_W],
 	414: [KEY_W],
 	439: [],
 	578: [KEY_D, KEY_W, KEY_SHIFT],
 	635: [KEY_W, KEY_SHIFT],
-	641: [KEY_A, KEY_K],
+	640: [KEY_W, KEY_SHIFT, KEY_K],
+	641: [KEY_A],
 	642: [],
 	656: [KEY_A, KEY_S],
 	715: [KEY_S],
@@ -32,7 +34,8 @@ const RALLY := {
 	737: [KEY_A, KEY_S],
 	800: [KEY_S],
 	805: [],
-	923: [KEY_D, KEY_L],
+	922: [KEY_L],
+	923: [KEY_D],
 	924: [],
 	938: [KEY_D, KEY_W],
 	984: [KEY_D],
@@ -278,6 +281,7 @@ func _versus(check: Callable, court: Court) -> void:
 		"Shared Gold's low return offers the correct stroke types"
 	)
 	_tap(court, KEY_J)
+	court._physics_process(DT)
 	check.call(
 		game.cpu_feet.stroke == &"lift" and court.frame.hint_side() == -1,
 		"Gold can play the advertised lift and the cue clears on contact"

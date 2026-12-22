@@ -15,9 +15,9 @@ Choose **Multiplayer → Share a keyboard**, select a format and start the match
 | Clear, drop, smash | F, G, H | J, K, L |
 | Drive, slice | R, T | I, O |
 
-Hold your Hit key to plant, aim with your movement keys and release to strike. Shared players see the current receiver’s marker. Online, only the returning player sees their marker.
+Hold your Hit key or any manual shot key to plant, aim with your movement keys and release to strike. Shared players see the current receiver’s marker. Online, only the returning player sees their marker.
 
-For manual strokes and quick taps, hold the movement keys toward the target until contact. For example, Mint plays deep right with W + D and Gold with ↓ + →. Release the keys to aim down the middle at the shot’s normal depth. On serves, use left or right to adjust placement in the diagonal service box.
+For quick taps, hold the movement keys toward the target until contact. For example, Mint plays deep right with W + D and Gold with ↓ + →. Release the keys to aim down the middle at the shot’s normal depth. On serves, use left or right to adjust placement in the diagonal service box.
 
 ## Host and join
 
@@ -33,7 +33,7 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Charged returns use ruleset 7, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Charged returns use ruleset 8, so both peers need the updated build.
 
 The host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 
@@ -41,7 +41,7 @@ The host waits for a guest until cancelled. After connecting, eight seconds with
 
 1. Create a [Session](../src/network/session.gd). Call `host(seed, mode, port, address)` or `join(address, port)` from a user action. Show `status` if the call returns an error.
 2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS)`. Both copies must use identical simulation settings.
-3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), hold, release, Hit, jump, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
+3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), manual preparation (one command per stroke), hold, release, Hit, jump, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
 4. Each successful `advance(command, game)` or `catch_up(game)` requires one `game.step_pair(1.0 / 120.0, link.near, link.far)`. Call `catch_up` only after applying a successful normal step. When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
 
 ## Protocol and checks

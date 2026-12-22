@@ -27,11 +27,11 @@ The legal window rises with your feet. A high shuttle needs a closer approach. A
 
 ## Charging a return
 
-Get behind the shuttle before holding **Space**. Your player brakes, and WASD controls only the target. A and D aim left and right. W and S send the shot deeper or shorter. Combine keys for a diagonal.
+Get behind the shuttle and hold **Space** for automatic selection or hold **J** for a clear, **K** for a drop, **L** for a smash, **I** for a drive or **O** for a slice. Your player brakes, and WASD controls only the target. A and D aim left and right. W and S send the shot deeper or shorter. Combine keys for a diagonal.
 
-The gold ring on the opposite court shows where the shot would land from the first reachable contact, assuming no interception. It follows your aim and updates as the shuttle descends. If you see **OUT OF REACH**, release Space and reposition. The marker works with the return guide off.
+The gold ring on the opposite court shows where the shot would land from the first reachable contact, assuming no interception. It follows your aim and updates as the shuttle descends. If you see **OUT OF REACH**, release the key and reposition. If the shuttle is too low for your chosen stroke, try a lower contact shot such as J. The marker works with the return guide off.
 
-**Release Space when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. A release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
+**Release the indicated key when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. A release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
 
 ![A charged backcourt shot aimed at the right sideline with the mint release cue](screenshots/charge.png)
 
@@ -39,7 +39,7 @@ A hold becomes a charge after 90 ms and fills at 450 ms of game time. A charged 
 
 ## Aiming during a swing
 
-For quick taps and manual strokes, use the direction you want as the racket meets the shuttle. If the shuttle is already in reach, hold that direction as you tap. If you tap early, you can still change your aim until contact. Release all four keys for a centred shot at its natural depth.
+For quick taps, use the direction you want as the racket meets the shuttle. If the shuttle is already in reach, hold that direction as you tap. If you tap early, you can still change your aim until contact. Release all four keys for a centred shot at its natural depth.
 
 **A** aims left and **D** aims right. Add **W** for a deeper shot or **S** for a shorter one. For example, after chasing a shuttle left, tap K with S + D to play a short drop to the right. Once the swing ends, the same keys move you again.
 
@@ -53,7 +53,7 @@ The same aiming controls apply to the shot selected by Space. Poor contact can s
 
 ## Timing a Hit
 
-At full speed, a quick Space release can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. A lunge extends the window to 275 ms from the original tap. Manual strokes keep their 125 ms window, with J and K carried through a lunge.
+At full speed, a quick Space release can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. A lunge extends the window to 275 ms from the original tap. Quick manual taps keep their 125 ms window, with J and K carried through a lunge.
 
 Arrive early and brake to open up an attack. A balanced high contact produces a smash or forecourt kill. At shoulder height you can drive. At the net, a lower controlled touch plays a soft reply. A stretched, rushed or tired player clears or lifts. A very low lift close to the tape sacrifices depth to get over the net.
 
@@ -68,7 +68,7 @@ Take a short step toward centre after serving so you can cover a fast drive or s
 - **MOVE HERE** marks a place under a high clear or slightly behind a lower interception. Start braking as you enter the ring.
 - **GET SET** means you’re in position. Watch the ring fill as the shuttle approaches.
 - **SPACE** and a shot name mean a tap now can connect. Green predicts an attack, yellow a soft net shot and orange a defensive reply. The preview can change as you move. Manual choices appear when their shorter window opens. You can also intercept outside the ring.
-- **QUEUED** acknowledges a pending shot. Quick taps and manual strokes still allow aim changes until contact.
+- **QUEUED** acknowledges a pending shot. Quick taps still allow aim changes until contact.
 
 Choose **Settings → Return guide** from the main menu or pause menu. The game saves your choice on this Mac. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
 

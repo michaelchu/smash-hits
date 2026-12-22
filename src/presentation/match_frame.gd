@@ -52,6 +52,7 @@ var outcome: int
 var live: bool
 var swing_pending: bool
 var charging := false
+var charge_key := ""
 var charge := 0.0
 var charge_ready := false
 var charge_target := Vector3.INF
@@ -138,6 +139,7 @@ func capture(game: Simulation, message: String) -> void:
 	# The controller only fills a forecast on live, locally controlled shots.
 	# Clear the last forecast when the replay buffer reuses this frame.
 	charging = false
+	charge_key = ""
 	charge = 0.0
 	charge_ready = false
 	charge_target = Vector3.INF
