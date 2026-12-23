@@ -135,16 +135,21 @@ func _review(check: Callable, court: Controller, keys: Keyboard) -> void:
 	# Check restoration before the next live physics tick.
 	keys._keys([KEY_T], true)
 	keys._keys([KEY_T], false)
+	check.call(not court.replay.active and camera.transform == live, "Replay restores live camera")
+	check.call(active == court.simulation.bird, "Replay leaves live shuttle position untouched")
+	# Godot converts rotations between basis matrices and quaternions when
+	# restoring poses. Compare the reconstructed transforms within float precision.
 	check.call(
-		(
-			not court.replay.active
-			and camera.transform == live
-			and live_bones == _bones(rig)
-			and actors._shuttle.quaternion == live_attitude
-			and active == court.simulation.bird
-		),
-		"Closing a paused replay restores live bones, shuttle and camera"
+		Basis(actors._shuttle.quaternion).is_equal_approx(Basis(live_attitude)),
+		"Replay restores live shuttle orientation"
 	)
+	var restored := _bones(rig)
+	check.call(live_bones.size() == restored.size(), "Replay keeps the live skeleton")
+	for i in mini(live_bones.size(), restored.size()):
+		check.call(
+			live_bones[i].is_equal_approx(restored[i]),
+			"Replay restores bone " + rig.get_bone_name(i)
+		)
 	keys._tap(court, KEY_T)
 	keys._tap(court, KEY_P)
 	keys._tap(court, KEY_LEFT)
