@@ -45,6 +45,14 @@ replay_forward={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194321)]
 }
+call_mine={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":81)]
+}
+call_yours={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":69)]
+}
 serve={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":32)]

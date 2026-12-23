@@ -102,7 +102,7 @@ func _travel(id: int, feet: Footwork, offset: Vector3, time: float) -> float:
 		return motion * time
 	var delay := minf(time, _reaction[id % 2])
 	var motion_config := feet.stats.motion
-	var speed := motion_config.human_speed if id == 0 else motion_config.cpu_speed
+	var speed := feet.top_speed
 	speed *= lerpf(
 		1.0, _config.sprint_ratio, smoothstep(0.0, _config.fatigue_threshold, feet.energy)
 	)

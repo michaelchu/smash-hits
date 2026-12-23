@@ -29,6 +29,7 @@ From the project root, run `godot --headless --script test.gd` with the standard
 | Doubles, independent and paired play | `tools/doubles_report.gd -- matrix` and `tools/doubles_report.gd -- matrix pair` |
 | Single session | `tools/rally_report.gd` |
 | Singles styles, difficulty, shot mix and fatigue | `tools/rally_report.gd -- matrix` |
+| Private singles and doubles rooms with the [relay](web.md#local-online-playtest) running | `tools/room_report.gd` and `tools/four_report.gd` |
 | Host and guest match | `tools/network_report.gd` |
 | Menus, stalls and disconnects | `tools/lobby_report.gd` |
 | CPU budgets | `tools/performance_report.gd -- --check` |

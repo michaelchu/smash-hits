@@ -19,6 +19,11 @@ var mixed := false
 var human_blue := false
 var versus := false
 var network_side := -1
+var network_seat := -1
+var active_seats := 0
+var quality := ""
+var call_id := -1
+var call_action: StringName
 var hitter := -1
 var server_id := 0
 var assigned := 1
@@ -124,7 +129,11 @@ func hitter_pose() -> Pose:
 
 
 func receiver_position() -> Vector3:
-	match assigned:
+	return position_of(assigned)
+
+
+func position_of(id: int) -> Vector3:
+	match id:
 		2:
 			return ally
 		3:

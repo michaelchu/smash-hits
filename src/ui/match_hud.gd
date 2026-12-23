@@ -1,5 +1,6 @@
 extends "res://src/ui/canvas.gd"
 
+const Card := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
@@ -29,6 +30,8 @@ var review_point := Vector2.INF
 var charge_point := Vector2.INF
 var show_contact := false
 var stalled := false
+var you_at := Vector2.ZERO
+var call_at := Vector2.ZERO
 
 
 func sync(current: Frame) -> void:
@@ -53,6 +56,8 @@ func _draw() -> void:
 			block((size.x - width) * 0.5, 24, width, 46, PANEL)
 			center(frame.hint, size.x * 0.5, 54, 18, MINT, bold)
 		return
+	if frame.network_seat >= 0:
+		_four_overlay()
 	if frame.game_over:
 		_result()
 	elif frame.drill < 0 or frame.live:
@@ -61,13 +66,41 @@ func _draw() -> void:
 		_controls()
 	if stalled:
 		block(size.x * 0.5 - 134, 360, 268, 60, PANEL)
-		center("Waiting for the other player", size.x * 0.5, 397, 17, PAPER, bold)
+		center(
+			"Waiting for connection" if frame.network_seat >= 0 else "Waiting for the other player",
+			size.x * 0.5,
+			397,
+			17,
+			PAPER,
+			bold
+		)
 		return
 	if frame.live and frame.charging:
 		_charge_cue()
 		return
 	if not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
+
+
+func _four_overlay() -> void:
+	var seat := frame.network_seat
+	var tint: Color = Card.COLORS[seat]
+	block(24, 176, 252, 32, PANEL)
+	label("YOU   /   " + Card.KITS[seat].to_upper(), 38, 197, 14, tint, bold)
+	var width := measure(frame.quality, 14, bold)
+	label(frame.quality, 262 - width, 197, 14, SOFT, bold)
+	if frame.game_over:
+		return
+	var triangle := PackedVector2Array(
+		[you_at + Vector2(-9, -11), you_at + Vector2(9, -11), you_at]
+	)
+	draw_colored_polygon(triangle, tint)
+	triangle.append(triangle[0])
+	draw_polyline(triangle, INK, 2, true)
+	if frame.call_id >= 0 and frame.call_id % 2 == frame.network_side:
+		var text := "Mine!" if frame.call_action == &"mine" else "Yours!"
+		block(call_at.x - 41, call_at.y - 49, 82, 32, Card.COLORS[frame.call_id])
+		center(text, call_at.x, call_at.y - 27, 17, INK, bold)
 
 
 func _charge_cue() -> void:
@@ -163,7 +196,10 @@ func _score() -> void:
 		block(x, top, 4, 41, tint)
 		if side == serving:
 			draw_circle(Vector2(x + 18, top + 21), 4.0, tint, true, -1.0, true)
-		label(name_text, x + 32, top + 28, 19, PAPER, bold, HORIZONTAL_ALIGNMENT_LEFT, 130.0)
+		if frame.network_seat >= 0:
+			_pair_score(side, x + 30, top)
+		else:
+			label(name_text, x + 32, top + 28, 19, PAPER, bold, HORIZONTAL_ALIGNMENT_LEFT, 130.0)
 		if frame.versus:
 			var energy := frame.energy(side)
 			var bar := tint if energy >= frame.fatigue_threshold else Color("ff8366")
@@ -176,7 +212,7 @@ func _score() -> void:
 			str(frame.score[side]), x + 225, top + 30, 26, INK if side == serving else PAPER, bold
 		)
 	block(x + 4, y + 73, 194, 1, LINE)
-	if not frame.versus:
+	if not frame.versus and frame.network_seat < 0:
 		block(x, y + 116, 252, 4, LINE)
 		block(
 			x,
@@ -198,11 +234,41 @@ func _score() -> void:
 		center(text, x + 126, y + 139, 13, INK, bold)
 
 
+func _pair_score(team: int, x: float, y: float) -> void:
+	var poses := [frame.near_pose, frame.far_pose, frame.ally_pose, frame.rival_pose]
+	for i in 2:
+		var id := team + 2 * i
+		var pose: Frame.Pose = poses[id]
+		var tint: Color = Card.COLORS[id]
+		var text: String = Card.KITS[id]
+		if pose.profile_id:
+			text = Roster.player(pose.profile_id).title.get_slice(" ", 0)
+		if id == frame.network_seat:
+			text = "You"
+		if not frame.active_seats & (1 << id):
+			text = "CPU"
+		label(text, x, y + 23, 14, tint, bold, HORIZONTAL_ALIGNMENT_LEFT, 65)
+		block(x, y + 30, 60, 3, LINE)
+		block(x, y + 30, pose.energy * 60, 3, tint)
+		x += 70
+
+
 func _shot() -> void:
 	var x := size.x - 256
 	if frame.ready:
 		block(x, 24, 232, 118, PANEL)
 		wordmark(x + 16, 52, 21)
+		if frame.network_seat >= 0:
+			label("MIXED DOUBLES" if frame.mixed else "ONLINE DOUBLES", x + 18, 82, 15, SOFT, bold)
+			label(
+				(Card.KITS[frame.server_id] + " serves").to_upper(),
+				x + 18,
+				116,
+				18,
+				Card.COLORS[frame.server_id],
+				italic
+			)
+			return
 		if frame.versus:
 			var mode := "SHARED KEYBOARD" if frame.network_side == -1 else "NETWORK"
 			label(mode, x + 18, 82, 15, SOFT, bold)
@@ -289,6 +355,9 @@ func _controls() -> void:
 		)
 		return
 	var keys: Array = KEYS.slice(0, -1) if frame.network_side >= 0 else KEYS
+	if frame.network_seat >= 0:
+		keys.append(["Q", "Mine"])
+		keys.append(["E", "Yours"])
 	var total := -20.0
 	for item: Array in keys:
 		total += measure(item[0], 14, bold) + measure(item[1], 15) + 42

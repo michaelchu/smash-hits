@@ -60,6 +60,7 @@ func select_player(blue: bool, id := 0, preview := -1) -> void:
 		_hero.equip(id, preview)
 		animate(0.0)
 		return
+	_hero.show()
 	_hero.transform = _transform
 	_hero.kit.skin.layers = _layer
 	_view._actors.partners(false, blue)
@@ -103,8 +104,11 @@ func _light(angles: Vector3, tint: Color, energy: float) -> void:
 	light.light_cull_mask = HERO_LAYER
 
 
-func animate(dt: float) -> void:
+func animate(dt: float, show_hero := true) -> void:
 	if not is_instance_valid(_camera):
+		return
+	_hero.visible = show_hero
+	if not show_hero:
 		return
 	_time += dt
 	var frame := Basis(Vector3.UP, YAW + 0.012 * sin(_time * 0.33))
@@ -160,6 +164,7 @@ func _pose(kit: Kit) -> void:
 func leave() -> void:
 	if not is_instance_valid(_camera):
 		return
+	_hero.show()
 	_hero.transform = _transform
 	_hero.kit.skin.layers = _layer
 	_view.light.light_energy = _energy

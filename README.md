@@ -8,7 +8,9 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 ## Start a rally
 
-[Play Smash Hits](https://goldspanlabs-smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. To invite a friend, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
+[Play Smash Hits](https://goldspanlabs-smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. For online singles, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
+
+For [online doubles](docs/network.md#online-doubles), choose **Multiplayer → Online doubles → Create room**. Friends join from the same doubles menu with your code. Choose seats, then everyone selects **Ready up**. The host selects **Start match**. A CPU takes any remaining seat.
 
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
@@ -29,6 +31,7 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | High serve, receive, quick Hit or continue | Tap Space |
 | Plant, aim and swing | Hold Space or a manual shot key, aim with WASD, release on mint |
 | Jump | U |
+| Call Mine / Yours in online doubles | Q / E |
 | Short serve | K |
 | Clear or lift, drop or net shot, smash | J, K, L |
 | Drive, slice | I, O |
@@ -50,7 +53,7 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 - **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Lineup → Mixed** to play as the woman in blue or the man in mint. Your teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
-- **[Multiplayer](docs/network.md)** supports two-player singles. Share a keyboard, invite a friend to an online room, or use a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
+- **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. Singles also supports sharing a keyboard or playing over a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
 
 ## Develop on macOS
 

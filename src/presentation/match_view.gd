@@ -87,6 +87,14 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		target.position = frame.target + Vector3.UP * 0.017
 		target.scale = Vector3.ONE * frame.radius
 	_court.service_guide(frame.ready and frame.drill < 0, frame.receiver_position(), frame.doubles)
+	if frame.network_seat >= 0:
+		_hud.you_at = camera.unproject_position(
+			frame.position_of(frame.network_seat) + Vector3.UP * 2.1
+		)
+		if frame.call_id >= 0:
+			_hud.call_at = camera.unproject_position(
+				frame.position_of(frame.call_id) + Vector3.UP * 2.1
+			)
 	_hud.review_point = Vector2.INF
 	_hud.charge_point = Vector2.INF
 	if _hud.replay_progress < 0.0:

@@ -5,6 +5,7 @@ signal disconnected(message: String)
 
 const ChargeForecast := preload("res://src/presentation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
+const Four := preload("res://src/network/four_session.gd")
 const Session := preload("res://src/network/session.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const Contacts := preload("res://src/simulation/contacts.gd")
@@ -34,6 +35,7 @@ var simulation := Simulation.new()
 var controls := Human.new()
 var view := MatchView.new()
 var frame := Frame.new()
+var _call: StringName
 var _charge_forecast := ChargeForecast.new(simulation.config)
 var _forecast := Contacts.new(Flight.new(simulation.config))
 var _auto_shot: StringName
@@ -57,6 +59,17 @@ func restart() -> void:
 
 
 func network_match(connection: Session) -> Simulation:
+	if connection is Four:
+		return Simulation.new(
+			connection.seed_value,
+			null,
+			connection.mode,
+			connection.level,
+			0,
+			Simulation.Kind.DOUBLES,
+			Simulation.Lineup.Pair.MIXED_MAN if connection.mixed else Simulation.Lineup.Pair.OPEN,
+			connection.profiles
+		)
 	return Simulation.new(
 		connection.seed_value,
 		null,
@@ -71,6 +84,7 @@ func network_match(connection: Session) -> Simulation:
 
 func start(game: Simulation, practice: Training = null, connection: Session = null) -> void:
 	link = connection
+	_call = &""
 	keyboard.clear()
 	network_blocked = false
 	_wait = 0.0
@@ -83,7 +97,7 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	replay.clear()
 	sound.reset()
 	controls.clear()
-	view.camera.select(Camera.Angle.END, link != null and link.online and link.side == 1)
+	view.camera.select(Camera.Angle.END, link != null and link.online and link.side % 2 == 1)
 	view._hud.replay_progress = -1.0
 	_present(0.0)
 
@@ -102,6 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if (
 		OS.is_debug_build()
+		and not link
 		and simulation.kind != Simulation.Kind.VERSUS
 		and not training
 		and event is InputEventKey
@@ -122,6 +137,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not network_blocked and event.is_action_pressed(&"serve"):
 			link.request_rematch()
 		return
+	if (
+		link is Four
+		and not simulation.waiting
+		and not simulation.serving
+		and simulation.receiver == link.side % 2
+	):
+		if event.is_action_pressed(&"call_mine"):
+			_call = &"mine"
+		elif event.is_action_pressed(&"call_yours"):
+			_call = &"yours"
 	controls.capture(event)
 
 
@@ -183,7 +208,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			stop_replay()
 		return
-	if simulation.kind == Simulation.Kind.VERSUS:
+	if link or simulation.kind == Simulation.Kind.VERSUS:
 		_paired_tick(delta)
 		return
 	var action := controls.take_action()
@@ -207,11 +232,17 @@ func _online_result() -> bool:
 
 
 func _network_command() -> Command:
-	if network_blocked or _online_result():
+	if network_blocked or _online_result() or (link is Four and link.waiting_to_play):
+		_call = &""
 		return Command.new()
 	var sample := controls.command()
+	if _call != &"":
+		# A stroke or release always wins over a simultaneous call.
+		if sample.action == &"" and not simulation.waiting and simulation.receiver == link.side % 2:
+			sample.action = _call
+		_call = &""
 	# The guest camera turns 180 degrees. Both peers simulate in host coordinates.
-	if link.online and link.side == 1:
+	if link.online and link.side % 2 == 1:
 		sample.movement = -sample.movement
 		sample.aim = -sample.aim
 	return sample
@@ -236,7 +267,9 @@ func _paired_tick(dt: float) -> void:
 		start(network_match(link), null, link)
 		network_blocked = blocked
 	var command := _network_command() if link.wants_input else null
-	if link.advance(command, simulation):
+	if link is Four:
+		_four_tick(link, dt, command)
+	elif link.advance(command, simulation):
 		_wait = 0.0
 		view._hud.stalled = false
 		_network_step(dt)
@@ -251,6 +284,20 @@ func _paired_tick(dt: float) -> void:
 		disconnected.emit(link.status)
 
 
+func _four_tick(room: Four, dt: float, command: Command) -> void:
+	if room.waiting_to_play:
+		controls.clear()
+		_call = &""
+	var ticks := room.tick(dt, simulation, command)
+	_wait = 0.0 if ticks else _wait + dt
+	view._hud.stalled = room.reconnecting or _wait >= 0.25
+	if ticks:
+		_present(dt * ticks)
+	else:
+		frame.quality = room.quality
+		view._hud.queue_redraw()
+
+
 func _present(delta: float) -> void:
 	_auto_shot = &""
 	_hit_window = simulation.config.swing_window
@@ -258,7 +305,14 @@ func _present(delta: float) -> void:
 	frame.auto_shot = _auto_shot
 	frame.hit_window = _hit_window
 	frame.competition = competition
-	frame.network_side = link.side if link else -1
+	frame.network_side = link.side % 2 if link else -1
+	frame.network_seat = link.side if link is Four else -1
+	if link is Four:
+		frame.quality = link.quality
+		frame.active_seats = link.active_humans
+		frame.call_id = simulation.lineup.call_id
+		frame.call_action = simulation.lineup.call_action
+		frame.swing_pending = simulation.lineup.players[link.side].swing != &""
 	frame.drill = -1
 	if training:
 		frame.drill = training.drill
@@ -276,8 +330,8 @@ func _present(delta: float) -> void:
 
 
 func _capture_charge() -> void:
-	var side := simulation.receiver
-	if simulation.waiting or (link and link.side != side):
+	var side := link.side if link is Four else simulation.receiver
+	if simulation.waiting or (link and link.side % 2 != simulation.receiver):
 		return
 	var feet := simulation.lineup.players[side]
 	if not feet.charging:
@@ -315,6 +369,8 @@ func _capture_tactics() -> void:
 func _hint() -> String:
 	if simulation.waiting:
 		return _waiting_hint()
+	if link is Four:
+		return _four_hint(link)
 	if simulation.kind == Simulation.Kind.VERSUS:
 		return _versus_hint()
 	if simulation.receiver != Simulation.HUMAN:
@@ -322,7 +378,31 @@ func _hint() -> String:
 	return _return_hint()
 
 
+func _four_hint(room: Four) -> String:
+	if room.waiting_to_play:
+		return "CPU covering    •    Control returns next point"
+	if simulation.receiver != room.side % 2 or simulation.lineup.assigned != room.side:
+		return ""
+	if simulation.lineup.players[room.side].lunging():
+		return ""
+	return _stroke_hint(room.side)
+
+
 func _rematch_hint() -> String:
+	if link is Four:
+		var count := 0
+		var total := 0
+		for id in 4:
+			if link.humans & (1 << id):
+				total += 1
+				count += int(bool(link.votes & (1 << id)))
+		if total < 2:
+			return (
+				"Rematch needs another player    •    %s to leave"
+				% ("P" if OS.has_feature("web") else "Esc")
+			)
+		var action := "Waiting for players" if link.voted else "SPACE    Rematch"
+		return "%s    •    %d / %d ready" % [action, count, total]
 	if link.voted:
 		return "Rematch requested    •    Waiting for opponent"
 	if link.offered:
@@ -361,6 +441,8 @@ func _versus_serve_hint() -> String:
 
 
 func _serve_hint() -> String:
+	if link is Four:
+		return _four_serve()
 	if simulation.kind == Simulation.Kind.DOUBLES:
 		if simulation.server_id == 2:
 			return "SPACE    Partner serves"
@@ -369,6 +451,16 @@ func _serve_hint() -> String:
 	if simulation.server == Simulation.HUMAN:
 		return "SPACE    High serve       K    Short serve"
 	return "SPACE    Receive"
+
+
+func _four_serve() -> String:
+	if simulation.server_id == link.side:
+		return "SPACE    High serve       K    Short serve"
+	if simulation.lineup.assigned == link.side:
+		return "You receive"
+	if simulation.server == link.side % 2:
+		return "Partner serves"
+	return "Partner receives"
 
 
 func _versus_hint() -> String:

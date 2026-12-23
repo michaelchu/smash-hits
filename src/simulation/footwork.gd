@@ -6,6 +6,7 @@ const Modifiers := preload("res://src/players/modifiers.gd")
 const Config := preload("res://src/simulation/config.gd")
 const TIME_EPSILON := 0.0000001
 
+var top_speed: float
 var stats: Modifiers
 var endurance := 1.0
 var exertion := 0.0
@@ -39,7 +40,6 @@ var _sprinting := false
 
 var _config: Config
 var _side: float
-var _top_speed: float
 var _end_position := Vector3.ZERO
 var _end_velocity := Vector3.ZERO
 var _interval := 0.0
@@ -52,7 +52,7 @@ func _init(config: Config, court_side: float, speed: float, modifiers: Modifiers
 	stats = modifiers if modifiers else Modifiers.new(config, 0)
 	_config = stats.motion
 	_side = court_side
-	_top_speed = speed
+	top_speed = speed
 
 
 func reset(at: Vector3) -> void:
@@ -82,7 +82,7 @@ func reset(at: Vector3) -> void:
 func copy_motion(other: RefCounted) -> void:
 	stats = other.stats
 	_config = stats.motion
-	_top_speed = other._top_speed
+	top_speed = other.top_speed
 	endurance = other.endurance
 	position = other.position
 	velocity = other.velocity
@@ -129,7 +129,7 @@ func lunging() -> bool:
 
 
 func start_lunge(target: Vector3, input: Vector2) -> bool:
-	if _top_speed <= 0 or lunging() or recovery > 0.0 or airborne() or energy < _config.lunge_cost:
+	if top_speed <= 0 or lunging() or recovery > 0.0 or airborne() or energy < _config.lunge_cost:
 		return false
 	if target.z * _side <= 0.0 or target.y < _config.min_contact or target.y > _config.lunge_height:
 		return false
@@ -269,7 +269,7 @@ func strike(kind: StringName, point: Vector3) -> void:
 func preview(input: Vector2, dt: float, sprint: bool = false) -> Vector3:
 	_interval = dt
 	var direction := Vector3(input.x, 0.0, input.y).limit_length()
-	var speed := _top_speed
+	var speed := top_speed
 	_sprinting = sprint and not airborne() and not lunging() and not direction.is_zero_approx()
 	if direction.z * _side > 0.0:
 		speed *= lerpf(1.0, _config.backpedal_ratio, direction.z * _side)
@@ -331,7 +331,7 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 		exertion += _config.sprint_drain * dt
 		energy = maxf(0.0, energy - _config.sprint_drain * dt)
 	elif not airborne() and not lunging():
-		var rest := 1.0 - clampf(velocity.length() / maxf(0.1, _top_speed), 0.0, 1.0)
+		var rest := 1.0 - clampf(velocity.length() / maxf(0.1, top_speed), 0.0, 1.0)
 		energy = minf(endurance, energy + rest * dt * _config.idle_recharge)
 	# For a confirmed contact, strike() consumes the shot and starts recovery
 	# after shot resolution, including a hit exactly on the window boundary.

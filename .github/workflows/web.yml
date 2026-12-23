@@ -40,7 +40,7 @@ jobs:
           node --check web/loader.js
           python3 tools/web/build.py
           node --check build/web/game.js
-      - name: Test the relay and two Godot peers
+      - name: Test the relay with singles and doubles clients
         run: |
           go -C tools/relay test -race ./...
           go -C tools/relay build -o "$RUNNER_TEMP/rooms" .
@@ -49,6 +49,7 @@ jobs:
           trap 'kill "$relay"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:9090/healthz
           "$GODOT" --headless --script tools/room_report.gd
+          "$GODOT" --headless --script tools/four_report.gd
       - uses: actions/upload-artifact@v7
         with:
           name: smash-hits-web

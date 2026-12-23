@@ -5,32 +5,45 @@ extends RefCounted
 const Menu := preload("res://src/ui/menu.gd")
 const Pages := preload("res://src/ui/menu_pages.gd")
 const Session := preload("res://src/network/session.gd")
+const Four := preload("res://src/app/doubles_lobby.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
 var menu: Menu
+var doubles: Four
 var athlete := 0
 var link: Session
 var format := Board.Format.QUICK
 var address := Session.LOCAL
 var port := Session.PORT
 var code := ""
+var _four := false
 var _local := PackedStringArray()
 var _replace := true
 
 
 func _init(overlay: Menu) -> void:
 	menu = overlay
+	doubles = Four.new(menu)
 
 
 func show() -> void:
 	close()
 	code = ""
+	_four = false
 	var items: Array[Menu.Entry] = [
 		Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on one keyboard."),
 		Menu.Entry.new(
-			&"create_room", "Create room", "Online", "Get a private code to share with a friend."
+			&"create_room", "Create room", "Singles", "Get a private code to share with a friend."
 		),
-		Menu.Entry.new(&"join_room", "Join room", "Online", "Enter a friend’s six-character code."),
+		Menu.Entry.new(
+			&"join_room", "Join room", "Singles", "Enter a friend’s six-character code."
+		),
+		Menu.Entry.new(
+			&"online_doubles",
+			"Online doubles",
+			"2–4 players",
+			"Create or join a private doubles room."
+		),
 	]
 	if not menu.browser:
 		items.append(
@@ -49,7 +62,7 @@ func show() -> void:
 		)
 	)
 	items.append(Menu.Entry.new(&"back", "Back"))
-	menu.show_page(&"multiplayer", "Multiplayer", "Two-player singles", items)
+	menu.show_page(&"multiplayer", "Multiplayer", "Singles and doubles", items)
 
 
 func choose(action: StringName, direction: int) -> void:
@@ -58,6 +71,23 @@ func choose(action: StringName, direction: int) -> void:
 	match action:
 		&"local":
 			_keyboard(0)
+		&"online_doubles":
+			_four = true
+			code = ""
+			menu.show_page(
+				&"doubles_online",
+				"Online doubles",
+				"Play with friends. Open seats fill with CPU.",
+				[
+					Menu.Entry.new(
+						&"open_room", "Create room", "", "Invite friends and choose the teams."
+					),
+					Menu.Entry.new(
+						&"join_room", "Join room", "", "Enter the host’s six-character code."
+					),
+					Menu.Entry.new(&"cancel", "Back")
+				]
+			)
 		&"create_room":
 			_create_room(0)
 		&"join_room":
@@ -149,17 +179,18 @@ func _join_room(hint := "Type the six-character code and press Enter.") -> void:
 	menu.show_page(
 		&"join_room",
 		"Join room",
-		"Online singles     /     " + _player_name(),
+		("Online doubles" if _four else "Online singles") + "     /     " + _player_name(),
 		[field, Menu.Entry.new(&"enter_room", "Connect"), Menu.Entry.new(&"cancel", "Back")]
 	)
 
 
-static func _room_url() -> String:
+static func _room_url(four := false) -> String:
+	var path := "/doubles" if four else "/rooms"
 	if not OS.has_feature("web"):
-		return "wss://goldspanlabs-smash-hits.fly.dev/rooms"
+		return "wss://goldspanlabs-smash-hits.fly.dev" + path
 	var location := JavaScriptBridge.get_interface("location")
 	var host := String(location.host)
-	return ("wss://" if location.protocol == "https:" else "ws://") + host + "/rooms"
+	return ("wss://" if location.protocol == "https:" else "ws://") + host + path
 
 
 func _open_room(create: bool) -> void:
@@ -167,14 +198,24 @@ func _open_room(create: bool) -> void:
 		_join_room("Enter all six characters to join the room.")
 		return
 	close()
-	link = Session.new()
-	if link.open_room(_room_url(), "" if create else code, format, athlete) != OK:
+	link = Four.Room.new() if _four else Session.new()
+	if link.open_room(_room_url(_four), "" if create else code, format, athlete) != OK:
 		problem(link.status)
 		return
 	refresh_room()
 
 
 func refresh_room() -> void:
+	if link is Four.Room:
+		if menu.page not in [&"connecting", &"four"]:
+			menu.show_page(
+				&"connecting",
+				"Online doubles",
+				"Connecting…",
+				[Menu.Entry.new(&"cancel", "Cancel")]
+			)
+		doubles.refresh(link)
+		return
 	var invitation := link.side == 0 and not link.room_code.is_empty()
 	var title := "Room " + link.room_code if invitation else "Online singles"
 	if menu.heading == title and menu.subtitle == link.status:
@@ -299,6 +340,7 @@ func problem(status: String) -> void:
 
 
 func close() -> void:
+	menu.room = null
 	if link:
 		link.close()
 		link = null

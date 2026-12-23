@@ -64,12 +64,14 @@ static func cue_color(frame: Frame, state: Phase) -> Color:
 
 
 func sync(frame: Frame) -> void:
-	var side := frame.network_side if frame.versus else 0
+	var side := frame.network_side if frame.versus or frame.network_seat >= 0 else 0
 	if (
 		not enabled
 		or not frame.live
 		or (side >= 0 and frame.receiver != side)
-		or frame.assigned == 2
+		or (
+			frame.assigned != frame.network_seat if frame.network_seat >= 0 else frame.assigned == 2
+		)
 	):
 		reset()
 		return

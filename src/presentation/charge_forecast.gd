@@ -28,12 +28,12 @@ func _init(config: Config) -> void:
 
 func predict(game: Game, side: int) -> Vector3:
 	seconds = INF
-	if game.waiting or game.receiver != side or (game.serving and game.lineup.assigned != side):
+	if game.waiting or game.receiver != side % 2 or (game.serving and game.lineup.assigned != side):
 		return Vector3.INF
 	var actual := game.lineup.players[side]
 	if not actual.charging:
 		return Vector3.INF
-	var feet := _feet[side]
+	var feet := _feet[side % 2]
 	feet.copy_motion(actual)
 	var point := _contact(
 		game.bird, game.velocity, feet, Shots.minimum(actual.charge_shot, _config)

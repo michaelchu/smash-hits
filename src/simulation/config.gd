@@ -135,6 +135,8 @@ extends Resource
 @export var singles_jump_reserve := 0.35
 
 @export_group("Doubles tactics")
+@export var doubles_serve_delay := 1.25
+@export var doubles_call_duration := 1.2
 ## Components correspond to Easy, Normal and Hard.
 @export var doubles_shift := Vector3(0.35, 0.7, 1.0)
 @export var doubles_defense_time := Vector3(0.56, 0.455, 0.405)

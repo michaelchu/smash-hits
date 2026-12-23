@@ -12,6 +12,34 @@ A disconnect ends the room. Create a fresh room to play again. No accounts, publ
 
 The [relay](../tools/relay/main.go) pairs two sockets using CREATE and JOIN. ROOM returns the code and START triggers the host handshake. Each client runs the match and validates its peer's records. The server forwards commands and coordinates consent with REMATCH, OFFER and AGAIN. Fresh handshakes delimit rounds so commands still arriving from the old match cannot enter the new one. Input validation and state checks cannot prevent a modified client from cheating. The relay holds up to 128 rooms in memory and closes each connected room after two hours, including rematches.
 
+## Online doubles
+
+Open [Smash Hits](https://goldspanlabs-smash-hits.fly.dev/) in a desktop browser on each device. Keep each game visible and use the same release on all devices. Go to **Multiplayer → Online doubles**. One person selects **Create room** and shares the six-character code privately. Everyone else selects **Join room** in the doubles menu. Anyone with the code can take an open seat during setup.
+
+| Players | Setup |
+| --- | --- |
+| Two friends against the CPU | Select **Choose seat** and sit on the same team. Mint and blue form Team A, gold and coral form Team B. |
+| Two players with CPU partners | Sit on opposite teams. |
+| Three players | Join any three seats. The CPU covers the fourth. |
+| Four players | Take all seats. Select an occupied seat to request a swap. The other player selects your seat to accept. |
+
+Choose a **Player** before readying up. Each named athlete can appear once. Classic can be repeated. The host can change the format, CPU difficulty and lineup. In mixed doubles, mint and coral are men, blue and gold are women. Moving seats or changing lineup can reset an incompatible profile to Classic. Hosts can reserve an empty seat for the CPU in **Choose seat** or reopen it to a friend.
+
+Everyone selects **Ready up**, including the host. Team or settings changes clear readiness. Once everyone is ready the host selects **Start match**. At least two humans must join. Any open seats fill with CPU players.
+
+- Each team faces up the screen. A triangle identifies your athlete. The four stamina bars appear by the score. The number in milliseconds under the score shows round-trip time to the relay.
+- Only the designated server starts a point. A CPU server serves automatically. Only the designated receiver may return the serve. During a rally either teammate may take the shot.
+- Press **Q** for **Mine!** or **E** for **Yours!** when your team is receiving during a rally. Your partner sees the call. It directs CPU coverage and the guide. Human partners keep full control.
+- Use **P** in the browser or **Esc** on desktop to leave. If the host goes, another player becomes host. At the match result, each remaining human presses **Space** to rematch. At least two humans must remain.
+
+### Reconnecting
+
+Keep the same tab open after a brief connection loss. The game attempts to reclaim your seat for up to 30 seconds. The CPU takes over during the outage. Once caught up, you resume at a point boundary. Reloading, closing the tab or intentionally disconnecting discards the private recovery credential. A new round invalidates the previous round’s reconnect ticket. Lobby connections must rejoin by code. Deploying or restarting the Machine clears all rooms.
+
+### Doubles timing
+
+The [Go relay](../tools/relay/doubles.go) accepts up to 64 doubles rooms. Setup expires after five minutes and each round after two hours. The server chooses a common input buffer from the slowest lobby round-trip time plus 25 ms, rounded up to 12–32 ticks at 120 Hz. It orders input from every human into a single frame, including a mask for AI control. The [client](../src/network/four_session.gd) runs the four-player simulation locally. Delayed input can briefly stall play. A watchdog removes inactive connections. A state mismatch ends the match. The relay keeps the last 40 seconds of commands for replay during recovery and stores no persistent match state.
+
 ## Share a keyboard
 
 Choose **Multiplayer → Share a keyboard**, select a format and start the match. Both players move in screen directions. Each player's stamina appears under their name. The serving player has a dot next to their score. Press **Esc** for replay, controls, settings or a restart. Switching away pauses a shared match.
@@ -39,7 +67,7 @@ Use the same game build on both sides. The host plays the near side and chooses 
 
 Networking starts only when a player hosts or joins a match. The default address is `127.0.0.1` on TCP port `28427` for two instances on one computer. For a trusted private network, the host can bind a specific local IPv4 address in `10.x.x.x`, `172.16.x.x` through `172.31.x.x`, or `192.168.x.x`. The guest connects to the same address. A host accepts one peer and stops listening. The connection carries unencrypted game commands and has no account authentication.
 
-## Timing and recovery
+## Singles timing and recovery
 
 [Lockstep](../src/network/lockstep.gd) schedules commands 12 ticks ahead for online rooms (100 ms at 120 Hz) and six ticks ahead on LAN (50 ms). Each queue starts with neutral frames for that duration. Both peers apply the same decoded commands in frame order, including their own movement and aim. When a command is missing, both athletes and the shuttle wait. Play resumes automatically once both commands for that frame are available.
 
@@ -49,14 +77,14 @@ The stroke hint projects the visible flight, jump and current movement through t
 
 A LAN host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 
-## Controller integration
+## Singles controller integration
 
 1. Create a [Session](../src/network/session.gd). Call `open_room(url, code, mode, athlete_id)` with an empty code to create or a six-character code to join. For LAN, call `host(seed, mode, port, address, athlete_id)` or `join(address, port, athlete_id)` from a user action. Show `status` if the call returns an error.
 2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS, Match.Lineup.Pair.OPEN, link.profiles)`. Both copies must use identical simulation settings.
 3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), manual preparation (one command per stroke), hold, release, Hit, jump, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
 4. Each successful `advance(command, game)` or `catch_up(game)` requires one `game.step_pair(1.0 / 120.0, link.near, link.far)`. Call `catch_up` only after applying a successful normal step. When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
 
-## Protocol and checks
+## Singles protocol and checks
 
 Each record is 20 bytes. The initial exchange confirms the protocol, ruleset, seed, scoring format, tick rate, input lead, comparison interval and both profile IDs. The interval occupies bytes 16–17. The host sets its profile at byte 18 and the guest supplies byte 19 in the reply. Both IDs must exist in the local roster. Profiles and endurance contribute to the state tag. Input records carry a 32-bit frame number, signed 16-bit movement and aim axes, a stroke ID, sprint flag and state tag. Each incoming queue holds at most 26 records online or 14 on LAN. The receiver rejects duplicate, skipped and malformed frames. Update the ruleset number when simulation changes affect playback.
 
@@ -65,3 +93,6 @@ Every 240 frames, both players include a 32-bit comparison of shuttle, footwork 
 The [regular tests](../tests/network.gd) use memory only. Run `godot --headless --script tools/network_report.gd` to start two real TCP peers on a temporary loopback port. The [report](../tools/network_report.gd) compares frame histories under uneven polling, tests service and returns from both sides, and completes a Quick match and rematch transition. It also checks disconnection, deliberate divergence, timeout, fragmented records and duplicate rejection. This test exercises a single machine.
 
 Run `godot --headless --script tools/lobby_report.gd` for a [second loopback check](../tools/lobby_report.gd) through the menus and match controllers. A session between two physical Macs still needs a separate playtest.
+
+
+For doubles, start the [local relay](web.md#local-online-playtest) and run `godot --headless --script tools/four_report.gd`. The report checks co-op, three humans, four-player mixed, swaps, host migration, recovery and a rematch from match point. Use `-- wss://goldspanlabs-smash-hits.fly.dev/doubles` to check the public relay. Run `go -C tools/relay test -race ./...` for both relay protocols.

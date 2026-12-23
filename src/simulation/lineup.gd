@@ -26,6 +26,10 @@ var players: Array[Footwork] = []
 var controllers: Array[Tactics] = []
 var assigned := 1
 var striker := -1
+var four_seats := false
+var call_id := -1
+var call_action: StringName
+var call_time := 0.0
 
 var _config: Config
 var _coverage: Coverage
@@ -35,6 +39,7 @@ var _handoff := false
 var _review := 0.0
 var _commands: Array[Command] = []
 var _seed: int
+var _manual := 1
 
 
 func _init(
@@ -60,7 +65,7 @@ func _init(
 		var speed := stats.motion.human_speed if controlled else stats.motion.cpu_speed
 		players.append(Footwork.new(config, 1.0 if id % 2 == 0 else -1.0, speed, stats))
 		_commands.append(Command.new())
-		if id == 0:
+		if id == 0 and not _coverage:
 			controllers.append(null)
 		else:
 			var profile := Tactics.Style.ALL_ROUNDER if id == ALLY else style
@@ -70,7 +75,7 @@ func _init(
 			controllers.append(Tactics.new(stats.motion, _player_seed(id), skill, profile))
 
 	if _coverage:
-		for id in range(1, 4):
+		for id in 4:
 			controllers[id].configure_doubles(players, id)
 	elif kind == Kind.SINGLES:
 		controllers[1].configure_singles(players[1], players[0])
@@ -99,11 +104,13 @@ func _player_seed(id: int) -> int:
 func restart() -> void:
 	for feet in players:
 		feet.endurance = 1.0
-	for id in range(1, controllers.size()):
-		controllers[id].restart(_player_seed(id))
+	for id in controllers.size():
+		if controllers[id]:
+			controllers[id].restart(_player_seed(id))
 
 
 func rest(game_break: bool) -> void:
+	_clear_call()
 	var refill := _config.game_rest if game_break else _config.point_rest
 	for feet in players:
 		if feet.stats.id:
@@ -120,8 +127,9 @@ func rest(game_break: bool) -> void:
 
 
 func reset_point(board: Board) -> void:
+	_clear_call()
 	for id in players.size():
-		if id > 0:
+		if controllers[id]:
 			controllers[id].reset_point()
 		var side := 1 if id % 2 == 0 else -1
 		var x := board.service_sign(id) * _config.service_stance
@@ -137,6 +145,41 @@ func reset_point(board: Board) -> void:
 		_coverage.forecast = players[assigned].position
 		_serving = true
 		_handoff = false
+
+
+## Every slot can change hands. Keep motion, energy, positioning and randomness
+## intact across a takeover, but discard a disconnected player's pending shot.
+func set_controls(inputs: Array[Command], board: Board) -> void:
+	if not four_seats:
+		four_seats = true
+		var level := controllers[1].difficulty
+		if level != PARTNER_LEVEL:
+			controllers[ALLY].difficulty = level
+			_coverage = Coverage.new(_config, level, level)
+			_coverage.forecast = players[assigned].position
+			_strategy = Strategy.new(_config, level, level)
+			_strategy.reset(players, board.server_id(), board.receiver_id())
+	for id in 4:
+		var human := inputs[id] != null
+		if human == _is_manual(id):
+			continue
+		_manual ^= 1 << id
+		var feet := players[id]
+		feet.top_speed = feet.stats.motion.human_speed if human else feet.stats.motion.cpu_speed
+		feet.cancel_swing()
+		controllers[id].reset_point()
+		if call_id == id:
+			_clear_call()
+
+
+func _is_manual(id: int) -> bool:
+	return (_manual & (1 << id)) != 0
+
+
+func _clear_call() -> void:
+	call_time = 0.0
+	call_action = &""
+	call_id = -1
 
 
 func formation_name(team: int) -> String:
@@ -178,6 +221,7 @@ func next_shot(
 		)
 		_strategy.next_shot(players, hitter, assigned, bird, velocity, serving)
 		if possession_changed:
+			_clear_call()
 			for feet in players:
 				feet.cancel_swing()
 
@@ -186,19 +230,26 @@ func next_shot(
 ## Only one automatic rescue per flight. A deliberate interception always
 ## remains legal, including after a handoff.
 func _coordinate(dt: float, team: int, bird: Vector3, velocity: Vector3) -> void:
-	if team == 0 and not _serving:
+	if not _serving and _is_manual(team) != _is_manual(team + 2):
 		_review -= dt
-		var human := players[0]
-		var partner := players[ALLY]
+		var id := team if _is_manual(team) else team + 2
+		var human := players[id]
+		var partner := players[id ^ 2]
 		if (
-			assigned == ALLY
+			assigned != id
 			and human.swing != &""
 			and _coverage.can_intercept(human, bird, velocity, Shots.minimum(human.swing, _config))
 		):
-			assigned = 0
+			assigned = id
 			_handoff = true
 			partner.cancel_swing()
-		elif not _handoff and _review <= 0 and human.swing == &"" and partner.swing == &"":
+		elif (
+			not _handoff
+			and call_id < 0
+			and _review <= 0
+			and human.swing == &""
+			and partner.swing == &""
+		):
 			_review = _config.cpu_replan[controllers[ALLY].difficulty]
 			_review_assignment(bird, velocity)
 	_strategy.update(players, assigned, bird, dt)
@@ -211,18 +262,40 @@ func _review_assignment(bird: Vector3, velocity: Vector3) -> void:
 	var offset := original.slide(Vector3.UP) - runner.position
 	# Let a human visibly running into the lane claim it, without
 	# treating a stationary player near the flight as a request.
-	if other == 0 and runner.velocity.dot(offset) <= 0.0:
+	if _is_manual(other) and runner.velocity.dot(offset) <= 0.0:
 		return
 	if (
 		offset.length() + _config.doubles_rotation_gap
 		>= players[assigned].position.distance_to(original.slide(Vector3.UP))
 	):
 		return
-	if _coverage.chaser(0, players, bird, velocity, assigned) == other:
+	if _coverage.chaser(assigned % 2, players, bird, velocity, assigned) == other:
 		assigned = other
 		_handoff = true
 	else:
 		_coverage.forecast = original
+
+
+## Calls are advice to a human partner. They steer AI coverage, but never
+## change legal reach, force a swing or override the service diagonal.
+func _call(inputs: Array[Command], team: int, dt: float, new_press: bool) -> void:
+	if call_id >= 0:
+		call_time -= dt
+		if call_time <= 0.0:
+			_clear_call()
+	if _serving or not new_press:
+		return
+	for id in range(team, 4, 2):
+		var sample := inputs[id]
+		if not sample or sample.action not in [&"mine", &"yours"]:
+			continue
+		call_id = id
+		call_action = sample.action
+		call_time = _config.doubles_call_duration
+		assigned = id if sample.action == &"mine" else id ^ 2
+		if assigned == id and not _is_manual(id ^ 2):
+			players[id ^ 2].cancel_swing()
+		break
 
 
 func prepare(
@@ -231,40 +304,40 @@ func prepare(
 	bird: Vector3,
 	velocity: Vector3,
 	cpu_enabled: bool,
-	near: Command,
-	far: Command,
+	inputs: Array[Command],
 	new_press: bool,
 	incoming: StringName
 ) -> void:
-	for id in players.size():
-		# The near player's committed swing is now visible. Decide both
-		# teams' coverage before any AI plans its next step.
-		if id == 1 and _coverage:
-			_coordinate(dt, team, bird, velocity)
-		var feet := players[id]
+	if four_seats:
+		_call(inputs, team, dt, new_press)
+	# Sample all humans before either pair's AI plans the next step.
+	for id in inputs.size():
+		var sample := inputs[id]
+		if sample == null:
+			continue
 		var command := _commands[id]
-		var eligible := id % 2 == team
-		var manual := id == 0 or (id == 1 and far != null)
-		if manual:
-			var input := near if id == 0 else far
-			command.movement = input.movement
-			command.sprint = input.sprint
-			command.aim = input.aim
-			command.action = input.action if new_press else &""
-		elif cpu_enabled:
-			_observe(id, dt, team, bird, velocity, command)
-		else:
+		command.movement = sample.movement
+		command.sprint = sample.sprint
+		command.aim = sample.aim
+		command.action = sample.action if new_press else &""
+		if id % 2 == team:
+			_control(players[id], command, id, bird, incoming, new_press)
+	if _coverage:
+		_coordinate(dt, team, bird, velocity)
+	for id in players.size():
+		if id < inputs.size() and inputs[id] != null:
+			continue
+		var command := _commands[id]
+		if not cpu_enabled:
 			command.movement = Vector2.ZERO
 			command.action = &""
 			command.sprint = false
-		if not eligible:
 			continue
-		if manual:
-			_control(feet, command, id, bird, incoming, new_press)
-		elif command.action == &"jump":
-			feet.jump()
+		_observe(id, dt, team, bird, velocity, command)
+		if command.action == &"jump":
+			players[id].jump()
 		elif command.action != &"":
-			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
+			players[id].prepare(command.action, command.aim, bird, command.movement, incoming)
 
 
 func _control(
@@ -272,6 +345,8 @@ func _control(
 ) -> void:
 	# A press starts preparation only on a live return. Holding a serve
 	# through the opponent's shot cannot start a second stroke.
+	if command.action in [&"mine", &"yours"]:
+		command.action = &"hold" if feet.charging else &""
 	if new_press and feet.charging and command.action not in [&"hold", &"release"]:
 		feet.cancel_swing()
 	match command.action:
@@ -300,7 +375,7 @@ func _control(
 			feet.approach = Vector2.ZERO
 	elif feet.charging or feet.swing != &"":
 		feet.swing_aim = command.aim
-		feet.swing_depth = signf(command.movement.y) * (-1 if id == 0 else 1)
+		feet.swing_depth = signf(command.movement.y) * (-1 if id % 2 == 0 else 1)
 		command.movement = Vector2.ZERO
 		command.sprint = false
 
@@ -314,7 +389,7 @@ func _observe(
 	var other := players[1 - id % 2].position
 	# The tactical model reads a far-side court. Mirror only longitudinal
 	# coordinates for a near-side partner. X is still screen right.
-	var mirror := Vector3(1, 1, -1) if id == ALLY else Vector3.ONE
+	var mirror := Vector3(1, 1, -1) if id % 2 == 0 else Vector3.ONE
 	ai.observe(dt, receiving, bird * mirror, velocity * mirror, own * mirror, other * mirror)
 	out.movement = Vector2(ai.direction.x, ai.direction.y * mirror.z)
 	out.sprint = ai.sprint

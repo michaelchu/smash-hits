@@ -36,6 +36,7 @@ const ACTIONS := [
 	&"charge_drive",
 	&"charge_slice"
 ]
+const FOUR_ACTIONS := ACTIONS + [&"mine", &"yours"]
 # A peer can run one input lead ahead, plus its own queued lead.
 const CAPACITY := 2 * (LEAD + 1)
 const ONLINE_CAPACITY := 2 * (ONLINE_LEAD + 1)
@@ -104,20 +105,27 @@ static func valid_hello(bytes: PackedByteArray, online := false) -> bool:
 func submit(command: Command, game: Simulation = null) -> PackedByteArray:
 	if not wants_input or command == null or frame + _lead > 0xffffffff:
 		return PackedByteArray()
+	var bytes := encode(command, frame + _lead)
+	if bytes.is_empty():
+		return bytes
+	if game != null and frame > 0 and frame % CHECK_PERIOD == 0:
+		bytes.encode_u32(16, _state_tag(game))
+	_local.append(bytes.duplicate())
+	return bytes
+
+
+static func encode(command: Command, index: int, actions := ACTIONS) -> PackedByteArray:
 	var move := command.movement
-	var action := ACTIONS.find(command.action)
+	var action := actions.find(command.action)
 	if action < 0 or not move.is_finite() or not is_finite(command.aim):
 		return PackedByteArray()
-	var bytes := _record(INPUT, frame + _lead)
+	var bytes := _record(INPUT, index)
 	move = move.limit_length()
 	bytes.encode_s16(8, roundi(move.x * SCALE))
 	bytes.encode_s16(10, roundi(move.y * SCALE))
 	bytes.encode_s16(12, roundi(clampf(command.aim, -1, 1) * SCALE))
 	bytes[14] = action
 	bytes[15] = int(command.sprint)
-	if game != null and frame > 0 and frame % CHECK_PERIOD == 0:
-		bytes.encode_u32(16, _state_tag(game))
-	_local.append(bytes.duplicate())
 	return bytes
 
 
@@ -168,10 +176,10 @@ func catch_up_input() -> Command:
 	return held
 
 
-static func _decode(bytes: PackedByteArray) -> Command:
+static func _decode(bytes: PackedByteArray, actions := ACTIONS) -> Command:
 	var move := Vector2(bytes.decode_s16(8), bytes.decode_s16(10)) / SCALE
 	return Command.new(
-		move, float(bytes.decode_s16(12)) / SCALE, ACTIONS[bytes[14]], bytes[15] == 1
+		move, float(bytes.decode_s16(12)) / SCALE, actions[bytes[14]], bytes[15] == 1
 	)
 
 
@@ -197,7 +205,17 @@ static func _state_tag(game: Simulation) -> int:
 		board.ends_swapped,
 		board.game_over
 	]
-	for feet in [game.human_feet, game.cpu_feet]:
+	if game.lineup.four_seats:
+		state.append_array(
+			[
+				game.server_id,
+				game.lineup.assigned,
+				game.lineup.call_id,
+				game.lineup.call_action,
+				game.lineup.call_time
+			]
+		)
+	for feet in game.lineup.players:
 		state.append_array(
 			[
 				feet.position,

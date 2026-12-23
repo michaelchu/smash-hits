@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## Socket-free protocol checks. See tools/network_report.gd for loopback.
+const Four := preload("res://src/network/four_session.gd")
 const Lockstep := preload("res://src/network/lockstep.gd")
 const Session := preload("res://src/network/session.gd")
 const Command := preload("res://src/simulation/player_command.gd")
@@ -50,6 +51,7 @@ func run(check: Callable, _root: Window) -> bool:
 		)
 	_records(check)
 	_rooms(check)
+	_doubles(check)
 	check.call(_delayed(), "A stall preserves each queued press and both court sides exactly once")
 	for action: StringName in [&"smash", &"serve", &"charge_smash", &"hold", &"release"]:
 		check.call(_catch_up(action), "Catch-up preserves holds and consumes edges for %s" % action)
@@ -279,4 +281,44 @@ func _catch_up(action: StringName) -> bool:
 		and extra.aim == shot.aim
 		and extra.action == (&"hold" if action == &"hold" or Command.CHARGES.has(action) else &"")
 		and shot.action == action
+	)
+
+
+func _doubles(check: Callable) -> void:
+	var room := Four.new()
+	room.ready = true
+	room.round_id = 1
+	room.active_humans = 15
+	var bytes := PackedByteArray()
+	bytes.resize(Four.BUNDLE)
+	bytes[4] = 15
+	for i in 4:
+		var command := Command.new(Vector2.ZERO, 0, &"mine" if i % 2 else &"yours")
+		var packet := Lockstep.encode(command, 0, Lockstep.FOUR_ACTIONS)
+		check.call(
+			(
+				Lockstep._decode(packet, Lockstep.FOUR_ACTIONS).action == command.action
+				and Lockstep.encode(command, 0).is_empty()
+			),
+			"Partner calls only use the doubles protocol"
+		)
+		for j in Lockstep.SIZE:
+			bytes[5 + i * Lockstep.SIZE + j] = packet[j]
+	check.call(
+		room._enqueue(bytes) and not room._enqueue(bytes), "Reject duplicate doubles bundles"
+	)
+	check.call(not room._enqueue(bytes.slice(0, 80)), "Reject truncated doubles frames")
+	var game := Simulation.new(27, null, Board.Format.QUICK, 1, 0, Simulation.Kind.DOUBLES)
+	game.waiting = false
+	bytes[4] = 14
+	check.call(
+		room._step(1.0 / 120, game, bytes) and room.waiting_to_play, "AI takes a disconnected seat"
+	)
+	bytes[4] = 15
+	game.waiting = false
+	check.call(room._step(1.0 / 120, game, bytes) and room.waiting_to_play, "No takeover mid-rally")
+	game.reset_point()
+	check.call(
+		room._step(1.0 / 120, game, bytes) and not room.waiting_to_play,
+		"Seat returns at next point"
 	)

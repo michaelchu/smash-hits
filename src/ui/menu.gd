@@ -3,6 +3,7 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const RoomCard := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
 const LEFT := 66.0
 const WIDTH := 468.0
@@ -26,6 +27,7 @@ class Entry:
 		adjustable = cycle
 
 
+var room: RoomCard
 var browser := OS.has_feature("web")
 var athlete_id := 0
 var slot := 0
@@ -163,6 +165,8 @@ func _draw() -> void:
 	label(subtitle, LEFT + 2, 182, 18, SOFT)
 	if page == &"players":
 		_ratings()
+	if page == &"four" and room:
+		room.draw(self)
 	var y := FIRST
 	var column := 150.0
 	for entry: String in details:

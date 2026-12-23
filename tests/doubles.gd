@@ -6,6 +6,9 @@ const Coverage := preload("res://src/simulation/doubles_coverage.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Feet := preload("res://src/simulation/footwork.gd")
+const Game := preload("res://src/simulation/match.gd")
+const Command := preload("res://src/simulation/player_command.gd")
+const DT := 1.0 / 120.0
 const Rules := preload("res://src/simulation/rules.gd")
 
 
@@ -17,6 +20,10 @@ func run(check: Callable, _root: Window) -> bool:
 	_match(check, Doubles.new(Board.Format.QUICK), 15, 1)
 	_coverage(check)
 	_passing(check)
+	_four_players(check)
+	_calls(check)
+	_mixed_rooms(check)
+	_takeover(check)
 	return true
 
 
@@ -275,3 +282,195 @@ func _passing(check: Callable) -> void:
 			human.position.x < partner.position.x and closest > 0.55,
 			"Partner sidesteps a sprinting human at depth %.1f" % depth
 		)
+
+
+func _room() -> Game:
+	return Game.new(
+		17,
+		null,
+		Board.Format.QUICK,
+		2,
+		0,
+		Game.Kind.DOUBLES,
+		Game.Lineup.Pair.MIXED_MAN,
+		PackedInt32Array([2, 1, 3, 5])
+	)
+
+
+func _players(mask := 15) -> Array[Command]:
+	var samples: Array[Command] = []
+	for id in 4:
+		samples.append(Command.new() if mask & (1 << id) else null)
+	return samples
+
+
+func _four_players(check: Callable) -> void:
+	var game := _room()
+	for id in 4:
+		var inputs := _players()
+		game.board.restart(id % 2)
+		game.board.set_openers(id if id % 2 == 0 else 0, id if id % 2 == 1 else 1)
+		game.reset_point()
+		inputs[id ^ 2].action = &"serve"
+		game.step_four(DT, inputs)
+		check.call(game.waiting and game.server_id == id, "Only seat %d owns this serve" % id)
+		inputs[id].action = &"charge_drop" if id >= 2 else &"serve"
+		game.step_four(DT, inputs)
+		check.call(game.hitter == id and game.serving, "Each slot serves by athlete ID")
+		var wrong := game.lineup.assigned ^ 2
+		inputs = _players()
+		inputs[wrong].action = &"mine"
+		game.step_four(DT, inputs)
+		check.call(
+			game.lineup.call_id == -1 and game.lineup.assigned == game.board.receiver_id(),
+			"Calls cannot override service order"
+		)
+		game.bird = game.lineup.players[wrong].position + Vector3.UP * 1.5
+		inputs[wrong].action = &"clear"
+		game.step_four(DT, inputs)
+		check.call(
+			game.outcome == Rules.Outcome.RECEIVER_FAULT, "Wrong receiver faults from either team"
+		)
+
+		# A non-serve interception can come from either partner on either side.
+		game.reset_point()
+		game.hit(id ^ 1, 0, 4.0, 1.6)
+		game.lineup.assigned = id ^ 2
+		inputs = _players()
+		inputs[id] = Command.new(Vector2.UP if id % 2 == 0 else Vector2.DOWN, 1, &"charge_clear")
+		game.step_four(DT, inputs)
+		var feet := game.lineup.players[id]
+		check.call(
+			feet.charging and feet.swing_depth == 1 and feet.swing_aim == 1,
+			"Seat %d can charge and aim deep" % id
+		)
+		inputs[id].action = &"hold"
+		game.step_four(0.2, inputs)
+		game.bird = feet.position + Vector3.UP * 1.6
+		inputs[id].action = &"release"
+		game.step_four(DT, inputs)
+		check.call(game.hitter == id and game.strokes == 2, "Seat %d intercepts on release" % id)
+		check.call(inputs[id].movement.length() > 0, "Simulation leaves received samples untouched")
+
+	# Opposing sprint commands cannot push partners through each other.
+	game.restart()
+	var all := _players()
+	for id in 4:
+		var x := game.lineup.players[id].position.x
+		game.lineup.players[id].position.z = 3 if id % 2 == 0 else -3
+		all[id] = Command.new(Vector2.LEFT if x > 0 else Vector2.RIGHT, 0, &"", true)
+	game.hit(0, 0, 6, 2)
+	game.step_four(0.7, all)
+	for team in 2:
+		var a := game.lineup.players[team]
+		var b := game.lineup.players[team + 2]
+		check.call(
+			(
+				a.position.distance_to(b.position) >= game.config.teammate_spacing - 0.0001
+				and (a.position.x - b.position.x) * game.board.service_sign(team) > 0
+			),
+			"Manual teammates cannot cross through each other"
+		)
+
+
+func _calls(check: Callable) -> void:
+	for id in 4:
+		var game := _room()
+		var inputs := _players(15 ^ (1 << (id ^ 2)))
+		game.step_four(DT, inputs)
+		game.hit(id ^ 1, 0, 6, 2)
+		var partner := game.lineup.players[id ^ 2]
+		partner.prepare(&"clear", 0, game.bird, Vector2.ZERO)
+		inputs[id].action = &"mine"
+		game.step_four(DT, inputs)
+		check.call(
+			game.lineup.call_id == id and game.lineup.assigned == id and partner.swing == &"",
+			"Mine calls off either AI partner"
+		)
+		inputs[id].action = &"yours"
+		game.step_four(DT, inputs)
+		check.call(
+			game.lineup.call_action == &"yours" and game.lineup.assigned == id ^ 2,
+			"Yours hands a shot to either AI partner"
+		)
+		inputs[id].action = &""
+		game.step_four(game.config.doubles_call_duration + DT, inputs)
+		check.call(
+			game.lineup.call_id == -1 and game.lineup.call_time == 0,
+			"Calls expire in simulation time"
+		)
+
+
+func _mixed_rooms(check: Callable) -> void:
+	# Compare through the first point or 20 seconds of sustained exchanges.
+	for mask in 16:
+		var a := _room()
+		var b := _room()
+		var inputs := _players(mask)
+		if inputs[0]:
+			inputs[0].action = &"serve"
+		var same := true
+		for tick in 1200:
+			a.step_four(DT * 2, inputs)
+			b.step_four(DT, inputs)
+			if inputs[0]:
+				inputs[0].action = &""
+			b.step_four(DT, inputs)
+			same = same and a.bird == b.bird and a.hitter == b.hitter and a.score == b.score
+			if a.pause > 0:
+				break
+		for id in 4:
+			var feet := a.lineup.players[id]
+			var stats := feet.stats.motion
+			var speed := stats.human_speed if inputs[id] else stats.cpu_speed
+			same = (
+				same
+				and feet.position == b.lineup.players[id].position
+				and feet.top_speed == speed
+				and a.lineup.controllers[id].difficulty == a.difficulty
+			)
+		check.call(
+			same and (a.pause > 0 or a.strokes > 1),
+			"Mixed doubles mask %d agrees at 60/120 Hz" % mask
+		)
+
+
+func _takeover(check: Callable) -> void:
+	var game := _room()
+	var inputs := _players()
+	inputs[0] = null
+	game.step_four(game.config.doubles_serve_delay - DT, inputs)
+	check.call(game.waiting, "AI takeover waits before serving")
+	game.step_four(DT, inputs)
+	check.call(game.hitter == 0 and game.serving, "AI can serve from the host seat")
+	inputs[1].action = &"serve"
+	game.step_four(DT, inputs)
+	var receiver := game.lineup.players[1]
+	check.call(receiver.charging, "Receiver starts preparing")
+	inputs[1] = null
+	game.step_four(DT, inputs)
+	check.call(
+		not receiver.charging and receiver.top_speed == receiver.stats.motion.cpu_speed,
+		"AI takeover cancels pending human charge"
+	)
+	game.reset_point()
+	inputs = _players()
+	game.step_four(2.0, inputs)
+	check.call(
+		game.waiting and receiver.top_speed == receiver.stats.motion.human_speed,
+		"Returning players resume manual control"
+	)
+	for point in 11:
+		game.board.award(0)
+	inputs[3].action = &"serve"
+	game.step_four(DT, inputs)
+	check.call(game.board.winner == 0, "A lone serve does not start a rematch")
+
+	var classic := Game.new(8, null, Board.Format.CLASSIC, 1, 0, Game.Kind.DOUBLES)
+	for point in 21:
+		classic.board.award(1)
+	classic.step_four(DT, inputs)
+	check.call(
+		classic.score == [0, 0] and classic.board.games == [0, 1] and classic.server_id == 1,
+		"An online player can advance to game two without losing the service rotation"
+	)

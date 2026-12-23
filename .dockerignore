@@ -8,7 +8,8 @@ tools/web/**
 tools/relay/**
 !tools/relay/go.mod
 !tools/relay/go.sum
-!tools/relay/main.go
+!tools/relay/*.go
+tools/relay/*_test.go
 !tools/relay/LICENSE.gorilla-websocket
 !tools/web/start.sh
 !tools/web/Dockerfile

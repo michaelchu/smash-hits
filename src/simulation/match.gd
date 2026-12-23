@@ -74,6 +74,8 @@ var _controller: Tactics
 var _feedback_time: float
 var _missed: StringName
 var _single := Command.new()
+var _pair: Array[Command] = [null, null]
+var _serve_wait := 0.0
 
 
 func _init(
@@ -106,6 +108,7 @@ func restart() -> void:
 
 func reset_point() -> void:
 	lineup.reset_point(board)
+	_serve_wait = 0.0
 	hitter = -1
 	waiting = true
 	pause = 0.0
@@ -217,12 +220,16 @@ func _finish(result: Rules.Outcome) -> void:
 		Rules.Outcome.RECEIVER_FAULT:
 			feedback = "Wrong receiver"
 	var label := "Your point" if server == HUMAN else "CPU point"
-	if kind == Kind.VERSUS:
+	if lineup.four_seats:
+		label = "Team A point" if server == HUMAN else "Team B point"
+	elif kind == Kind.VERSUS:
 		label = "Mint point" if server == HUMAN else "Gold point"
 	feedback += "   •   " + label
 	if board.game_over:
 		feedback = "You win" if server == HUMAN else "CPU wins"
-		if kind == Kind.VERSUS:
+		if lineup.four_seats:
+			feedback = "Team A wins" if server == HUMAN else "Team B wins"
+		elif kind == Kind.VERSUS:
 			feedback = "Mint wins" if server == HUMAN else "Gold wins"
 		feedback += " the match" if board.winner >= 0 else " the game"
 	if board.changed_ends:
@@ -254,12 +261,26 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 
 
 func step_pair(dt: float, near: Command, far: Command) -> void:
+	_pair[0] = near
+	_pair[1] = far
+	_step(dt, _pair)
+
+
+## Inputs are in stable athlete order [A1, B1, A2, B2]. Null is a simulated
+## player, while an idle human still supplies an empty command.
+func step_four(dt: float, inputs: Array[Command]) -> void:
+	assert(kind == Kind.DOUBLES and inputs.size() == 4)
+	lineup.set_controls(inputs, board)
+	_step(dt, inputs)
+
+
+func _step(dt: float, inputs: Array[Command]) -> void:
 	# Each discrete button press belongs to one internal tick. Held
 	# movement and aim persist, including over a 60 Hz caller's second tick.
 	var new_press := true
 	while dt > TIME_EPSILON:
 		var interval := minf(dt, MAX_INTERVAL)
-		_tick(interval, near, far, new_press)
+		_tick(interval, inputs, new_press)
 		new_press = false
 		dt -= interval
 
@@ -304,20 +325,41 @@ func _ready_action(near: Command, far: Command) -> void:
 		_serve(true, input.aim)
 
 
-func _tick(dt: float, near: Command, far: Command, new_press: bool) -> void:
+func _ready_four(dt: float, inputs: Array[Command], new_press: bool) -> void:
+	if board.game_over:
+		# A fresh round requires a separate agreement between players.
+		if board.winner == -1 and new_press:
+			for sample in inputs:
+				if sample and sample.action == &"serve" and board.next_game():
+					reset_point()
+					break
+		return
+	var sample := inputs[server_id]
+	if not sample:
+		_serve_wait += dt
+		if _serve_wait + TIME_EPSILON >= config.doubles_serve_delay:
+			var ai := lineup.controllers[server_id]
+			_serve(ai.choose_serve(board.service_sign(1 - server)) == &"short", 0.0)
+		return
+	_serve_wait = 0.0
+	if new_press and sample.action in [&"serve", &"drop", &"charge_drop"]:
+		_serve(sample.action != &"serve", sample.aim)
+
+
+func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 	if pause > 0:
 		_after_point(dt)
 		return
 	if waiting:
-		if new_press:
-			_ready_action(near, far)
+		if inputs.size() == 4:
+			_ready_four(dt, inputs, new_press)
+		elif new_press:
+			_ready_action(inputs[0], inputs[1])
 		if waiting:
 			return
 		new_press = false
 	_feedback_time -= dt
-	lineup.prepare(
-		dt, receiver, bird, velocity, cpu_enabled, near, far, new_press, incoming_stroke()
-	)
+	lineup.prepare(dt, receiver, bird, velocity, cpu_enabled, inputs, new_press, incoming_stroke())
 	var swing := human_feet.swing if receiver == HUMAN else &""
 	# A net crossing or racket event only consumes the time up to contact.
 	while dt > TIME_EPSILON and not waiting:
@@ -326,6 +368,8 @@ func _tick(dt: float, near: Command, far: Command, new_press: bool) -> void:
 			swing = &""
 	if waiting:
 		_after_point(dt)
+		return
+	if lineup.four_seats:
 		return
 	# Don't call a buffered tap a miss while it can still connect.
 	if swing != &"":

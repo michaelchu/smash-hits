@@ -1,8 +1,8 @@
 # Play Smash Hits in a browser
 
-Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** twice to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online singles, P opens the disconnect menu while play continues. Restart and replay are disabled online.
+Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** twice to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
 
-Singles, doubles, mixed doubles, training, player profiles, World Tour, [private online singles](network.md#online-singles) and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
+Singles, doubles, mixed doubles, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
 
 Settings and Tour results belong to the current browser and site address. Check **Settings** for the storage status. Private browsing, storage restrictions, changing domains or clearing site data can affect access to saved progress.
 
@@ -48,7 +48,7 @@ fly deploy --remote-only --ha=false
 fly status
 ```
 
-Check https://goldspanlabs-smash-hits.fly.dev/ after deployment. Keep the address stable for browser saves. The [Docker build](../tools/web/Dockerfile) packages Caddy and the Go relay together. Caddy serves the export and proxies /rooms and /healthz to the loopback listener. Keep one Machine per app until rooms have shared routing. Restarting or redeploying ends active matches. Keep credentials out of the build and browser files.
+Check https://goldspanlabs-smash-hits.fly.dev/ after deployment. Keep the address stable for browser saves. The [Docker build](../tools/web/Dockerfile) packages Caddy and the Go relay together. Caddy serves the export and proxies /rooms, /doubles and /healthz to the loopback listener. Keep one Machine per app until rooms have shared routing. Restarting or redeploying ends active matches. Keep credentials out of the build and browser files.
 
 The [browser workflow](../.github/workflows/web.yml) runs tests and builds a downloadable artifact on pushes to main. For optional publishing from Actions, store an app-scoped token from `fly tokens create deploy` as the repository secret `FLY_API_TOKEN`. Run **Browser game** on main with **Publish to Fly.io** checked. Ordinary pushes only build and test.
 
@@ -59,3 +59,4 @@ The [browser workflow](../.github/workflows/web.yml) runs tests and builds a dow
 3. Change the sound setting. Wait for the browser to save, reload the same URL and verify the setting. Check the local multiplayer menu contains no LAN actions.
 4. Check the network panel for successful requests to `game.wasm`, `game.pck` and the audio worklets, and check the console for Godot script errors.
 5. Create and join a room from two browser windows. Check that the cameras face each other, scores agree, a single vote preserves the result, two votes restart play and leaving ends the session for both.
+6. Create an online doubles room. Join with three other browser clients, select mixed teams and start Quick 11. Verify each service prompt, partner calls and guest aiming. Remove the host and check that the other three can play on. Run `godot --headless --script tools/four_report.gd` for the recovery and rematch checks.

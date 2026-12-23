@@ -9,6 +9,14 @@
 
 Use `id % 2` for the team and `id ^ 2` for the partner. `board.server` names a team. `server_id()` and `receiver_id()` identify the two people on the service diagonal.
 
+## Online doubles
+
+Online [private rooms](network.md) use the same service order and doubles boundaries. Mint (0) and Blue (2) play for Team A. Gold (1) and Coral (3) play for Team B. Each camera looks up the court from behind the local team. In mixed rooms, Mint and Coral take the men's seats and Blue and Gold take the women's seats.
+
+The server presses **Space** for high service or **K** for short service. CPU servers take their own turn after 1.25 seconds. Only the designated receiver can legally return a serve. After that, either partner can play an incoming shot. Press **Q** to call “Mine!” or **E** to call “Yours!” while your pair receives. The call lasts up to 1.2 seconds or until the next shot. A CPU teammate responds to the call. A human teammate keeps full control. If both call on the same tick, the lower athlete ID has priority. Neither call changes racket reach or starts a swing.
+
+`Match.step_four(dt, inputs)` consumes commands in stable ID order. An empty command represents an idle human and a null slot activates that athlete's seeded CPU. Both teams use the room difficulty. Takeover preserves physical state and player ratings, clears pending swings and gives the CPU its own movement speed. The session returns control between points. A serve input from any player can advance to the next game. A completed match waits for the room's rematch decision.
+
 ## Mixed doubles
 
 In **Play doubles**, change **Lineup** from **Open** to **Mixed**. Each team has one woman and one man. **Play as** selects the woman in blue or the man in mint. Your partner takes the other kit. The opponents are the woman in gold and the man in coral. The choice lasts for this session and applies to all three scoring formats.
@@ -53,7 +61,7 @@ The front attacker shades toward the likely straight block after a strong smash.
 
 [Coverage](../src/simulation/doubles_coverage.gd) samples the shuttle at 30 Hz and compares the first playable interception for each teammate. It considers movement, energy, jump height, recovery and available reach. A front player can cut off a flat rising drive and leave a steep lift for the rear player. Formation breaks close calls. A tape deflection triggers a fresh estimate.
 
-[Lineup](../src/simulation/lineup.gd) holds the assignment between shots. On ordinary returns it allows one movement-based handoff when the other player has a clear advantage. A visible, reachable human swing can still claim the return. No assignment moves the human, grants extra reach or guarantees contact. A 65 cm minimum gap separates teammates. The first legal contact wins, with ties going to the human.
+[Lineup](../src/simulation/lineup.gd) holds the assignment between shots. On ordinary returns it allows one movement-based handoff when the other player has a clear advantage. A visible, reachable human swing can still claim the return. No assignment moves the human, grants extra reach or guarantees contact. A 65 cm minimum gap separates teammates. The earliest contact wins. Ties go to the lower athlete ID, which gives the local player priority in offline doubles.
 
 [Shot selection](../src/controllers/doubles_tactics.gd) considers the two opponents separately. It can target the gap, an exposed wing or a recovering defender. A soft block uses the existing drop or net shot. Attacks that arrive quickly can beat the defender while they prepare the racket. Movement continues during that preparation.
 
@@ -61,7 +69,7 @@ The front attacker shades toward the likely straight block after a strong smash.
 
 In a Godot debug build, press **F8** during doubles to show or hide the inspection panel. The solid marker labelled **TAKE** identifies the assigned receiver. The other markers show coverage targets. Dotted lines connect players to targets. Replay hides the panel.
 
-The [regression suite](../test.gd) checks mirrored positioning, service ownership, shot choices, handoffs, replay visibility, spacing and 60/120 Hz agreement. Run the [doubles report](../tools/doubles_report.gd) with these commands from a source checkout.
+The [regression suite](../test.gd) checks mirrored positioning, service ownership, shot choices, handoffs, replay visibility, spacing and 60/120 Hz agreement. It also exercises every combination of human and CPU seats, charging from all four positions, calls, takeovers and partner collisions. Run the [doubles report](../tools/doubles_report.gd) with these commands from a source checkout.
 
 ```sh
 godot --headless --script tools/doubles_report.gd -- matrix

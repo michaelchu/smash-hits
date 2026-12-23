@@ -292,6 +292,7 @@ func routes() http.Handler {
 		w.WriteHeader(http.StatusOK)
 	})
 	mux.Handle("/rooms", newRelay())
+	mux.Handle("/doubles", newDoubles())
 	return mux
 }
 

@@ -192,6 +192,7 @@ func run(check: Callable, root: Window) -> bool:
 	)
 	_versus(check, court)
 	_online(check, court)
+	_four_views(check, court)
 	court.free()
 	return true
 
@@ -366,6 +367,62 @@ func _online(check: Callable, court: Court) -> void:
 	check.call(court._waiting_hint().contains("Waiting"), "Local vote waits for opponent")
 	court.start(Game.new())
 	check.call(camera.position.z > 0, "Leaving online restores normal camera")
+
+
+func _four_views(check: Callable, court: Court) -> void:
+	for id in 4:
+		var room := Court.Four.new()
+		room.online = true
+		room.side = id
+		room.humans = 15
+		room.active_humans = 15
+		room.mixed = true
+		room.profiles = PackedInt32Array([2, 1, 3, 5])
+		var game := court.network_match(room)
+		court.start(game, null, room)
+		check.call(
+			court.frame.mixed and court.frame.network_seat == id, "Mixed view tracks seat %d" % id
+		)
+		check.call(
+			court.view.camera.position.z * game.lineup.players[id].position.z > 0,
+			"Each team plays toward the top of the screen"
+		)
+		check.call(
+			(
+				court.frame.hint
+				== [
+					"SPACE    High serve       K    Short serve",
+					"You receive",
+					"Partner serves",
+					"Partner receives"
+				][id]
+			),
+			"Individual service instructions"
+		)
+		_keys([KEY_D, KEY_W], true)
+		var input := court._network_command()
+		_keys([KEY_D, KEY_W], false)
+		var right := 1 if id % 2 == 0 else -1
+		check.call(
+			input.aim == right and input.movement.y * right < 0,
+			"Doubles camera-relative aim and movement"
+		)
+		game.waiting = false
+		game.receiver = id % 2
+		_keys([KEY_Q], true)
+		_keys([KEY_Q], false)
+		check.call(
+			court._network_command().action == &"mine" and court._network_command().action == &"",
+			"Mine is sent once"
+		)
+		_keys([KEY_E], true)
+		_keys([KEY_E], false)
+		check.call(court._network_command().action == &"yours", "Yours targets the partner")
+		room.humans = 1 << id
+		check.call(
+			court._rematch_hint().contains("another player"), "Lone player sees rematch limit"
+		)
+	court.start(Game.new())
 
 
 func _tap(court: Node, key: Key) -> void:

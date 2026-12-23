@@ -351,12 +351,13 @@ func _browser(root: Window, check: Callable) -> void:
 	app._choose(&"multiplayer", 1)
 	check.call(
 		(
-			app.menu.rows.size() == 5
+			app.menu.rows.size() == 6
 			and app.menu.rows[0].id == &"local"
 			and app.menu.rows[1].id == &"create_room"
 			and app.menu.rows[2].id == &"join_room"
-			and app.menu.rows[3].id == &"players"
-			and app.menu.rows[4].id == &"back"
+			and app.menu.rows[3].id == &"online_doubles"
+			and app.menu.rows[4].id == &"players"
+			and app.menu.rows[5].id == &"back"
 		),
 		"Web multiplayer offers private rooms, local play and profiles without LAN actions"
 	)
@@ -364,6 +365,7 @@ func _browser(root: Window, check: Callable) -> void:
 	check.call(
 		app.menu.page == &"multiplayer" and app.lobby.link == null, "Web cannot start LAN hosting"
 	)
+	_doubles_room(app, check)
 	_private_rooms(app, check)
 	_press(KEY_ENTER)
 	check.call(
@@ -408,6 +410,60 @@ func _browser(root: Window, check: Callable) -> void:
 		"P resumes and R resets web play"
 	)
 	app.free()
+
+
+func _doubles_room(app: Game, check: Callable) -> void:
+	app._choose(&"online_doubles", 1)
+	check.call(
+		app.menu.page == &"doubles_online" and not app.lobby.link, "Doubles opens without a socket"
+	)
+	app._choose(&"join_room", 1)
+	check.call(
+		app.menu.subtitle.contains("doubles"), "Joining a doubles game uses its own code entry"
+	)
+	_press(KEY_ESCAPE)
+	var room := Game.Court.Four.new()
+	room.online = true
+	room.room_code = "FEATHR"
+	room.side = 0
+	room.host_seat = 0
+	room.humans = 3
+	room.profiles = PackedInt32Array([0, 1, 0, 0])
+	room.status = ""
+	room.mixed = true
+	app.lobby.link = room
+	app.lobby.refresh_room()
+	check.call(
+		app.menu.page == &"four" and app.menu.heading.contains(room.room_code),
+		"Doubles invite visible"
+	)
+	check.call(app.menu.rows[0].id == &"ready", "Host cannot launch before ready")
+	check.call(
+		app.lobby.doubles._next_profile(room, 1) == 2,
+		"Mixed profile skips taken and incompatible athletes"
+	)
+	room.ready_mask = 3
+	app.lobby.refresh_room()
+	check.call(app.menu.rows[0].id == &"begin", "Host can launch with two ready humans")
+	app._choose(&"seats", 1)
+	check.call(
+		app.menu.rows[4].id == &"reserve" and app.menu.rows.size() == 7,
+		"Only vacant seats have CPU controls"
+	)
+	_press(KEY_ESCAPE)
+	check.call(app.menu.page == &"four" and not room.ended, "Seat picker returns to room")
+	room.host_seat = 1
+	room.swaps[1] = 0
+	app.lobby.refresh_room()
+	check.call(
+		app.menu.rows.size() == 4 and app.menu.room.notice.contains("swap"),
+		"Host migration removes settings and shows swap offer"
+	)
+	_press(KEY_ESCAPE)
+	check.call(
+		room.ended and not app.lobby.link and app.menu.page == &"multiplayer",
+		"Leaving closes the room"
+	)
 
 
 func _private_rooms(app: Game, check: Callable) -> void:

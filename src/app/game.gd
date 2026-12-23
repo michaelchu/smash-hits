@@ -49,7 +49,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if _on_title:
-		_portrait.animate(dt)
+		_portrait.animate(dt, menu.page != &"four")
 
 
 func _notification(what: int) -> void:
@@ -65,7 +65,7 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if not menu.visible or menu.page != &"connecting" or not lobby.link:
+	if not menu.visible or menu.page not in [&"connecting", &"four"] or not lobby.link:
 		return
 	var link := lobby.link
 	link.poll(dt)
@@ -206,6 +206,14 @@ func _profiles(id: StringName, direction: int) -> void:
 
 
 func _choose(id: StringName, direction: int) -> void:
+	if menu.page == &"four" and id != &"cancel":
+		if id == &"back" and not lobby.doubles.seat_picker:
+			lobby.show()
+		else:
+			lobby.doubles.choose(
+				lobby.link as Lobby.Four.Room, &"done" if id == &"back" else id, direction
+			)
+		return
 	if id == &"players" or menu.page == &"players":
 		_profiles(id, direction)
 		return
@@ -261,7 +269,7 @@ func _choose(id: StringName, direction: int) -> void:
 			_launch(game, menu.page)
 		&"multiplayer":
 			lobby.show()
-		&"create_room", &"join_room", &"code", &"open_room", &"enter_room":
+		&"online_doubles", &"create_room", &"join_room", &"code", &"open_room", &"enter_room":
 			lobby.choose(id, direction)
 		&"local", &"pair_format", &"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
 			lobby.choose(id, direction)
@@ -314,6 +322,8 @@ func _back() -> void:
 		&"pause", &"leave":
 			_resume()
 		&"local", &"host", &"join", &"connecting", &"disconnected", &"create_room", &"join_room":
+			lobby.show()
+		&"doubles_online":
 			lobby.show()
 		&"standings", &"bracket":
 			_show_tour()

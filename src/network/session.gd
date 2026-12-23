@@ -24,17 +24,17 @@ var offered := false
 var round_id := 0
 var input_delay: float:
 	get:
-		return float(Lockstep.ONLINE_LEAD if online else Lockstep.LEAD) / Lockstep.RATE
+		return float(_input_lead()) / Lockstep.RATE
 var ready := false
 var stalled := false
 var ended := false
 var status := "Offline"
 var wants_input: bool:
 	get:
-		return ready and _queue.wants_input
+		return ready and _wants_input()
 var frame: int:
 	get:
-		return _queue.frame if _queue else 0
+		return _current_frame()
 var near: Command:
 	get:
 		return _queue.near if _queue else null
@@ -52,6 +52,18 @@ var _silence := 0.0
 var _out := PackedByteArray()
 var _queue: Lockstep
 var _frame_at_poll := 0
+
+
+func _input_lead() -> int:
+	return Lockstep.ONLINE_LEAD if online else Lockstep.LEAD
+
+
+func _wants_input() -> bool:
+	return _queue.wants_input
+
+
+func _current_frame() -> int:
+	return _queue.frame if _queue else 0
 
 
 ## Accept numeric IPv4 only. Never resolve a hostname or bind a wildcard.

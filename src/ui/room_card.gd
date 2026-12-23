@@ -1,0 +1,64 @@
+extends RefCounted
+
+## A presentation-only snapshot. No connection or reconnect credentials reach the menu.
+const Canvas := preload("res://src/ui/canvas.gd")
+const Roster := preload("res://src/players/roster.gd")
+const COLORS := [Canvas.MINT, Canvas.GOLD, Color("81cdff"), Color("ff9185")]
+const KITS := ["Mint", "Gold", "Blue", "Coral"]
+const TEAMS := ["Team A", "Team B"]
+
+var local := 0
+var host := 0
+var humans := 0
+var cpu := 0
+var ready := 0
+var mixed := false
+var profiles := PackedInt32Array()
+var summary := ""
+var notice := ""
+
+
+static func role(id: int, restricted: bool) -> String:
+	if not restricted:
+		return KITS[id]
+	return KITS[id] + ("   /   Woman" if id in [1, 2] else "   /   Man")
+
+
+func draw(ui: Canvas) -> void:
+	var left := 604.0
+	ui.block(left, 218, 610, 396, Canvas.PANEL)
+	ui.block(left, 218, 610, 4, Canvas.MINT)
+	ui.label(summary, left + 24, 260, 18, Canvas.PAPER, ui.bold)
+	for team in 2:
+		var x := left + 24 + 289 * team
+		ui.label(TEAMS[team].to_upper(), x, 306, 16, COLORS[team], ui.bold)
+		for row in 2:
+			_seat(ui, team + row * 2, x, 323 + row * 104)
+	ui.label(notice, left + 24, 566, 17, Canvas.MINT, ui.bold)
+	ui.label(
+		"Q   Mine!      E   Yours!      •      Call for the shuttle during rallies",
+		left + 24,
+		594,
+		15,
+		Canvas.SOFT
+	)
+
+
+func _seat(ui: Canvas, id: int, x: float, y: float) -> void:
+	var human := bool(humans & (1 << id))
+	var bot := bool(cpu & (1 << id))
+	var title := Roster.player(profiles[id]).title if human else ("CPU" if bot else "Open seat")
+	var tint: Color = COLORS[id]
+	ui.block(x, y, 273, 92, Canvas.NAVY)
+	ui.block(x, y, 4, 92, tint)
+	ui.label(role(id, mixed), x + 16, y + 24, 14, tint, ui.bold)
+	if human:
+		var state := "Ready" if ready & (1 << id) else "Choosing"
+		ui.label(state, x + 181, y + 24, 14, Canvas.MINT if ready & (1 << id) else Canvas.SOFT)
+	ui.label(title, x + 16, y + 55, 21, Canvas.PAPER if human else Canvas.SOFT, ui.bold)
+	var tag := "Reserved for CPU" if bot else "Available to join"
+	if human:
+		tag = "YOU" if id == local else "PLAYER " + str(id + 1)
+		if id == host:
+			tag += "   /   HOST"
+	ui.label(tag, x + 16, y + 79, 14, tint if id == local else Canvas.SOFT, ui.bold)
