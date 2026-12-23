@@ -111,3 +111,20 @@ The figures below record the original Phase 5 baseline, before the singles plann
 | Hard | 33 | 438 | 93% |
 
 All 60 pairs agreed. On Normal, 48% of Attacker returns were smashes or kills. Defender sent 68% high clears or lifts, Technician played 43% drops, slices or net touches, and Counterattacker hit 44% drives. These counts exclude serves. The normal All-rounder split its returns between 41% high, 21% soft, 22% attacking and 17% flat shots, rounded independently.
+
+## Line and placement calibration
+
+Run `godot --headless --script tools/line_report.gd` from the repository root. Append `-- --doubles Normal` to isolate a tier. For a before-and-after comparison, copy this report into a checkout of the older revision. Each row uses six seeds across five CPU styles in Quick 11 games. The near side uses the rally report's scripted player in singles and the doubles report's pair player with a CPU partner in doubles.
+
+The table compares `aa40dfb` with the ruleset 20 build. Scores aggregate near and far points over 30 matches per row. Stroke counts include the serve. Out counts require a floor contact. The report also counts projected misses at launch because the receiving player may intercept one.
+
+| Mode | Tier | Score before | Score after | Mean strokes before | Mean strokes after | Out before | Out after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Singles | Easy | 305–189 | 290–217 | 17.50 | 17.11 | 0 | 18 |
+| Singles | Normal | 92–330 | 98–330 | 25.91 | 23.28 | 0 | 22 |
+| Singles | Hard | 1–330 | 3–330 | 10.64 | 10.23 | 0 | 6 |
+| Doubles | Easy | 330–34 | 330–35 | 24.32 | 20.32 | 10 | 19 |
+| Doubles | Normal | 229–306 | 223–311 | 59.37 | 38.70 | 38 | 100 |
+| Doubles | Hard | 81–330 | 66–330 | 39.00 | 30.21 | 41 | 83 |
+
+The near-side script tends to aim at full width and chase playable shuttles even when they would land out. These results describe that workload. Human matches may differ. In the first trial with the wider lateral spread, 203 of 400 Hard doubles rallies ended out. Full doubles aim leaves only 27 cm inside the sideline compared with 34 cm in singles. Applying 62% of normal placement error to both doubles teams reduced that count to 83 of 396. The remaining difference in rally length is largest on Normal doubles, where players formerly kept many projected misses in play.

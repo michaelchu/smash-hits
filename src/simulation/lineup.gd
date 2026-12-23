@@ -69,6 +69,10 @@ func _init(
 		var controlled := id == 0 or kind == Kind.VERSUS
 		var index := Roster.slot(ids, id)
 		var stats := Footwork.Modifiers.new(config, index)
+		# Full doubles aim leaves a smaller margin and the partner AI
+		# attempts more stretched interceptions. Keep the same help for all seats.
+		if _coverage:
+			stats.precision *= config.doubles_error_ratio
 		var speed := stats.motion.human_speed if controlled else stats.motion.cpu_speed
 		players.append(Footwork.new(config, 1.0 if Seats.team_of(id) == 0 else -1.0, speed, stats))
 		players[id].human_controlled = controlled

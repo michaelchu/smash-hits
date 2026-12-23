@@ -36,7 +36,7 @@ func invite(request string) string {
 func TestDoublesRuleset(t *testing.T) {
 	h := newDoubles()
 	for _, request := range []string{"CREATE 0", "JOIN ABCDEF 0", "RESUME ABCDEF token 1 0"} {
-		for _, suffix := range []string{"", " 18", " 20"} {
+		for _, suffix := range []string{"", " 19", " 21"} {
 			p := &visitor{player: newPlayer()}
 			if reason := h.enter(p, request+suffix); reason != "Incompatible doubles ruleset" || p.court != nil {
 				t.Fatalf("accepted or misclassified incompatible request %q: %s", request+suffix, reason)

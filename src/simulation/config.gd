@@ -128,8 +128,9 @@ const INTERVAL := 1.0 / RATE
 @export var net_play_depth := 2.0
 @export var max_placement_error := 1.2
 ## Lateral and longitudinal dispersion in metres at full loss of control.
-@export var placement_spread := Vector2(1.15, 3.6)
-@export var touch_spread := Vector2(0.85, 1.1)
+@export var placement_spread := Vector2(1.85, 3.6)
+@export var touch_spread := Vector2(1.4, 1.1)
+@export var doubles_error_ratio := 0.62
 @export var safe_spread_ratio := 0.38
 @export var rescue_spread_ratio := 0.32
 @export var attack_spread_ratio := 1.12
