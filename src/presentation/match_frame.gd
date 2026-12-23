@@ -73,6 +73,8 @@ var jump_queued := false
 var charging := false
 var charge_key := ""
 var charge := 0.0
+var aiming_serve := false
+var flick_serve := false
 var charge_ready := false
 var charge_target := Vector3.INF
 var clipped: bool
@@ -181,6 +183,8 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	# Clear the last forecast when the replay buffer reuses this frame.
 	jump_available = false
 	jump_queued = false
+	aiming_serve = false
+	flick_serve = game.flicking()
 	charging = false
 	charge_key = ""
 	charge = 0.0

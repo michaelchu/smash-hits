@@ -9,6 +9,7 @@ const Availability := preload("res://src/simulation/stroke_availability.gd")
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 
+const SERVE_HINT := "SPACE    High serve       K    Short serve       Hold to aim with WASD"
 const Prompt := preload("res://src/app/prompt.gd")
 var simulation: Simulation
 var link: Session
@@ -101,15 +102,11 @@ func _waiting_hint() -> String:
 
 func _versus_serve_hint() -> String:
 	if link:
-		return (
-			"SPACE    High serve       K    Short serve"
-			if simulation.server == link.side
-			else "Waiting for service"
-		)
+		return SERVE_HINT if simulation.server == link.side else "Waiting for service"
 	return (
-		"MINT     Space   High serve     G   Short"
+		"MINT     Space   High serve     G   Short     Hold to aim with WASD"
 		if simulation.server == 0
-		else "GOLD     Enter   High serve     K   Short"
+		else "GOLD     Enter   High serve     K   Short     Hold to aim with arrows"
 	)
 
 
@@ -122,13 +119,13 @@ func _serve_hint() -> String:
 		if simulation.lineup.assigned == 2:
 			return "SPACE    Partner receives"
 	if simulation.server == Simulation.HUMAN:
-		return "SPACE    High serve       K    Short serve"
+		return SERVE_HINT
 	return "SPACE    Receive"
 
 
 func _four_serve() -> String:
 	if simulation.server_id == link.side:
-		return "SPACE    High serve       K    Short serve"
+		return SERVE_HINT
 	if simulation.lineup.assigned == link.side:
 		return "You receive"
 	if simulation.server == Seats.team_of(link.side):

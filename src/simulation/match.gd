@@ -1,5 +1,7 @@
 extends RefCounted
 
+enum ServeInput { LOCKED, PRESSED, AIMING }
+
 const Stats := preload("res://src/simulation/match_stats.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const Lineup := preload("res://src/simulation/lineup.gd")
@@ -58,6 +60,8 @@ var server: int:
 var serve_remaining := 0.0
 var serve_short := false
 var serve_aim := 0.0
+var serve_depth := 0.0
+var serve_input := ServeInput.LOCKED
 var serving := false
 var receiver: int
 var strokes := 0
@@ -123,6 +127,8 @@ func reset_point() -> void:
 	serve_remaining = 0.0
 	serve_short = false
 	serve_aim = 0.0
+	serve_depth = 0.0
+	serve_input = ServeInput.LOCKED
 	lineup.reset_point(board)
 	_serve_wait = 0.0
 	hitter = -1
@@ -165,7 +171,10 @@ func serve_progress() -> float:
 
 
 func _serve(short: bool, aim: float) -> void:
-	# Commit the choice once. No movement, flight or second press during preparation.
+	# A tap continues straight into the windup. Only the server can hold it.
+	serve_input = (
+		ServeInput.PRESSED if lineup.players[server_id].human_controlled else ServeInput.LOCKED
+	)
 	waiting = false
 	serve_short = short
 	serve_aim = aim
@@ -174,12 +183,35 @@ func _serve(short: bool, aim: float) -> void:
 		bird = service_point(config.low_serve_offset)
 
 
-func _launch_serve(short: bool, aim: float) -> void:
-	var path := config.short_serve if short else config.serve
+func flicking() -> bool:
+	return serve_short and serve_depth > 0.0
+
+
+func serve_shot() -> Shots.Result:
+	var shot := Shots.Result.new()
+	shot.kind = &"serve"
 	var side := board.service_sign(Seats.opponent_of(server))
-	var wide := clampf(aim, -1.0, 1.0) * side
-	var distance := lerpf(config.serve_x, config.aim_width if wide > 0 else 0.18, absf(wide))
-	hit(server_id, side * distance, path.x, path.y, &"serve")
+	var wide := clampf(serve_aim, -1.0, 1.0) * side
+	shot.target_x = side * lerpf(config.serve_x, config.aim_width if wide > 0 else 0.18, absf(wide))
+	if flicking():
+		shot.path = config.flick_serve
+	else:
+		shot.path = config.short_serve if serve_short else config.serve
+		var adjustment := config.serve_depth_adjustment
+		shot.path.x += serve_depth * (adjustment.y if serve_short else adjustment.x)
+	var back := config.long_service if board is Doubles else config.half_length
+	shot.path.x = clampf(
+		shot.path.x,
+		config.short_service + config.serve_line_margin,
+		back - config.serve_line_margin
+	)
+	return shot
+
+
+func _launch_serve() -> void:
+	serve_input = ServeInput.LOCKED
+	var shot := serve_shot()
+	hit(server_id, shot.target_x, shot.path.x, shot.path.y, shot.kind)
 	if velocity.y <= 0.0 or bird.y + Rules.SHUTTLE_LENGTH >= Rules.MAX_SERVE_HEIGHT:
 		_finish(Rules.Outcome.SERVICE)
 
@@ -355,6 +387,21 @@ func step_four(dt: float, inputs: Array[Command]) -> void:
 
 
 func _step(dt: float, inputs: Array[Command]) -> void:
+	# Sample once per input, before subdividing time. Commit the last visible
+	# target even if the player lets go of the direction and shot together.
+	if serve_input != ServeInput.LOCKED:
+		var button := inputs[server_id] if server_id < inputs.size() else null
+		if button and button.action == &"hold":
+			serve_input = ServeInput.AIMING
+			serve_remaining = _serve_duration()
+			serve_aim = button.aim
+			serve_depth = button.depth_aim(server)
+			lineup.players[server_id].serve_direction = button.movement.sign()
+			return
+		serve_input = ServeInput.LOCKED
+	# Releasing an aim key during the windup frees it for a fresh step.
+	if serve_remaining > 0.0 and server_id < inputs.size() and inputs[server_id]:
+		lineup.filter_serve_movement(lineup.players[server_id], inputs[server_id].movement)
 	# Each discrete button press belongs to one internal tick. Held
 	# movement and aim persist, including over a 60 Hz caller's second tick.
 	var new_press := true
@@ -444,7 +491,7 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 		serve_remaining -= dt
 		if serve_remaining <= TIME_EPSILON:
 			serve_remaining = 0.0
-			_launch_serve(serve_short, serve_aim)
+			_launch_serve()
 		return
 	_feedback_time -= dt
 	lineup.prepare(dt, receiver, bird, velocity, cpu_enabled, inputs, new_press, incoming_stroke())

@@ -15,7 +15,7 @@ For [online doubles](docs/network.md#online-doubles), choose **Multiplayer → O
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
-2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.
+2. Tap **Space** to serve high or **K** to serve short. Hold either key, aim with **WASD**, then release to serve at the marker. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.
 3. Inside the return circle, tap a shot or release a charge to queue it. A solid mint ring means the shot will wait for contact while you stay inside. Better timing gives you a stronger return. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For fast drives and smashes, [move toward the line and tap Space](docs/game-design.md#timing-a-hit) to defend. For a short drop, tap **Space** to return or **J** to lift. Hold **W** to approach from farther back. Near the net you can stand still and hit on key-down.
 4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 
@@ -27,12 +27,13 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | --- | --- |
 | Move, sprint | WASD, hold Shift |
 | Aim during a swing | A / D left or right, W / S deeper or shorter |
-| Aim a serve | A / D left or right |
+| Aim a serve | Hold Space or K, aim with WASD, release |
 | High serve, receive, quick Hit or continue | Tap Space |
 | Plant, aim and swing | Hold Space or a manual shot key, aim with WASD, release on mint |
 | [Automatic jump smash](docs/game-design.md#jump-smashes) | Stop in the ring and tap or release L or Space as the shuttle peaks |
 | Call Mine / Yours in online doubles | Q / E |
 | Short serve | K |
+| Backhand flick serve | Hold K, aim with W and optionally A or D, then release K |
 | Clear or lift, drop or net shot, smash | J, K, L |
 | Drive, slice | I, O |
 | Return guide | Settings → Return guide |

@@ -33,6 +33,7 @@ func run(check: Callable, root: Window) -> bool:
 		far.is_equal_approx(Vector3(deep.x, deep.y, -deep.z)),
 		"Gold aims deep toward the bottom of the screen"
 	)
+	_serve_aim(check, court)
 	_recover(check, court)
 	court.free()
 	return true
@@ -91,3 +92,68 @@ func _recover(check: Callable, court: Court) -> void:
 	check.call(
 		game.human_feet.velocity.x > 0, "Held direction resumes movement when the swing expires"
 	)
+
+
+func _serve_aim(check: Callable, court: Court) -> void:
+	for key: Key in [KEY_SPACE, KEY_K]:
+		var game := Game.new()
+		game.cpu_enabled = false
+		court.start(game)
+		var start := game.human
+		_keys._keys([key], true)
+		for tick in 65:
+			court._physics_process(DT)
+		var neutral := court.frame.charge_target
+		check.call(
+			(
+				game.strokes == 0
+				and game.human == start
+				and court.frame.aiming_serve
+				and court.frame.charge_ready
+				and court.view._hud.charge_point.is_finite()
+			),
+			"Held serve shows the landing marker without launching"
+		)
+		_keys._keys([KEY_D, KEY_S], true)
+		court._physics_process(DT)
+		var shallow := court.frame.charge_target
+		_keys._keys([KEY_D, KEY_S], false)
+		_keys._keys([KEY_A, KEY_W], true)
+		court._physics_process(DT)
+		var deep := court.frame.charge_target
+		if key == KEY_K:
+			check.call(
+				(
+					court.frame.flick_serve
+					and -deep.z > game.config.serve.x
+					and game.serve_shot().path.y < game.config.serve.y
+				),
+				"K and W flicks deep from the short setup with less flight time"
+			)
+		check.call(
+			(
+				deep.x < neutral.x
+				and shallow.x > neutral.x
+				and deep.z < neutral.z
+				and shallow.z > neutral.z
+			),
+			"WASD adjusts either serve in both axes"
+		)
+		_keys._keys([key, KEY_A, KEY_W], false)
+		court._physics_process(DT)
+		check.call(
+			not court.frame.charging and not court.view._hud.charge_point.is_finite(),
+			"Release commits the preview and clears the marker"
+		)
+		for tick in 320:
+			court._physics_process(DT)
+			if game.waiting:
+				break
+		check.call(
+			(
+				game.strokes == 1
+				and game.outcome == Game.Rules.Outcome.DOWN
+				and game.point_contact.distance_to(deep) < 0.002
+			),
+			"Released serve lands at the last marker"
+		)

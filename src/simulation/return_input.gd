@@ -76,6 +76,6 @@ static func _aim(feet: Footwork, command: Command, team: int) -> void:
 		# Releasing the direction keys keeps the last jump target.
 		if not jumping or command.aim != 0.0 or command.movement.y != 0.0:
 			feet.swing_aim = command.aim
-			feet.swing_depth = signf(command.movement.y) * (-1 if team == 0 else 1)
+			feet.swing_depth = command.depth_aim(team)
 		command.movement = Vector2.ZERO
 		command.sprint = false

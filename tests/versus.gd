@@ -172,6 +172,15 @@ func _menus(check: Callable, root: Window) -> void:
 	)
 	court._unhandled_input(_key(KEY_SPACE))
 	court._physics_process(DT)
+	for tick in 70:
+		court._physics_process(DT)
+	check.call(
+		court.frame.aiming_serve and court.frame.charge_key == "SPACE" and court.frame.strokes == 0,
+		"Mint can hold service beyond the windup"
+	)
+	var release := _key(KEY_SPACE)
+	release.pressed = false
+	court._unhandled_input(release)
 	for tick in roundi(court.simulation.serve_remaining / DT):
 		court._physics_process(DT)
 	check.call(court.frame.live and court.frame.strokes == 1, "Mint starts a local match")

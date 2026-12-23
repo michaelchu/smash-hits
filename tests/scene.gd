@@ -441,7 +441,7 @@ func _four_views(check: Callable, court: Court) -> void:
 			(
 				court.frame.hint
 				== [
-					"SPACE    High serve       K    Short serve",
+					"SPACE    High serve       K    Short serve       Hold to aim with WASD",
 					"You receive",
 					"Partner serves",
 					"Partner receives"

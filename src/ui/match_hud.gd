@@ -78,7 +78,7 @@ func _draw() -> void:
 		return
 	if frame.live and (frame.jump_available or frame.jump_queued):
 		_jump_cue()
-	if frame.live and frame.charging:
+	if frame.charging:
 		_charge_cue()
 		return
 	if frame.live and frame.jump_queued:
@@ -146,6 +146,19 @@ func _charge_cue() -> void:
 		cue = "OUT OF REACH"
 	var x := roundf(size.x * 0.5)
 	var y := size.y - (83 if show_keys else 38)
+	if frame.aiming_serve:
+		var keys := "WASD"
+		if frame.versus and frame.network_side == -1 and frame.server == 1:
+			keys = "ARROWS"
+		var message := "AIM  %s      •      RELEASE  %s" % [keys, frame.charge_key]
+		if frame.flick_serve:
+			message = "FLICK SERVE      •      RELEASE  " + frame.charge_key
+		if not frame.charge_ready:
+			message = "ADJUST AIM  •  " + keys
+		var width := measure(message, 16, bold) + 44
+		block(x - width / 2, y - 20, width, 40, PANEL)
+		center(message, x, y + 6, 16, tint, bold)
+		return
 	block(x - 140, y - 20, 280, 40, PANEL)
 	block(x - 134, y - 14, 144, 28, tint if frame.charge_ready else NAVY)
 	center(cue, x - 62, y + 5, 15, INK if frame.charge_ready else tint, bold)

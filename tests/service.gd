@@ -1,12 +1,15 @@
 extends RefCounted
 
 const Game := preload("res://src/simulation/match.gd")
+const Builder := preload("res://src/app/frame_builder.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Athlete := preload("res://src/presentation/athlete.gd")
 const DT := 1.0 / 120.0
 
 
 func run(check: Callable, root: Window) -> bool:
+	_paired_aim(check)
+	_movement_grace(check)
 	for far: bool in [false, true]:
 		var actor := Athlete.new(Athlete.Art.GOLD if far else Athlete.Art.MINT, far)
 		root.add_child(actor)
@@ -106,3 +109,94 @@ func _serve(check: Callable, actor: Athlete, far: bool, short: bool, id: int) ->
 				centre.y < 1.5 if short else centre.y > 1.8, "Distinct follow-through " + label
 			)
 	check.call(actor._service.weight == 0.0, "Recover from service " + label)
+
+
+func _paired_aim(check: Callable) -> void:
+	for kind in [Game.Kind.VERSUS, Game.Kind.DOUBLES]:
+		var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, kind)
+		game.board.restart(1)
+		if kind == Game.Kind.DOUBLES:
+			game.score[1] = 1
+		game.reset_point()
+		var server := game.server_id
+		var commands: Array[Game.Command] = [
+			Game.Command.new(), Game.Command.new(), Game.Command.new(), Game.Command.new()
+		]
+		commands[server].action = &"serve"
+		for tick in 65:
+			if tick == 1:
+				commands[server] = Game.Command.new(Vector2.DOWN, 1, &"hold")
+				commands[0].action = &"release"
+			if kind == Game.Kind.DOUBLES:
+				game.step_four(DT, commands)
+			else:
+				game.step_pair(DT, commands[0], commands[1])
+		var builder := Builder.new(game)
+		var replay := Builder.Replay.new()
+		var link: Builder.Session = (
+			Builder.Four.new()
+			if kind == Game.Kind.DOUBLES
+			else preload("res://src/network/session.gd").new()
+		)
+		link.side = 0
+		check.call(
+			not builder.capture(replay, null, link, false, true).charging,
+			"Opponent cannot preview a network serve"
+		)
+		link.side = server
+		var frame := builder.capture(replay, null, link, false, true)
+		var target := frame.charge_target
+		var limit := (
+			game.config.long_service if kind == Game.Kind.DOUBLES else game.config.half_length
+		)
+		check.call(
+			(
+				frame.aiming_serve
+				and frame.charge_ready
+				and target.z > game.config.serve.x
+				and target.z < limit
+			),
+			"Far server can aim deep within the service box"
+		)
+		if kind == Game.Kind.VERSUS:
+			check.call(
+				builder.capture(replay, null, null, false, true).charge_key == "ENTER",
+				"Shared Gold sees Enter"
+			)
+		game.restart()
+		check.call(
+			game.serve_input == Game.ServeInput.LOCKED and game.serve_depth == 0,
+			"Restart clears held service"
+		)
+
+
+func _movement_grace(check: Callable) -> void:
+	for action: StringName in [&"serve", &"charge_drop"]:
+		var game := Game.new()
+		game.cpu_enabled = false
+		var start := game.human
+		var aim := Vector2(-1, -1).normalized()
+		game.step(DT, Vector2.ZERO, 0, action)
+		game.step(DT, aim, -1, &"hold")
+		game.step(game.serve_remaining, aim, -1, &"release")
+		game.step(0.15, aim, -1, &"")
+		check.call(
+			game.serving and game.human == start, "Held diagonal does not move server after contact"
+		)
+		game.step(0.06, aim, -1, &"")
+		check.call(
+			game.human.z < start.z and game.human.x < start.x,
+			"Continued movement resumes after grace"
+		)
+		game.restart()
+		game.step(DT, Vector2.ZERO, 0, action)
+		game.step(DT, Vector2.UP, 0, &"hold")
+		game.step(game.serve_remaining, Vector2.UP, 0, &"release")
+		game.step(DT, Vector2(1, -1).normalized(), 1, &"")
+		check.call(
+			game.human.x > start.x and game.human.z == start.z,
+			"New side step is immediate even with W held"
+		)
+		game.step(DT, Vector2.ZERO, 0, &"")
+		game.step(DT, Vector2.UP, 0, &"")
+		check.call(game.human.z < start.z, "Repressing the original direction moves immediately")

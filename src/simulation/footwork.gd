@@ -25,6 +25,7 @@ var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 var stroke: StringName = &""
 var stroke_age := INF
+var serve_direction := Vector2.ZERO
 var contact := Vector3.ZERO
 var lunge := Vector3.ZERO
 var recovery := 0.0
@@ -101,6 +102,7 @@ func reset(at: Vector3) -> void:
 	approach = Vector2.ZERO
 	stroke = &""
 	stroke_age = INF
+	serve_direction = Vector2.ZERO
 	contact = Vector3.ZERO
 	lunge = Vector3.ZERO
 	recovery = 0.0

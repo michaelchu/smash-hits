@@ -25,5 +25,9 @@ func _init(move := Vector2.ZERO, target := 0.0, shot: StringName = &"", fast := 
 	sprint = fast
 
 
+func depth_aim(team: int) -> float:
+	return signf(movement.y) * (-1 if team == 0 else 1)
+
+
 static func continued_action(edge: StringName) -> StringName:
 	return &"hold" if edge == &"hold" or CHARGES.has(edge) else &""

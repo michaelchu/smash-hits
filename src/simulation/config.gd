@@ -142,6 +142,11 @@ const INTERVAL := 1.0 / RATE
 @export var serve := Vector2(5.6, 1.85)
 @export var short_serve := Vector2(2.25, 1.0)
 @export var serve_x := 0.9
+## Maximum depth adjustment for high and short serves, in metres.
+@export var serve_depth_adjustment := Vector2(0.85, 0.65)
+@export var serve_line_margin := 0.10
+@export var flick_serve := Vector2(6.25, 1.22)
+@export var serve_move_grace := 0.18
 @export var clear := Vector2(6.25, 2.05)
 @export var drop := Vector2(1.65, 1.25)
 @export var smash := Vector2(5.9, 0.62)

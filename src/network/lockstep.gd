@@ -8,7 +8,7 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 const Codec := preload("res://src/network/command_codec.gd")
 const SIZE := Codec.SIZE
 const INPUT := Codec.INPUT
-const RULESET := 20
+const RULESET := 21
 const Roster := preload("res://src/players/roster.gd")
 const RATE := Simulation.Config.RATE
 const LEAD := 6
@@ -126,6 +126,8 @@ static func _state_tag(game: Simulation) -> int:
 		game.serving,
 		game.serve_remaining,
 		game.serve_aim,
+		game.serve_depth,
+		game.serve_input,
 		game.serve_short,
 		game.pause,
 		game.hitter,
@@ -166,6 +168,7 @@ static func _state_tag(game: Simulation) -> int:
 				feet.recovery,
 				feet.stroke,
 				feet.stroke_age,
+				feet.serve_direction,
 				feet.swing,
 				feet.swing_aim,
 				feet.swing_depth,

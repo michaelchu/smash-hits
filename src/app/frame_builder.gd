@@ -74,6 +74,22 @@ func _capture_jump(frame: Frame, link: Session) -> void:
 
 
 func _capture_charge(frame: Frame, link: Session) -> void:
+	var shared := frame.versus and not link
+	if simulation.serve_input == Simulation.ServeInput.AIMING:
+		var server := simulation.server_id
+		if link and link.side != server:
+			return
+		frame.aiming_serve = true
+		frame.charging = true
+		frame.charge_key = _charge_key(
+			&"drop" if simulation.serve_short else &"hit", server if shared else -1
+		)
+		frame.charge_target = _charge_forecast.predict(simulation, server)
+		frame.charge_ready = (
+			frame.charge_target.is_finite()
+			and simulation.board.service_in(frame.charge_target, simulation.config)
+		)
+		return
 	var side := link.side if link is Four else simulation.receiver
 	if simulation.waiting or (link and Seats.team_of(link.side) != simulation.receiver):
 		return
@@ -84,12 +100,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	if feet.charge_time < feet.charge_threshold:
 		return
 	frame.charging = true
-	var shared := frame.versus and not link
-	if feet.charge_shot == &"hit":
-		frame.charge_key = "ENTER" if shared and side == 1 else "SPACE"
-	else:
-		var keys: Dictionary = Keyboard.ACTIONS[side if shared else 1]
-		frame.charge_key = "%c" % keys.find_key(feet.charge_shot)
+	frame.charge_key = _charge_key(feet.charge_shot, side if shared else -1)
 	frame.charge = feet.charge_ratio
 	var lead := link.input_delay if link else 0.0
 	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
@@ -98,3 +109,10 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		frame.charge_target.is_finite()
 		and _charge_forecast.seconds <= lead + window - Simulation.MAX_INTERVAL
 	)
+
+
+func _charge_key(shot: StringName, shared_side: int) -> String:
+	if shot == &"hit":
+		return "ENTER" if shared_side == 1 else "SPACE"
+	var keys: Dictionary = Keyboard.ACTIONS[0 if shared_side == 0 else 1]
+	return "%c" % keys.find_key(shot)

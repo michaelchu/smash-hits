@@ -29,6 +29,8 @@ func _init(config: Config) -> void:
 
 
 func predict(game: Game, side: int, lead := 0.0) -> Vector3:
+	if game.serve_input == Game.ServeInput.AIMING and side == game.server_id:
+		return _landing(game.bird, game.lineup.players[side], game.serve_shot())
 	seconds = INF
 	if (
 		game.waiting

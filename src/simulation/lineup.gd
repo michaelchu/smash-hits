@@ -360,6 +360,19 @@ func _call(inputs: Array[Command], team: int, dt: float, new_press: bool) -> voi
 		break
 
 
+## Suppress only directions carried over from the serve. A newly pressed
+## axis can move immediately, even while the other aim key is still down.
+func filter_serve_movement(feet: Footwork, move: Vector2) -> Vector2:
+	if feet.stroke == &"serve" and feet.stroke_age >= _config.serve_move_grace:
+		feet.serve_direction = Vector2.ZERO
+	for axis in 2:
+		if move[axis] * feet.serve_direction[axis] > 0:
+			move[axis] = 0
+		else:
+			feet.serve_direction[axis] = 0
+	return move
+
+
 func prepare(
 	dt: float,
 	team: int,
@@ -379,6 +392,8 @@ func prepare(
 			continue
 		var command := _commands[id]
 		command.movement = sample.movement
+		if players[id].serve_direction != Vector2.ZERO:
+			command.movement = filter_serve_movement(players[id], sample.movement)
 		command.sprint = sample.sprint
 		command.aim = sample.aim
 		command.action = sample.action if new_press else &""
