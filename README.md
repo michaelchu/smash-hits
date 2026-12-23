@@ -8,7 +8,7 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 ## Start a rally
 
-[Play Smash Hits](https://goldspanlabs-smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. For online singles, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
+[Play Smash Hits](https://smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. For online singles, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
 
 For [online doubles](docs/network.md#online-doubles), choose **Multiplayer → Online doubles → Create room**. Friends join from the same doubles menu with your code. Choose seats, then everyone selects **Ready up**. The host selects **Start match**. A CPU takes any remaining seat.
 

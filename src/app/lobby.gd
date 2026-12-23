@@ -189,7 +189,7 @@ func _join_room(hint := "Type the six-character code and press Enter.") -> void:
 static func _room_url(four := false) -> String:
 	var path := "/doubles" if four else "/rooms"
 	if not OS.has_feature("web"):
-		return "wss://goldspanlabs-smash-hits.fly.dev" + path
+		return "wss://smash-hits.fly.dev" + path
 	var location := JavaScriptBridge.get_interface("location")
 	var host := String(location.host)
 	return ("wss://" if location.protocol == "https:" else "ws://") + host + path

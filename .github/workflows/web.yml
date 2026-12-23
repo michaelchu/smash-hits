@@ -68,4 +68,4 @@ jobs:
         run: |
           "$RUNNER_TEMP/flyctl" config validate --strict
           "$RUNNER_TEMP/flyctl" deploy --remote-only --ha=false
-          curl --retry 4 --retry-all-errors --fail --silent --show-error https://goldspanlabs-smash-hits.fly.dev/ | grep -q 'Smash Hits'
+          curl --retry 4 --retry-all-errors --fail --silent --show-error https://smash-hits.fly.dev/ | grep -q 'Smash Hits'

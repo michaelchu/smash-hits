@@ -31,13 +31,13 @@ go -C tools/relay run .
 SITE_ROOT="$PWD/build/web" SITE_PORT=8183 SITE_BIND=127.0.0.1 caddy run --config tools/web/Caddyfile
 ```
 
-Open [the local game with rooms](http://127.0.0.1:8183/) in two browser windows. Run `go -C tools/relay test -race ./...` and `godot --headless --script tools/room_report.gd` to check pairing, profile selection, rematch and disconnect. The report accepts an alternate server after `--`, for example `-- wss://goldspanlabs-smash-hits.fly.dev/rooms`.
+Open [the local game with rooms](http://127.0.0.1:8183/) in two browser windows. Run `go -C tools/relay test -race ./...` and `godot --headless --script tools/room_report.gd` to check pairing, profile selection, rematch and disconnect. The report accepts an alternate server after `--`, for example `-- wss://smash-hits.fly.dev/rooms`.
 
 ## Release on Fly.io
 
 The [Fly app](../fly.toml) serves the browser game over HTTPS from San Jose. It starts with one shared CPU and 256 MB of memory. The Machine can stop when idle, so the first visit after a break may take longer. Running the Machine, building the image and sending game files to players can incur charges.
 
-Install [flyctl](https://fly.io/docs/flyctl/install/) and sign in with `fly auth login`. Check `fly orgs list` and `fly apps list`. For the first release only, create the app with `fly apps create goldspanlabs-smash-hits --org <organization-slug>` using the intended billing organization.
+Install [flyctl](https://fly.io/docs/flyctl/install/) and sign in with `fly auth login`. Check `fly orgs list` and `fly apps list`. For the first release only, create the app with `fly apps create smash-hits --org <organization-slug>` using the intended billing organization.
 
 From the project root, run the following to deploy.
 
@@ -48,7 +48,7 @@ fly deploy --remote-only --ha=false
 fly status
 ```
 
-Check https://goldspanlabs-smash-hits.fly.dev/ after deployment. Keep the address stable for browser saves. The [Docker build](../tools/web/Dockerfile) packages Caddy and the Go relay together. Caddy serves the export and proxies /rooms, /doubles and /healthz to the loopback listener. Keep one Machine per app until rooms have shared routing. Restarting or redeploying ends active matches. Keep credentials out of the build and browser files.
+Check https://smash-hits.fly.dev/ after deployment. Keep the address stable for browser saves. The [Docker build](../tools/web/Dockerfile) packages Caddy and the Go relay together. Caddy serves the export and proxies /rooms, /doubles and /healthz to the loopback listener. Keep one Machine per app until rooms have shared routing. Restarting or redeploying ends active matches. Keep credentials out of the build and browser files.
 
 The [browser workflow](../.github/workflows/web.yml) runs tests and builds a downloadable artifact on pushes to main. For optional publishing from Actions, store an app-scoped token from `fly tokens create deploy` as the repository secret `FLY_API_TOKEN`. Run **Browser game** on main with **Publish to Fly.io** checked. Ordinary pushes only build and test.
 

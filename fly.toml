@@ -1,4 +1,4 @@
-app = "goldspanlabs-smash-hits"
+app = "smash-hits"
 primary_region = "sjc"
 
 [build]
