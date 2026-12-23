@@ -27,25 +27,19 @@ const DRILL_TIPS := [
 
 
 static func home(menu: Menu, selection: int) -> void:
-	(
-		menu
-		. show_page(
-			&"home",
-			"",
-			"COURT 01     /     INDOOR BADMINTON",
-			[
-				Menu.Entry.new(&"singles", "Play singles"),
-				Menu.Entry.new(&"doubles", "Play doubles", "Open / Mixed"),
-				Menu.Entry.new(&"training", "Training", "4 drills"),
-				Menu.Entry.new(&"tour", "World tour"),
-				Menu.Entry.new(&"multiplayer", "Multiplayer"),
-				Menu.Entry.new(&"settings", "Settings"),
-				Menu.Entry.new(&"help", "How to play"),
-				Menu.Entry.new(&"quit", "Quit game"),
-			],
-			PackedStringArray(),
-			selection
-		)
+	var items: Array[Menu.Entry] = [
+		Menu.Entry.new(&"singles", "Play singles"),
+		Menu.Entry.new(&"doubles", "Play doubles", "Open / Mixed"),
+		Menu.Entry.new(&"training", "Training", "4 drills"),
+		Menu.Entry.new(&"tour", "World tour"),
+		Menu.Entry.new(&"multiplayer", "Multiplayer", "Local" if menu.browser else ""),
+		Menu.Entry.new(&"settings", "Settings"),
+		Menu.Entry.new(&"help", "How to play"),
+	]
+	if not menu.browser:
+		items.append(Menu.Entry.new(&"quit", "Quit game"))
+	menu.show_page(
+		&"home", "", "COURT 01     /     INDOOR BADMINTON", items, PackedStringArray(), selection
 	)
 
 
@@ -124,12 +118,15 @@ static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
 
 static func settings(menu: Menu, options: Options, selection: int) -> void:
 	var tip := "Show position, timing and predicted shot."
+	var storage := "Saved on this Mac"
+	if menu.browser:
+		storage = "Saved in this browser" if OS.is_userfs_persistent() else "This session only"
 	(
 		menu
 		. show_page(
 			&"settings",
 			"Settings",
-			"Saved on this Mac",
+			storage,
 			[
 				Menu.Entry.new(
 					&"sound", "Sound", _state(options.sound), "M toggles sound on court.", true
@@ -154,12 +151,12 @@ static func _state(value: bool) -> String:
 	return "On" if value else "Off"
 
 
-static func shared_controls() -> PackedStringArray:
+static func shared_controls(browser := false) -> PackedStringArray:
 	return PackedStringArray(
 		[
 			"Controls|Mint     /     Gold",
 			"Move and aim|WASD     /     Arrow keys",
-			"Deep, short|W  S     /     ↓  ↑",
+			"Deep, short|W  S     /     " + ("Down  Up" if browser else "↓  ↑"),
 			"Serve or hit|Space     /     Enter",
 			"Clear, drop, smash|F  G  H     /     J  K  L",
 			"Drive, slice|R  T     /     I  O",
@@ -169,10 +166,11 @@ static func shared_controls() -> PackedStringArray:
 
 
 static func help(menu: Menu, mode: StringName = &"") -> void:
+	var pause_key := "P or Esc" if menu.browser else "Esc"
 	if mode == &"local":
-		var keys := shared_controls()
+		var keys := shared_controls(menu.browser)
 		keys.append("Short serve|G     /     K")
-		keys.append("Esc|Pause for replay, settings or restart")
+		keys.append(pause_key + "|Pause for replay, settings or restart")
 		menu.show_page(
 			&"help",
 			"Two players",
@@ -201,7 +199,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 					"J  /  K|Clear or lift  /  Drop or net shot",
 					"L  /  U|Smash a high shuttle  /  Jump",
 					"I  /  O|Flat drive  /  Slice",
-					"M  /  Esc|Mute  /  Pause and settings",
+					"M  /  " + pause_key + "|Mute  /  Pause and settings",
 					replay,
 				]
 			)

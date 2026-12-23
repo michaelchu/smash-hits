@@ -8,6 +8,8 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 ## Start a rally
 
+For the [browser build](docs/web.md), click **Play now** and press **Enter** twice for singles. Browser multiplayer uses a shared keyboard.
+
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.

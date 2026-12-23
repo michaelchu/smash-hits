@@ -1,0 +1,19 @@
+{
+	admin off
+	auto_https off
+}
+
+http://:{$SITE_PORT:8080} {
+	bind {$SITE_BIND:0.0.0.0}
+	root * {$SITE_ROOT:/srv}
+	header {
+		Cache-Control "public, max-age=0, must-revalidate"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	header /game.wasm Content-Type application/wasm
+	header /game.pck Content-Type application/octet-stream
+	file_server {
+		precompressed gzip
+	}
+}

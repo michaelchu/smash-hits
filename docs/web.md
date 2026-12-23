@@ -1,0 +1,46 @@
+# Play Smash Hits in a browser
+
+Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** twice to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback.
+
+Singles, doubles, mixed doubles, training, player profiles, World Tour and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
+
+Settings and Tour results belong to the current browser and site address. Check **Settings** for the storage status. Private browsing, storage restrictions, changing domains or clearing site data can affect access to saved progress.
+
+## Build and serve
+
+Use standard Godot 4.8 stable with the matching single-threaded web release template. In the editor, open **Editor → Manage Export Templates** to install the official templates. Use Python 3.9 or later. Set `GODOT` if the executable is outside PATH and the standard Mac app location.
+
+```sh
+python3 tools/web/build.py
+python3 -m http.server 8173 --bind 127.0.0.1 --directory build/web
+```
+
+Open [the local game](http://127.0.0.1:8173/). Opening the HTML file directly will fail. The builder imports a temporary project containing only runtime files, runs the Web release preset and generates license notices. It writes the static site to `build/web/`. The folder is ignored by Git. The launcher sources in `web/` depend on generated files and cannot serve the game on their own.
+
+The browser renders a 1280 × 800 canvas with a responsive 16:10 frame. The build uses Godot's Compatibility renderer without threads. SharedArrayBuffer and cross-origin isolation are unnecessary. The build keeps Godot's original engine and game pack alongside gzip copies. On Fly.io, [Caddy](../tools/web/Caddyfile) serves the compressed versions to compatible browsers. The simple Python server uses the originals.
+
+## Release on Fly.io
+
+The [Fly app](../fly.toml) serves the browser game over HTTPS from San Jose. It starts with one shared CPU and 256 MB of memory. The Machine can stop when idle, so the first visit after a break may take longer. Running the Machine, building the image and sending game files to players can incur charges.
+
+Install [flyctl](https://fly.io/docs/flyctl/install/) and sign in with `fly auth login`. Check `fly orgs list` and `fly apps list`. For the first release only, create the app with `fly apps create goldspanlabs-smash-hits --org <organization-slug>` using the intended billing organization.
+
+From the project root, run the following to deploy.
+
+```sh
+python3 tools/web/build.py
+fly config validate --strict
+fly deploy --remote-only --ha=false
+fly status
+```
+
+Check https://goldspanlabs-smash-hits.fly.dev/ after deployment. Keep the address stable for browser saves. The [Docker build](../tools/web/Dockerfile) uses the exported site and Caddy configuration. Keep credentials out of the build and browser files.
+
+The [browser workflow](../.github/workflows/web.yml) runs tests and builds a downloadable artifact on pushes to main. For optional publishing from Actions, store an app-scoped token from `fly tokens create deploy` as the repository secret `FLY_API_TOKEN`. Run **Browser game** on main with **Publish to Fly.io** checked. Ordinary pushes only build and test.
+
+## Playtest
+
+1. Check the launcher on a narrow screen, then use a keyboard at desktop size. Open and close Controls. Enter fullscreen or the expanded view and return.
+2. Start a CPU singles rally. Verify the serve, opponent's return, score, R restart and P pause. Test that T starts replay and that P freezes it.
+3. Change the sound setting. Wait for the browser to save, reload the same URL and verify the setting. Check the local multiplayer menu contains no LAN actions.
+4. Check the network panel for successful requests to `game.wasm`, `game.pck` and the audio worklets, and check the console for Godot script errors.

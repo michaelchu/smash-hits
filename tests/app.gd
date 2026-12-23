@@ -184,6 +184,7 @@ func run(check: Callable, root: Window) -> bool:
 	_shared_controls(app, check)
 	_save_retry(app, check, temp)
 	app.free()
+	_browser(root, check)
 	return true
 
 
@@ -337,3 +338,70 @@ func _save_retry(app: Game, check: Callable, temp: DirAccess) -> void:
 		app.menu.page == &"tour" and restored.restore() == OK and restored.losses == 1,
 		"Retry writes the outstanding tour fixture exactly once"
 	)
+
+
+func _browser(root: Window, check: Callable) -> void:
+	var app := Scene.instantiate() as Game
+	app.menu.browser = true
+	app.settings_path = ""
+	app.career_path = ""
+	app.options.sound = false
+	root.add_child(app)
+	check.call(app.menu.rows.back().id == &"help", "Web title omits desktop quit")
+	app._choose(&"multiplayer", 1)
+	check.call(
+		(
+			app.menu.rows.size() == 3
+			and app.menu.rows[0].id == &"local"
+			and app.menu.rows[1].id == &"players"
+			and app.menu.rows[2].id == &"back"
+		),
+		"Web multiplayer offers local play and profiles without TCP"
+	)
+	app._choose(&"host", 1)
+	check.call(
+		app.menu.page == &"multiplayer" and app.lobby.link == null, "Web cannot start hosting"
+	)
+	_press(KEY_ENTER)
+	check.call(
+		"Deep, short|W  S     /     Down  Up" in app.menu.details,
+		"Web key hints use text for arrow keys"
+	)
+	_press(KEY_ENTER)
+	check.call(app.mode == &"local" and app.court.frame.ready, "Web keeps shared keyboard play")
+	app._home()
+	app._choose(&"singles", 1)
+	_press(KEY_ENTER)
+	_press(KEY_SPACE)
+	for tick in 255:
+		app.court._physics_process(DT)
+	check.call(app.court.frame.strokes >= 2, "Web singles reaches a CPU return")
+	_press(KEY_T)
+	_press(KEY_P)
+	check.call(
+		app.court.replay.active and app.court.replay.frozen, "P freezes web replay without exiting"
+	)
+	_press(KEY_P)
+	check.call(app.court.replay.active and not app.court.replay.frozen, "P resumes web replay")
+	_press(KEY_T)
+	check.call(not app.court.replay.active and not app.menu.visible, "T exits web replay")
+	_press(KEY_T)
+	_press(KEY_ESCAPE)
+	check.call(not app.court.replay.active and not app.menu.visible, "Escape exits web replay")
+	_press(KEY_P)
+	check.call(
+		app.menu.page == &"pause" and not app.court.is_physics_processing(),
+		"P pauses without leaving browser fullscreen"
+	)
+	_press(KEY_P)
+	_press(KEY_R)
+	app.court._physics_process(DT)
+	check.call(
+		(
+			app.court.is_physics_processing()
+			and app.court.frame.ready
+			and app.court.frame.strokes == 0
+		),
+		"P resumes and R resets web play"
+	)
+	app.free()

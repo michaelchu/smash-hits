@@ -93,10 +93,9 @@ func _input(event: InputEvent) -> void:
 			menu.handle(event)
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"ui_cancel"):
-		if court.replay.active:
-			court.stop_replay()
-		elif _unsaved_result():
+	# Replay owns P (freeze) and T or Escape (return), even in a browser.
+	if not court.replay.active and menu.cancel_requested(event):
+		if _unsaved_result():
 			_return_to_tour()
 		else:
 			_pause()

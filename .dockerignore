@@ -1,0 +1,26 @@
+# The remote builder needs only the exported site and its server config.
+**
+!tools/
+tools/**
+!tools/web/
+tools/web/**
+!tools/web/Dockerfile
+!tools/web/Caddyfile
+!build/
+build/**
+!build/web/
+build/web/**
+!build/web/index.html
+!build/web/styles.css
+!build/web/loader.js
+!build/web/icon.svg
+!build/web/poster.png
+!build/web/GODOT_COPYRIGHT.txt
+!build/web/game.js
+!build/web/game.config.js
+!build/web/game.audio.worklet.js
+!build/web/game.audio.position.worklet.js
+!build/web/game.wasm
+!build/web/game.wasm.gz
+!build/web/game.pck
+!build/web/game.pck.gz

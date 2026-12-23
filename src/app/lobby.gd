@@ -23,28 +23,31 @@ func _init(overlay: Menu) -> void:
 
 func show() -> void:
 	close()
-	menu.show_page(
-		&"multiplayer",
-		"Multiplayer",
-		"Two-player singles",
-		[
-			Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on this Mac."),
-			Menu.Entry.new(&"host", "Host a match", "", "Invite a player on your private network."),
+	var items: Array[Menu.Entry] = [
+		Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on one keyboard.")
+	]
+	if not menu.browser:
+		items.append(
+			Menu.Entry.new(&"host", "Host a match", "", "Invite a player on your private network.")
+		)
+		items.append(
 			Menu.Entry.new(
 				&"join", "Join a match", "", "Connect using the host’s local IPv4 address."
-			),
-			Menu.Entry.new(
-				&"players",
-				"Players",
-				Session.Lockstep.Roster.player(athlete).title,
-				"You choose your online player and local P2."
-			),
-			Menu.Entry.new(&"back", "Back")
-		]
+			)
+		)
+	var hint := (
+		"Choose both players." if menu.browser else "You choose your online player and local P2."
 	)
+	items.append(
+		Menu.Entry.new(&"players", "Players", Session.Lockstep.Roster.player(athlete).title, hint)
+	)
+	items.append(Menu.Entry.new(&"back", "Back"))
+	menu.show_page(&"multiplayer", "Multiplayer", "Two-player singles", items)
 
 
 func choose(action: StringName, direction: int) -> void:
+	if menu.browser and action not in [&"local", &"pair_format", &"cancel"]:
+		return
 	match action:
 		&"local":
 			_keyboard(0)
@@ -106,7 +109,7 @@ func _keyboard(index: int) -> void:
 				Menu.Entry.new(&"pair_format", "Format", Pages.FORMATS[format], "", true),
 				Menu.Entry.new(&"cancel", "Back"),
 			],
-			Pages.shared_controls(),
+			Pages.shared_controls(menu.browser),
 			index
 		)
 	)

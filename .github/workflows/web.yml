@@ -1,0 +1,59 @@
+name: Browser game
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to Fly.io
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install verified Godot 4.8 and the single-threaded web template
+        working-directory: ${{ runner.temp }}
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
+          curl -fsSL --retry 3 "${base}_linux.x86_64.zip" -o editor.zip
+          curl -fsSL --retry 3 "${base}_export_templates.tpz" -o templates.tpz
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  editor.zip' | sha256sum -c -
+          echo 'b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  templates.tpz' | sha256sum -c -
+          unzip -q editor.zip
+          echo "GODOT=$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+          unzip -jq templates.tpz templates/web_nothreads_release.zip -d "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - name: Verify and export
+        run: |
+          "$GODOT" --headless --import
+          "$GODOT" --headless --script test.gd
+          node --check web/loader.js
+          python3 tools/web/build.py
+          node --check build/web/game.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: smash-hits-web
+          path: build/web/
+          if-no-files-found: error
+      - name: Install verified Fly CLI
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        run: |
+          curl -fsSL --retry 3 https://github.com/superfly/flyctl/releases/download/v0.5.40/flyctl_0.5.40_Linux_x86_64.tar.gz -o "$RUNNER_TEMP/flyctl.tgz"
+          echo "9738fb8f0ae7cdbea7beb06dbe0a5b5d0fb75162b47efee5156710a288a684d7  $RUNNER_TEMP/flyctl.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/flyctl.tgz" -C "$RUNNER_TEMP" flyctl
+      - name: Publish to Fly.io
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/flyctl" config validate --strict
+          "$RUNNER_TEMP/flyctl" deploy --remote-only --ha=false
+          curl --retry 4 --retry-all-errors --fail --silent --show-error https://goldspanlabs-smash-hits.fly.dev/ | grep -q 'Smash Hits'

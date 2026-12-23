@@ -26,6 +26,7 @@ class Entry:
 		adjustable = cycle
 
 
+var browser := OS.has_feature("web")
 var athlete_id := 0
 var slot := 0
 var team := PackedInt32Array()
@@ -98,6 +99,21 @@ func _select(index: int) -> void:
 		queue_redraw()
 
 
+## Browsers can consume Escape when leaving fullscreen.
+func cancel_requested(event: InputEvent) -> bool:
+	return (
+		event.is_action_pressed(&"ui_cancel")
+		or (
+			browser
+			and event is InputEventKey
+			and event.pressed
+			and not event.echo
+			and event.get_modifiers_mask() == 0
+			and event.physical_keycode == KEY_P
+		)
+	)
+
+
 func handle(event: InputEvent) -> void:
 	if not visible or rows.is_empty():
 		return
@@ -118,7 +134,7 @@ func handle(event: InputEvent) -> void:
 			var back := rows[row].adjustable and at.x < LEFT + WIDTH - 36 and at.x > LEFT + 204
 			chosen.emit(rows[row].id, -1 if back else 1)
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if cancel_requested(event):
 		chosen.emit(&"back", 0)
 	elif event.is_action_pressed(&"ui_down", true):
 		_select((selected + 1) % rows.size())
@@ -170,12 +186,21 @@ func _draw() -> void:
 		label(tip, LEFT + 2, bottom, 16, MINT)
 	draw_set_transform(Vector2.ZERO)
 	block(0, size.y - 57, size.x, 57, PANEL)
-	label("↑  ↓    Choose", LEFT, size.y - 22, 16, PAPER, bold)
+	label("Up/Down    Choose" if browser else "↑  ↓    Choose", LEFT, size.y - 22, 16, PAPER, bold)
 	label("ENTER    Select", LEFT + 160, size.y - 22, 16, PAPER, bold)
 	if page != &"home":
-		label("ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold)
+		label(
+			"P / ESC    Back" if browser else "ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold
+		)
 	if rows[selected].adjustable:
-		label("←   →    Change", size.x - 223, size.y - 22, 16, SOFT, bold)
+		label(
+			"Left/Right    Change" if browser else "←   →    Change",
+			size.x - 223,
+			size.y - 22,
+			16,
+			SOFT,
+			bold
+		)
 
 
 func _row(entry: Entry, y: float, active: bool) -> void:

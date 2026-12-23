@@ -277,7 +277,10 @@ func _controls() -> void:
 			bold
 		)
 		label(
-			"GOLD   ←↑↓→ Move / Aim   Enter Hit / Charge   B Jump   N Sprint   J K L I O Shots",
+			(
+				"GOLD   %s Move / Aim   Enter Hit / Charge   B Jump   N Sprint   J K L I O Shots"
+				% ("Arrows" if OS.has_feature("web") else "←↑↓→")
+			),
 			660,
 			size.y - 20,
 			14,
@@ -354,5 +357,8 @@ func _replay() -> void:
 	label("REPLAY", 30, y + 45, 22, MINT, italic)
 	label("Paused" if frozen else ("0.5×" if slow else "1×"), 138, y + 44, 18, PAPER, bold)
 	label("C    " + angle, 260, y + 44, 17, MINT, bold)
-	var press := "←  →    Step        P    Resume" if frozen else "←  →    Seek        P    Pause"
+	var arrows := "Left/Right" if OS.has_feature("web") else "←  →"
+	var press := (
+		arrows + ("    Step        P    Resume" if frozen else "    Seek        P    Pause")
+	)
 	label(press + "        SPACE    Speed        T    Return", 482, y + 44, 17, PAPER, bold)
