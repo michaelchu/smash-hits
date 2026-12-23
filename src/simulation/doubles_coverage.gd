@@ -116,7 +116,7 @@ func _travel(id: int, feet: Footwork, offset: Vector3, time: float) -> float:
 ## actually meet the shuttle. The match still resolves the exact contact.
 func can_intercept(feet: Footwork, bird: Vector3, velocity: Vector3, minimum: float) -> bool:
 	_path.reset(bird, velocity)
-	var step := 1.0 / 120.0
+	var step := Config.INTERVAL
 	var time := 0.0
 	while time < Flight.MAX_SHOT_SECONDS and _path.position.y > 0 and feet.swing_active_at(time):
 		var relative := _path.position - Vector3.UP * feet.height_after(time)

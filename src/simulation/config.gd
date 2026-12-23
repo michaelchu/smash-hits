@@ -1,5 +1,8 @@
 extends Resource
 
+const RATE := 120
+const INTERVAL := 1.0 / RATE
+
 @export_group("Court (metres)")
 @export var half_width := 2.59
 @export var doubles_half_width := 3.05
@@ -208,6 +211,11 @@ extends Resource
 @export var attack_cap := 1.22
 
 @export_group("Training")
+@export var practice_radius := 0.70
+@export var practice_feed_offset := 0.6
+@export var practice_clean_quality := 0.88
+@export var practice_meter_approach := 2.0
+@export var practice_meter_late := 0.35
 @export var practice_lead := 0.25
 @export var practice_smash_height := 2.25
 

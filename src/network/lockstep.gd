@@ -10,7 +10,7 @@ const SIZE := Codec.SIZE
 const INPUT := Codec.INPUT
 const RULESET := 13
 const Roster := preload("res://src/players/roster.gd")
-const RATE := 120
+const RATE := Simulation.Config.RATE
 const LEAD := 6
 # Budget 100 ms for delivery through the relay, including browser frame batching.
 const ONLINE_LEAD := 12

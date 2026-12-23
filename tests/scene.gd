@@ -48,7 +48,10 @@ func run(check: Callable, root: Window) -> bool:
 	var scene: PackedScene = preload("res://scenes/matches/singles.tscn")
 	var court := scene.instantiate()
 	root.add_child(court)
-	check.call(Engine.physics_ticks_per_second == 120, "Project uses 120 Hz physics")
+	check.call(
+		Engine.physics_ticks_per_second == Game.Config.RATE and Game.Config.RATE == 120,
+		"Project uses 120 Hz physics"
+	)
 	check.call(root.get_camera_3d() != null, "Match camera is active")
 	var hud: Court.MatchView.MatchHud = court.view._hud
 	for winner: String in ["You win", "CPU wins", "Mint wins", "Gold wins"]:

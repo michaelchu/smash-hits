@@ -18,7 +18,7 @@ const Tactics := preload("res://src/controllers/tactics.gd")
 const DEFAULTS := preload("res://data/match.tres")
 const HUMAN := 0
 const CPU := 1
-const MAX_INTERVAL := 1.0 / 120.0
+const MAX_INTERVAL := Config.INTERVAL
 const TIME_EPSILON := 0.0000001
 
 var config: Config

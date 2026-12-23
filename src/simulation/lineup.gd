@@ -6,6 +6,7 @@ enum Kind { SINGLES, DOUBLES, VERSUS }
 enum Pair { OPEN, MIXED_MAN, MIXED_WOMAN }
 
 const Seats := preload("res://src/simulation/seats.gd")
+const ReturnInput := preload("res://src/simulation/return_input.gd")
 const ReturnTarget := preload("res://src/simulation/return_target.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Config := preload("res://src/simulation/config.gd")
@@ -335,9 +336,7 @@ func prepare(
 		command.aim = sample.aim
 		command.action = sample.action if new_press else &""
 		if Seats.team_of(id) == team:
-			_control(players[id], command, bird, incoming, new_press)
-			_time_jump(players[id], dt)
-			_aim(players[id], command, id)
+			ReturnInput.prepare(players[id], command, team, target, bird, incoming, dt, new_press)
 	if _coverage:
 		_coordinate(dt, team, bird, velocity)
 	for id in players.size():
@@ -355,65 +354,6 @@ func prepare(
 			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
 		elif controllers[id].wants_jump and target.jump_wait(feet) <= dt * 0.5:
 			feet.jump()
-
-
-func _time_jump(feet: Footwork, dt: float) -> void:
-	feet.jump_pending = false
-	if feet.queue_age < 0 or feet.swing not in [&"hit", &"smash"]:
-		return
-	var wait := target.jump_wait(feet)
-	if not is_finite(wait):
-		return
-	if wait > dt * 0.5:
-		feet.jump_pending = true
-	elif feet.jump():
-		# Lock the attack so small reach changes cannot turn it into a clear.
-		feet.swing = &"smash"
-		feet.jump_error = absf(target.peak_offset() - feet.queue_age)
-
-
-func _control(
-	feet: Footwork, command: Command, bird: Vector3, incoming: StringName, new_press: bool
-) -> void:
-	# A press starts preparation only on a live return. Holding a serve
-	# through the opponent's shot cannot start a second stroke.
-	if command.action in [&"mine", &"yours"]:
-		command.action = &"hold" if feet.charging else &""
-	if new_press and feet.charging and command.action not in [&"hold", &"release"]:
-		feet.cancel_swing()
-	match command.action:
-		var action when Command.CHARGES.has(action):
-			feet.begin_charge(command.movement, Command.CHARGES[action], bird, incoming)
-		&"release":
-			feet.release_charge(bird, incoming)
-			if feet.charge_armed:
-				feet.approach = command.movement
-		&"", &"hold":
-			if (feet.swing == &"hit" or feet.pickup) and not feet.charge_armed:
-				feet.try_rescue(bird, feet.approach, incoming)
-		_:
-			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
-
-
-func _aim(feet: Footwork, command: Command, id: int) -> void:
-	# A jump can have a long delay between release and contact. Keep
-	# steering the racket throughout that delay, including takeoff.
-	var jumping := feet.jump_pending or (feet.airborne() and feet.swing == &"smash")
-	if feet.charge_armed and not jumping:
-		# A direction still held from aiming must not pull the player
-		# away during an early release. A fresh direction can move them.
-		if command.movement == feet.approach:
-			command.movement = Vector2.ZERO
-			command.sprint = false
-		else:
-			feet.approach = Vector2.ZERO
-	elif feet.charging or feet.swing != &"":
-		# Releasing the direction keys keeps the last jump target.
-		if not jumping or command.aim != 0.0 or command.movement.y != 0.0:
-			feet.swing_aim = command.aim
-			feet.swing_depth = signf(command.movement.y) * (-1 if Seats.team_of(id) == 0 else 1)
-		command.movement = Vector2.ZERO
-		command.sprint = false
 
 
 func movement(id: int) -> Vector2:

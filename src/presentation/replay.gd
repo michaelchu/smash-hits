@@ -3,7 +3,7 @@ extends RefCounted
 ## Bounded view-only history. Recording never holds live game objects.
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Game := preload("res://src/simulation/match.gd")
-const RATE := 120
+const RATE := Game.Config.RATE
 const CAPACITY := RATE * 12
 
 var active := false

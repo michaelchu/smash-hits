@@ -22,6 +22,7 @@ func run(check: Callable, _root: Window) -> bool:
 	_meter(check)
 	_feedback(check)
 	_restart(check)
+	_carry_position(check)
 	return true
 
 
@@ -209,7 +210,19 @@ func _feedback(check: Callable) -> void:
 
 func _restart(check: Callable) -> void:
 	var game := Simulation.new()
+	game.board.award(0)
+	game.config.practice_radius = 0.62
 	var coach := Training.new(game)
+	check.call(
+		(
+			game.server == Simulation.CPU
+			and game.receiver == Simulation.HUMAN
+			and game.lineup.assigned == game.receiver
+			and game.score == [0, 0]
+			and coach.radius == 0.62
+		),
+		"Practice resets the scoreboard before assigning the receiver"
+	)
 	coach.step(2.0, Vector2.RIGHT, 1, &"clear", true)
 	check.call(
 		game.waiting and coach.attempts == 0 and coach.hint().contains("SPACE"),
@@ -337,3 +350,36 @@ func _running_smash(check: Callable) -> void:
 				),
 				"A running smash trades quality for a planted jump and clears approach speed"
 			)
+
+
+func _carry_position(check: Callable) -> void:
+	for mode in [Training.Drill.FOOTWORK, Training.Drill.CLEAR]:
+		var game := Simulation.new()
+		var coach := Training.new(game, mode)
+		coach.step(0.3, Vector2.RIGHT, 0, &"serve")
+		for tick in 400:
+			if game.waiting:
+				break
+			coach.step(DT, Vector2.ZERO, 0, &"")
+		var last := game.human
+		check.call(
+			game.waiting and last.x > 0 and coach.attempts == 1,
+			"Practice stops for judging after one feed"
+		)
+		coach.step(game.pause + DT, Vector2.ZERO, 0, &"")
+		var center := Vector3(0, 0, game.config.start_depth)
+		var expected := last if mode == Training.Drill.FOOTWORK else center
+		check.call(
+			game.human == expected and game.strokes == 1 and not game.waiting,
+			"Only footwork carries position through the rest interval"
+		)
+		coach.restart()
+		check.call(
+			(
+				game.waiting
+				and game.human == center
+				and game.strokes == 0
+				and game.lineup.assigned == Simulation.HUMAN
+			),
+			"A fresh set clears carried position and flight"
+		)

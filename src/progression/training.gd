@@ -4,23 +4,21 @@ extends RefCounted
 ## flight and judges the resulting stroke and official landing.
 enum Drill { CLEAR, DROP, SMASH, FOOTWORK }
 
+const Practice := preload("res://src/simulation/practice_court.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Rules := preload("res://src/simulation/rules.gd")
 const LABELS := ["Clears", "Drops", "Smashes", "Footwork"]
 const TOTAL := 8
 const STROKES := [&"clear", &"drop", &"smash", &"clear"]
 const KEYS := ["J", "K", "L", "J"]
-const CLEAN_QUALITY := 0.88
 const SPEEDS := [1.0, 0.75, 0.5]
 const SPEED_LABELS := ["Full speed", "75%", "50%"]
-const METER_APPROACH := 2.0
-const METER_LATE := 0.35
 
 var actionable := false
 var drill: int
 var speed: float
 var target: Vector3
-var radius := 0.70
+var radius: float
 var attempts: int
 var hits: int
 var timed: int
@@ -30,6 +28,8 @@ var complete: bool:
 	get:
 		return attempts == TOTAL
 
+var _court: Practice
+var _input := Simulation.Command.new()
 var _game: Simulation
 var _started: bool
 var _note: String
@@ -38,7 +38,8 @@ var _timing_height: float
 
 func _init(game: Simulation, mode: int = Drill.CLEAR, speed_index := 0) -> void:
 	_game = game
-	_game.cpu_enabled = false
+	_court = Practice.new(game)
+	radius = game.config.practice_radius
 	drill = clampi(mode, Drill.CLEAR, Drill.FOOTWORK)
 	speed = SPEEDS[clampi(speed_index, 0, SPEEDS.size() - 1)]
 	_timing_height = game.config.smash_height
@@ -54,12 +55,11 @@ func restart() -> void:
 	clean = 0
 	score = 0
 	_started = false
-	_game.lineup.restart()
-	_game.reset_point()
-	_set_up(Vector3(0, 0, _game.config.start_depth))
+	_set_up(true)
 
 
-func _set_up(position: Vector3) -> void:
+func _set_up(restart_set := false) -> void:
+	_court.prepare_feed(drill == Drill.FOOTWORK, restart_set)
 	var config := _game.config
 	var side := -1.0 if mini(attempts, TOTAL - 1) % 2 == 0 else 1.0
 	var depth := config.clear.x
@@ -71,27 +71,22 @@ func _set_up(position: Vector3) -> void:
 	target = Vector3(
 		side * (config.half_width - radius), 0, -minf(depth, config.half_length - radius)
 	)
-	_game.board.restart(Simulation.CPU)
-	_game.receiver = Simulation.HUMAN
-	_game.human = position
-	_game.cpu = Vector3(-config.serve_offset.x, 0, -config.start_depth)
-	_game.bird = _game.cpu + config.serve_offset * Vector3(1, 1, -1)
 	_note = "Miss   •   Swing as the bar reaches mint"
 
 
 func _feed() -> void:
 	var config := _game.config
 	if drill == Drill.SMASH:
-		_game.hit(
-			Simulation.CPU,
-			signf(target.x) * config.aim_width,
-			config.high_clear.x,
-			config.clear.y,
-			&"lift"
+		_court.launch_feed(
+			Practice.Feed.new(
+				signf(target.x) * config.aim_width, config.high_clear.x, config.clear.y
+			)
 		)
 		return
 	var x := -signf(target.x) * config.aim_width if drill == Drill.FOOTWORK else 0.0
-	_game.hit(Simulation.CPU, x, config.start_depth + 0.6, config.serve.y, &"lift")
+	_court.launch_feed(
+		Practice.Feed.new(x, config.start_depth + config.practice_feed_offset, config.serve.y)
+	)
 
 
 func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint := false) -> void:
@@ -108,28 +103,26 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 		return
 
 	dt *= speed
-	# Catch each point before the singles intermission resets the court.
+	if (
+		dt > Simulation.TIME_EPSILON
+		and not _game.waiting
+		and _game.receiver == Simulation.HUMAN
+		and action in [&"release", &"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]
+	):
+		_note = _miss_hint()
+	_input.movement = movement
+	_input.aim = aim
+	_input.action = action
+	_input.sprint = sprint
 	while dt > Simulation.TIME_EPSILON and (not complete or _game.pause > 0):
-		var interval := minf(dt, Simulation.MAX_INTERVAL)
-		var resting := _game.waiting
-		var position := _game.human
-		if (
-			not resting
-			and _game.receiver == Simulation.HUMAN
-			and action in [&"release", &"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]
-		):
-			_note = _miss_hint()
-		_game.step(interval, movement, aim, action, sprint)
-		if not resting and _game.waiting:
-			_judge()
-		elif resting and _game.pause == 0:
-			_set_up(
-				position if drill == Drill.FOOTWORK else Vector3(0, 0, _game.config.start_depth)
-			)
-			if not complete:
-				_feed()
-		action = Simulation.Command.continued_action(action)
-		dt -= interval
+		dt = _court.advance(dt, _input)
+		match _court.event:
+			Practice.Event.LANDED:
+				_judge()
+			Practice.Event.READY:
+				_set_up()
+				if not complete:
+					_feed()
 
 
 func _miss_hint() -> String:
@@ -150,7 +143,7 @@ func _judge() -> void:
 		return
 	hits += 1
 	timed += int(feet.contact.y >= _timing_height)
-	clean += int(feet.quality >= CLEAN_QUALITY)
+	clean += int(feet.quality >= _game.config.practice_clean_quality)
 	var kind := &"smash" if feet.stroke == &"jump_smash" else feet.stroke
 	if kind == &"lift" and STROKES[drill] == &"clear":
 		_note = "Lift   •   Swing earlier for a clear"
@@ -234,8 +227,8 @@ func timing_meter() -> Vector3:
 	if _game.velocity.y >= 0:
 		return Vector3(-1, 0, 0)
 	var high := _game.config.max_contact + _game.human_feet.jump_height
-	var start := high + METER_APPROACH
-	var end := _timing_height - METER_LATE
+	var start := high + _game.config.practice_meter_approach
+	var end := _timing_height - _game.config.practice_meter_late
 	return Vector3(
 		clampf(inverse_lerp(start, end, _game.bird.y), 0.0, 1.0),
 		inverse_lerp(start, end, high),
