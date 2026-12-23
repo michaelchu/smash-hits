@@ -15,6 +15,8 @@ var attempts: int
 var targets: int
 var summary: String
 var doubles := false
+var mixed := false
+var human_blue := false
 var versus := false
 var network_side := -1
 var hitter := -1
@@ -153,6 +155,8 @@ func capture(game: Simulation, message: String) -> void:
 	receiver = game.receiver
 	swing_pending = game.lineup.players[receiver].swing != &"" and game.feedback.is_empty()
 	doubles = game.kind == Simulation.Kind.DOUBLES
+	mixed = game.lineup.pair != Simulation.Lineup.Pair.OPEN
+	human_blue = game.lineup.pair == Simulation.Lineup.Pair.MIXED_WOMAN
 	versus = game.kind == Simulation.Kind.VERSUS
 	server_id = game.server_id
 	hitter = game.hitter

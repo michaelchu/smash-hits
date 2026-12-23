@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Jae Sol"
+country = "South Korea"
+woman = true
+left = true
+style = 3
+summary = "Precise net shots. Limited overhead power."
+ratings = PackedInt32Array(74, 82, 65, 72, 96, 76, 97, 68)
+hair = Color(0.0902, 0.07451, 0.13725, 1)
+skin = Color(0.96863, 0.72157, 0.52941, 1)

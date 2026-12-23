@@ -46,7 +46,7 @@ func predict(game: Game, side: int) -> Vector3:
 		actual.swing_aim * width,
 		point,
 		feet,
-		_config,
+		feet.stats.motion,
 		actual.swing_depth,
 		actual.charge_ratio
 	)

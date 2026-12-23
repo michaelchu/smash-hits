@@ -16,7 +16,7 @@ The [match settings](../data/match.tres) store accelerations in m/s², speeds in
 
 A lunge is available up to 0.65 m beyond normal reach, below 1.75 m. The player must be moving or steering toward the shuttle and cannot be recovering or moving quickly away. The step lasts up to 0.16 seconds. Space can trigger a lunge while a tap is pending. Its 275 ms limit starts at the end of the tap, even if the step starts later. J and K remain active through the step. Contact exactly at the end of the active window counts. A later intersection within the same tick misses. No reach bonus is applied. Both a miss and a successful lunge take 0.26 seconds to recover. Speed control returns gradually.
 
-U on an incoming shot launches a jump up to 0.45 m high. On landing, movement control recovers over 0.19 seconds. A second jump during flight or recovery is ignored. Each rally starts with full energy. Sprinting costs 11.5% per second. A lunge costs 8% and a jump costs 16%. Resting restores up to 18% per second. Energy below 28% reduces sprint speed and shot quality.
+For Classic players, U on an incoming shot launches a jump up to 0.45 m high. On landing, movement control recovers over 0.19 seconds. A second jump during flight or recovery is ignored. Each Classic rally starts with full energy. [Named athletes](players.md) have individual movement rates and carry endurance across rallies. The baseline rates follow. Sprinting costs 11.5% per second. A lunge costs 8% and a jump costs 16%. Resting restores up to 18% per second. Energy below 28% reduces sprint speed and shot quality.
 
 ## Regression checks
 

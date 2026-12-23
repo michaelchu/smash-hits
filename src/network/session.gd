@@ -14,6 +14,7 @@ var side: int
 var port: int
 var seed_value: int
 var mode: Board.Format
+var profiles := PackedInt32Array([0, 0])
 var ready := false
 var stalled := false
 var ended := false
@@ -62,18 +63,23 @@ static func valid_address(address: String) -> bool:
 
 
 func host(
-	seed_number := 27, format_id: int = Board.Format.QUICK, bind_port := PORT, address := LOCAL
+	seed_number := 27,
+	format_id: int = Board.Format.QUICK,
+	bind_port := PORT,
+	address := LOCAL,
+	athlete := 0
 ) -> Error:
 	close()
 	if not valid_address(address) or bind_port < 0 or bind_port > 65535:
 		return _finish("Choose a local address and port", ERR_INVALID_PARAMETER)
-	if Lockstep.hello(seed_number, format_id).is_empty():
+	if Lockstep.hello(seed_number, format_id, athlete).is_empty():
 		return _finish("Invalid match settings", ERR_INVALID_PARAMETER)
 	_listener = TCPServer.new()
 	var error := _listener.listen(bind_port, address)
 	if error != OK:
 		return _finish("Could not host on this address and port", error)
 	side = 0
+	profiles = PackedInt32Array([athlete, 0])
 	seed_value = seed_number
 	mode = format_id as Board.Format
 	port = _listener.get_local_port()
@@ -82,8 +88,11 @@ func host(
 	return OK
 
 
-func join(address := LOCAL, host_port := PORT) -> Error:
+func join(address := LOCAL, host_port := PORT, athlete := 0) -> Error:
 	close()
+	if not Lockstep.Roster.valid(athlete):
+		return _finish("Invalid player", ERR_INVALID_PARAMETER)
+	profiles = PackedInt32Array([0, athlete])
 	if not valid_address(address) or host_port <= 0 or host_port > 65535:
 		return _finish("Choose a local address and port", ERR_INVALID_PARAMETER)
 	_peer = StreamPeerTCP.new()
@@ -137,7 +146,7 @@ func poll(dt: float) -> void:
 			_connected = true
 			_peer.set_no_delay(true)
 			status = "Checking match settings"
-			if side == 0 and not _send(Lockstep.hello(seed_value, mode)):
+			if side == 0 and not _send(Lockstep.hello(seed_value, mode, profiles[0])):
 				return
 		if not _flush():
 			return
@@ -162,14 +171,21 @@ func _receive(bytes: PackedByteArray) -> bool:
 			return true
 		_finish("Invalid or out-of-order input")
 		return false
-	if not Lockstep.valid_hello(bytes) or (side == 0 and bytes != Lockstep.hello(seed_value, mode)):
+	if (
+		not Lockstep.valid_hello(bytes)
+		or (side == 0 and bytes != Lockstep.hello(seed_value, mode, profiles[0], bytes[19]))
+		or (side == 1 and bytes[19] != 0)
+	):
 		_finish("Incompatible match settings or game version")
 		return false
 	if side == 1:
 		seed_value = bytes.decode_u32(4)
 		mode = bytes[12] as Board.Format
-		if not _send(bytes):
+		profiles[0] = bytes[18]
+		if not _send(Lockstep.hello(seed_value, mode, profiles[0], profiles[1])):
 			return false
+	else:
+		profiles[1] = bytes[19]
 	_queue = Lockstep.new(side)
 	ready = true
 	status = "Connected"

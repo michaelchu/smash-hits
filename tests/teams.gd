@@ -19,6 +19,7 @@ func run(check: Callable, _root: Window) -> bool:
 			),
 			"Only opponents change skill on tier %d" % level
 		)
+	_mixed(check)
 	_coordination(check)
 	var game := _game()
 	check.call(
@@ -136,3 +137,28 @@ func _coordination(check: Callable) -> void:
 
 func _game() -> Match:
 	return Match.new(11, null, Match.Board.Format.QUICK, 1, 0, Match.Kind.DOUBLES)
+
+
+func _mixed(check: Callable) -> void:
+	for pairing in [Match.Lineup.Pair.MIXED_MAN, Match.Lineup.Pair.MIXED_WOMAN]:
+		var game := Match.new(11, null, Match.Board.Format.QUICK, 1, 0, Match.Kind.DOUBLES, pairing)
+		var lineup := game.lineup
+		for team in 2:
+			var side := 1 if team == 0 else -1
+			var front := 1 if team == 1 else (0 if pairing == Match.Lineup.Pair.MIXED_WOMAN else 2)
+			var hitter := 1 - team
+			var bird := Vector3(0, 1.5, side * 2.0)
+			var velocity := Vector3(0, -1, side * 2)
+			lineup.players[team].position = Vector3(-0.6, 0, side * 2)
+			lineup.players[team + 2].position = Vector3(0.6, 0, side * 2)
+			for stroke: StringName in [&"drop", &"clear"]:
+				lineup.players[hitter].stroke = stroke
+				lineup.next_shot(team, bird, velocity, game.board, false, hitter)
+				check.call(
+					lineup.assigned == (front if stroke == &"drop" else front ^ 2),
+					"Mixed pair breaks a coverage tie on a %s" % stroke
+				)
+			lineup.players[front].position.z = side * 6.0
+			lineup.players[hitter].stroke = &"net"
+			lineup.next_shot(team, bird, velocity, game.board, false, hitter)
+			check.call(lineup.assigned == front ^ 2, "A closer partner can cover the net")

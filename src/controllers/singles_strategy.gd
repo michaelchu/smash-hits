@@ -49,6 +49,12 @@ func _init(
 	_own = own
 	_other = opponent
 	_weights = preferences
+	if level == 2 and opponent.stats.id:
+		# Press weaker defense, avoid feeding a net specialist, and make
+		# less durable players cover the length of the court.
+		_weights.z *= opponent.stats.defense
+		_weights.y *= opponent.stats.touch
+		_weights.x /= opponent.stats.recovery
 	_short_rate = short_rate
 	_awareness = config.singles_awareness[level]
 	_learning = config.singles_learning[level]

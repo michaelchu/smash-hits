@@ -13,6 +13,7 @@ func _run() -> void:
 	quit(1)
 	for path: String in [
 		"res://tests/flight.gd",
+		"res://tests/profiles.gd",
 		"res://tests/contacts.gd",
 		"res://tests/footwork.gd",
 		"res://tests/shots.gd",

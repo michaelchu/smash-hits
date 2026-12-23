@@ -53,6 +53,7 @@ func restart() -> void:
 	clean = 0
 	score = 0
 	_started = false
+	_game.lineup.restart()
 	_game.reset_point()
 	_set_up(Vector3(0, 0, _game.config.start_depth))
 

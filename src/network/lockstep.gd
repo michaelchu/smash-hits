@@ -6,7 +6,8 @@ const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const PROTOCOL := 1
-const RULESET := 8
+const RULESET := 9
+const Roster := preload("res://src/players/roster.gd")
 const RATE := 120
 const LEAD := 6
 const CHECK_PERIOD := 240
@@ -68,7 +69,9 @@ static func _record(kind: int, value: int) -> PackedByteArray:
 	return bytes
 
 
-static func hello(seed_value: int, mode: int) -> PackedByteArray:
+static func hello(seed_value: int, mode: int, near_id := 0, far_id := 0) -> PackedByteArray:
+	if not Roster.valid(near_id) or not Roster.valid(far_id):
+		return PackedByteArray()
 	if seed_value < 0 or seed_value > 0x7fffffff or mode < 0 or mode >= Board.Format.size():
 		return PackedByteArray()
 	var bytes := _record(HELLO, seed_value)
@@ -76,12 +79,17 @@ static func hello(seed_value: int, mode: int) -> PackedByteArray:
 	bytes[12] = mode
 	bytes[13] = LEAD
 	bytes.encode_u16(14, RATE)
-	bytes.encode_u32(16, CHECK_PERIOD)
+	bytes.encode_u16(16, CHECK_PERIOD)
+	bytes[18] = near_id
+	bytes[19] = far_id
 	return bytes
 
 
 static func valid_hello(bytes: PackedByteArray) -> bool:
-	return bytes.size() == SIZE and bytes == hello(bytes.decode_u32(4), bytes[12])
+	return (
+		bytes.size() == SIZE
+		and bytes == hello(bytes.decode_u32(4), bytes[12], bytes[18], bytes[19])
+	)
 
 
 func submit(command: Command, game: Simulation = null) -> PackedByteArray:
@@ -186,6 +194,9 @@ static func _state_tag(game: Simulation) -> int:
 				feet.position,
 				feet.velocity,
 				feet.energy,
+				feet.stats.id,
+				feet.endurance,
+				feet.exertion,
 				feet.jump_height,
 				feet.recovery,
 				feet.stroke,

@@ -82,11 +82,13 @@ func _init(
 	mode := Board.Format.CLASSIC,
 	level := Tactics.Difficulty.NORMAL,
 	profile := Tactics.Style.ALL_ROUNDER,
-	match_kind := Lineup.Kind.SINGLES
+	match_kind := Lineup.Kind.SINGLES,
+	pairing := Lineup.Pair.OPEN,
+	ids := PackedInt32Array()
 ) -> void:
 	board = Doubles.new(mode) if match_kind == Lineup.Kind.DOUBLES else Board.new(mode)
 	config = settings if settings != null else DEFAULTS.duplicate()
-	lineup = Lineup.new(config, seed_value, level, profile, match_kind)
+	lineup = Lineup.new(config, seed_value, level, profile, match_kind, pairing, ids)
 	cpu_enabled = match_kind != Lineup.Kind.VERSUS
 	human_feet = lineup.players[HUMAN]
 	cpu_feet = lineup.players[CPU]
@@ -173,7 +175,7 @@ func _return_shot(player: int) -> void:
 	var width := config.doubles_aim_width if board is Doubles else config.aim_width
 	var x := clampf(feet.swing_aim, -1, 1) * width
 	var shot := Shots.resolve(
-		feet.swing, x, bird, feet, config, feet.swing_depth, feet.charge_ratio
+		feet.swing, x, bird, feet, feet.stats.motion, feet.swing_depth, feet.charge_ratio
 	)
 	feet.quality = shot.quality
 	feet.backhand = shot.backhand
@@ -188,6 +190,7 @@ func _finish(result: Rules.Outcome) -> void:
 	point_contact = bird
 	var winner := Rules.winner(result, receiver)
 	board.award(winner)
+	lineup.rest(board.game_over)
 	if _controller.singles:
 		_controller.singles.finish_point(winner == CPU)
 	serving = false
@@ -277,6 +280,8 @@ func _ready_action(near: Command, far: Command) -> void:
 				reset_point()
 				return
 			&"style":
+				if cpu_feet.stats.id:
+					return
 				_controller.style = (style + 1) % Tactics.Style.size()
 				_controller.configure_singles(cpu_feet, human_feet)
 				return

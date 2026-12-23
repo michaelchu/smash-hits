@@ -180,10 +180,72 @@ func run(check: Callable, root: Window) -> bool:
 		not court.view._actors._ally.visible and not court.view._actors._rival.visible,
 		"Title hides both doubles partners"
 	)
+	_mixed(app, check)
 	_shared_controls(app, check)
 	_save_retry(app, check, temp)
 	app.free()
 	return true
+
+
+func _mixed(app: Game, check: Callable) -> void:
+	var court := app.court
+	var actors := court.view._actors
+	var mint := actors._human
+	var blue := actors._ally
+	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_RIGHT)
+	check.call(
+		app.menu.heading == "Mixed doubles" and app.menu.rows[2].id == &"play_as_woman",
+		"Mixed lineup exposes both players"
+	)
+	_press(KEY_DOWN)
+	_press(KEY_RIGHT)
+	check.call(blue.visible and not mint.visible, "The selected player appears in the preview")
+	_press(KEY_ESCAPE)
+	check.call(mint.visible and not blue.visible, "Leaving setup restores the original portrait")
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
+	check.call(
+		(
+			court.frame.mixed
+			and court.frame.human_blue
+			and actors._human == blue
+			and actors._ally == mint
+		),
+		"Blue plays as the human with a mint partner"
+	)
+	_press(KEY_SPACE)
+	for tick in 255:
+		court._physics_process(DT)
+	check.call(court.frame.strokes >= 2 and court.start_replay(), "Mixed rally can be replayed")
+	check.call(
+		court.replay.current().human_blue and actors._human == blue,
+		"Replay preserves the selected athlete"
+	)
+	court.stop_replay()
+	_press(KEY_R)
+	court._physics_process(DT)
+	check.call(
+		court.frame.ready and court.frame.mixed and actors._human == blue,
+		"Restart retains the mixed lineup"
+	)
+	app._home()
+	check.call(
+		actors._human == mint and mint.visible and not blue.visible, "Restore the title athlete"
+	)
+	app._choose(&"doubles", 1)
+	app._choose(&"play_as_woman", 1)
+	app._choose(&"start", 1)
+	check.call(
+		court.frame.mixed and actors._human == mint and blue.visible,
+		"Mint can play with blue in mixed doubles"
+	)
+	app._home()
+	app._choose(&"singles", 1)
+	app._choose(&"start", 1)
+	check.call(not court.frame.mixed and not blue.visible, "Mixed options stay out of singles")
+	app._home()
 
 
 func _shared_controls(app: Game, check: Callable) -> void:

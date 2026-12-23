@@ -8,6 +8,7 @@ const Session := preload("res://src/network/session.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
 var menu: Menu
+var athlete := 0
 var link: Session
 var format := Board.Format.QUICK
 var address := Session.LOCAL
@@ -31,6 +32,12 @@ func show() -> void:
 			Menu.Entry.new(&"host", "Host a match", "", "Invite a player on your private network."),
 			Menu.Entry.new(
 				&"join", "Join a match", "", "Connect using the host’s local IPv4 address."
+			),
+			Menu.Entry.new(
+				&"players",
+				"Players",
+				Session.Lockstep.Roster.player(athlete).title,
+				"You choose your online player and local P2."
 			),
 			Menu.Entry.new(&"back", "Back")
 		]
@@ -69,9 +76,9 @@ func choose(action: StringName, direction: int) -> void:
 			close()
 			link = Session.new()
 			var result := (
-				link.host(11, format, port, address)
+				link.host(11, format, port, address, athlete)
 				if action == &"listen"
-				else link.join(address, port)
+				else link.join(address, port, athlete)
 			)
 			if result != OK:
 				problem(link.status)

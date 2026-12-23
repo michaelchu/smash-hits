@@ -35,7 +35,7 @@ static func home(menu: Menu, selection: int) -> void:
 			"COURT 01     /     INDOOR BADMINTON",
 			[
 				Menu.Entry.new(&"singles", "Play singles"),
-				Menu.Entry.new(&"doubles", "Play doubles"),
+				Menu.Entry.new(&"doubles", "Play doubles", "Open / Mixed"),
 				Menu.Entry.new(&"training", "Training", "4 drills"),
 				Menu.Entry.new(&"tour", "World tour"),
 				Menu.Entry.new(&"multiplayer", "Multiplayer"),
@@ -51,46 +51,63 @@ static func home(menu: Menu, selection: int) -> void:
 
 static func setup(menu: Menu, options: Options, selection: int, mode: StringName) -> void:
 	var doubles := mode == &"doubles"
-	var note := (
-		"Your teammate wears blue. You play in mint."
-		if doubles
-		else "Choose your opponent and match length"
-	)
-	(
-		menu
-		. show_page(
-			mode,
-			"Doubles" if doubles else "Singles",
-			note,
-			[
-				Menu.Entry.new(&"start", "Start match"),
+	var title := "Doubles" if doubles else "Singles"
+	var note := "Choose your opponent and match length"
+	var items: Array[Menu.Entry] = [Menu.Entry.new(&"start", "Start match")]
+	if doubles:
+		note = "You wear mint. Your teammate wears blue."
+		items.append(
+			Menu.Entry.new(
+				&"mixed",
+				"Lineup",
+				"Mixed" if options.mixed else "Open",
+				"Mixed pairs one woman and one man on each team.",
+				true
+			)
+		)
+		if options.mixed:
+			title = "Mixed doubles"
+			if options.play_as_woman:
+				note = "You wear blue. Your teammate wears mint."
+			items.append(
 				Menu.Entry.new(
-					&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
-				),
-				Menu.Entry.new(
-					&"style",
-					"Opponents" if doubles else "Opponent",
-					Tactics.STYLES[options.style],
-					STYLE_TIPS[options.style],
+					&"play_as_woman",
+					"Play as",
+					"Woman   /   Blue" if options.play_as_woman else "Man   /   Mint",
+					"Both partners rotate. Profiles influence coverage.",
 					true
-				),
-				Menu.Entry.new(
-					&"difficulty",
-					"Difficulty",
-					Tactics.LEVELS[options.difficulty],
-					(
-						"Opponents only. Your partner plays at Normal."
-						if doubles
-						else "Changes reaction time, positioning and accuracy."
-					),
-					true
-				),
-				Menu.Entry.new(&"back", "Back"),
-			],
-			PackedStringArray(),
-			selection
+				)
+			)
+	var roster := options.lineup(mode)
+	items.append(
+		Menu.Entry.new(
+			&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
 		)
 	)
+	if not roster[1] or (doubles and not roster[3]):
+		var label := "Opponents" if doubles else "Opponent"
+		if doubles and (roster[1] or roster[3]):
+			label = "Classic rival"
+		items.append(
+			Menu.Entry.new(
+				&"style", label, Tactics.STYLES[options.style], STYLE_TIPS[options.style], true
+			)
+		)
+	var hint := (
+		"Opponents only. Your partner plays at Normal."
+		if doubles
+		else "Changes reaction time, positioning and accuracy."
+	)
+	items.append(
+		Menu.Entry.new(&"difficulty", "Difficulty", Tactics.LEVELS[options.difficulty], hint, true)
+	)
+	var you := Options.Selection.Roster.player(roster[0]).title
+	var rival := Options.Selection.Roster.player(roster[1]).title
+	if not doubles and roster[1]:
+		note = "%s   vs   %s" % [you, rival]
+	items.append(Menu.Entry.new(&"players", "Players", you, "Choose an athlete for each position."))
+	items.append(Menu.Entry.new(&"back", "Back"))
+	menu.show_page(mode, title, note, items, PackedStringArray(), selection)
 
 
 static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
@@ -192,10 +209,13 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 	)
 
 
-static func training(menu: Menu, speed_index := 0, selection := 0) -> void:
+static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> void:
 	var rows: Array[Menu.Entry] = []
 	for i in Training.LABELS.size():
 		rows.append(Menu.Entry.new(&"drill", Training.LABELS[i], Training.KEYS[i], DRILL_TIPS[i]))
+	rows.append(
+		Menu.Entry.new(&"players", "Player profile", Options.Selection.Roster.player(id).title)
+	)
 	rows.append(
 		Menu.Entry.new(
 			&"speed",
@@ -239,15 +259,22 @@ static func tour(menu: Menu, career: Tour) -> void:
 				% [career.titles, career.wins, career.losses]
 			)
 		)
+	var items: Array[Menu.Entry] = [
+		first, Menu.Entry.new(&"bracket", "Draw"), Menu.Entry.new(&"standings", "Standings")
+	]
+	var who := Tour.Roster.player(career.athlete).title
+	if career.can_choose:
+		items.append(
+			Menu.Entry.new(
+				&"players",
+				"Player profile",
+				who,
+				"Your first result sets your player for the season."
+			)
+		)
+	else:
+		draw.append("Player|" + who)
+	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(
-		&"tour",
-		"World tour" if career.complete else career.event_name,
-		note,
-		[
-			first,
-			Menu.Entry.new(&"bracket", "Draw"),
-			Menu.Entry.new(&"standings", "Standings"),
-			Menu.Entry.new(&"back", "Back")
-		],
-		draw
+		&"tour", "World tour" if career.complete else career.event_name, note, items, draw
 	)

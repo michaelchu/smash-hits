@@ -57,9 +57,9 @@ func _initialize() -> void:
 func _connect_pair() -> bool:
 	host = Player.new()
 	guest = Player.new()
-	if host.link.host(72, Board.Format.QUICK, 0, Session.LOCAL) != OK:
+	if host.link.host(72, Board.Format.QUICK, 0, Session.LOCAL, 7) != OK:
 		return false
-	if guest.link.join(Session.LOCAL, host.link.port) != OK:
+	if guest.link.join(Session.LOCAL, host.link.port, 3) != OK:
 		return false
 	for i in 400:
 		host.link.poll(DT)
@@ -69,7 +69,18 @@ func _connect_pair() -> bool:
 				var link := peer.link
 				if link.seed_value != 72 or link.mode != Board.Format.QUICK:
 					return false
-				peer.game = Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS)
+				if link.profiles != PackedInt32Array([7, 3]):
+					return false
+				peer.game = Match.new(
+					link.seed_value,
+					null,
+					link.mode,
+					1,
+					0,
+					Match.Kind.VERSUS,
+					Match.Lineup.Pair.OPEN,
+					link.profiles
+				)
 			return host.link.side == 0 and guest.link.side == 1
 		OS.delay_msec(1)
 	return false

@@ -65,7 +65,7 @@ func toggle_tactics(doubles: bool) -> void:
 
 
 func sync(frame: Frame, delta: float, restore := false) -> void:
-	_actors.partners(frame.doubles)
+	_actors.partners(frame.doubles, frame.human_blue)
 	if restore:
 		_actors.display(frame)
 	else:

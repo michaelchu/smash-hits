@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Rin Vale"
+country = "Canada"
+woman = true
+left = false
+style = 2
+summary = "Chases down attacks. Less power from deep."
+ratings = PackedInt32Array(85, 88, 62, 95, 78, 96, 74, 65)
+hair = Color(0.20392, 0.13333, 0.21176, 1)
+skin = Color(0.79216, 0.47451, 0.32941, 1)

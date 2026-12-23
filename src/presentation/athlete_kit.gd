@@ -2,6 +2,7 @@ extends RefCounted
 ## The IK solver places the pivots in athlete space. Convert them to parent-relative
 ## poses on the shared Blender skeleton with no scene or animation authority.
 
+const Roster := preload("res://src/players/roster.gd")
 const Models := preload("res://src/presentation/models.gd")
 const Pose := preload("res://src/presentation/player_pose.gd")
 const Art := preload("res://src/presentation/primitives.gd")
@@ -11,6 +12,12 @@ const GOLD_MODEL := "res://assets/models/athlete_gold.glb"
 const AZURE_MODEL := "res://assets/models/athlete_azure.glb"
 const CORAL_MODEL := "res://assets/models/athlete_coral.glb"
 
+const PATHS := [MINT_MODEL, GOLD_MODEL, AZURE_MODEL, CORAL_MODEL]
+const COLORS := [Color("77ffcb"), Color("ffbd60"), Color("37adff"), Color("ff614d")]
+const SKIN := [Color("b96143"), Color("ea9761"), Color("ffb987"), Color("88432d")]
+const HAIR := [Color("282036"), Color("282036"), Color("8d3924"), Color("241827")]
+
+var profile_id := 0
 var rig: Skeleton3D
 var skin: MeshInstance3D
 var torso := Node3D.new()
@@ -22,6 +29,10 @@ var thighs: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var calves: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var shoes: Array[Node3D] = [Node3D.new(), Node3D.new()]
 
+var _original := 0
+var _jersey := -1
+var _meshes: Dictionary[int, Mesh] = {}
+var _paint: ShaderMaterial
 var _hips := Node3D.new()
 var _grips: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var _off_hand: int
@@ -37,13 +48,16 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 	if partner:
 		path = CORAL_MODEL if gold else AZURE_MODEL
 	var model := Models.instantiate(path)
+	_original = PATHS.find(path)
 	parent.add_child(model)
 	rig = model.find_children("*", "Skeleton3D", true, false)[0]
 	skin = rig.find_children("*", "MeshInstance3D", true, false)[0]
+	_meshes[_original] = skin.mesh
 	for i in skin.mesh.get_surface_count():
 		var paint := skin.mesh.surface_get_material(i) as StandardMaterial3D
 		if paint and paint.resource_name == "Club colours" and paint.albedo_texture == null:
 			var material := ShaderMaterial.new()
+			_paint = material
 			material.shader = preload("res://src/presentation/athlete.gdshader")
 			skin.set_surface_override_material(i, material)
 	_off_hand = 1 if gold else 0
@@ -76,6 +90,38 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 		_correction.append(neutral.inverse() * rest)
 
 
+## All four exports use the same bind pose. Swap only the painted mesh,
+## keeping the live skeleton, IK targets and team colors.
+func equip(id: int, preview := -1) -> void:
+	if id == profile_id and preview == _jersey:
+		return
+	_jersey = preview
+	var uniform := preview if preview >= 0 else _original
+	profile_id = id
+	var profile := Roster.player(id)
+	var source := uniform
+	if id:
+		source = (1 if profile.left else 2) if profile.woman else (3 if profile.left else 0)
+	if not _meshes.has(source):
+		var model := Models.instantiate(PATHS[source])
+		var body := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		_meshes[source] = body.mesh
+		model.free()
+	skin.mesh = _meshes[source]
+	_off_hand = source % 2
+	racket = _grips[1 - _off_hand]
+	if _paint:
+		_paint.set_shader_parameter("custom_kit", id != 0)
+		_paint.set_shader_parameter("old_kit", COLORS[source].srgb_to_linear())
+		_paint.set_shader_parameter("old_trim", COLORS[source % 2].srgb_to_linear())
+		_paint.set_shader_parameter("old_skin", SKIN[source].srgb_to_linear())
+		_paint.set_shader_parameter("old_hair", HAIR[source].srgb_to_linear())
+		_paint.set_shader_parameter("jersey", COLORS[uniform].srgb_to_linear())
+		_paint.set_shader_parameter("trim_color", COLORS[uniform % 2].srgb_to_linear())
+		_paint.set_shader_parameter("complexion", profile.skin.srgb_to_linear())
+		_paint.set_shader_parameter("hair", profile.hair.srgb_to_linear())
+
+
 func apply(forearm_length: float, capture: Pose = null) -> void:
 	if capture and capture.bones.size() != _joints.size():
 		capture.bones.resize(_joints.size())
@@ -97,6 +143,7 @@ func apply(forearm_length: float, capture: Pose = null) -> void:
 
 
 func display(snapshot: Pose) -> void:
+	equip(snapshot.profile_id)
 	# The live animation pivots stay where they were when playback started.
 	for i in snapshot.bones.size():
 		rig.set_bone_pose(i, snapshot.bones[i])

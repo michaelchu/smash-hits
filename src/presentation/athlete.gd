@@ -33,9 +33,15 @@ func _init(colour: Color = Art.MINT, far_side := false, partner: bool = false) -
 	_hand = -1.0 if colour == Art.GOLD else 1.0
 
 
+func equip(id: int, preview := -1) -> void:
+	kit.equip(id, preview)
+	_hand = 1.0 if kit._off_hand == 0 else -1.0
+
+
 func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: Pose = null) -> void:
 	if pose == null:
 		pose = _idle
+	equip(pose.profile_id)
 	var court := basis.inverse()
 	var travel := court * (anchor - position)
 	var reset := not _started or travel.length() > 0.5 or delta == 0.0

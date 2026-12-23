@@ -3,6 +3,7 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const Roster := preload("res://src/players/roster.gd")
 const LEFT := 66.0
 const WIDTH := 468.0
 const FIRST := 218.0
@@ -25,6 +26,10 @@ class Entry:
 		adjustable = cycle
 
 
+var athlete_id := 0
+var slot := 0
+var team := PackedInt32Array()
+var blue_first := false
 var page: StringName
 var heading: String
 var subtitle: String
@@ -81,6 +86,8 @@ func _process(delta: float) -> void:
 
 
 func _row_y() -> float:
+	if page == &"players":
+		return 480.0
 	return FIRST + (details.size() * 42.0 + 23.0 if not details.is_empty() else 0.0)
 
 
@@ -138,6 +145,8 @@ func _draw() -> void:
 		wordmark(LEFT, 69, 22)
 		label(heading, LEFT, 144, 45, PAPER, italic)
 	label(subtitle, LEFT + 2, 182, 18, SOFT)
+	if page == &"players":
+		_ratings()
 	var y := FIRST
 	var column := 150.0
 	for entry: String in details:
@@ -204,3 +213,34 @@ func _chevron(x: float, y: float, side: float, color: Color) -> void:
 		[Vector2(x - side * 3, y - 6), Vector2(x + side * 3, y), Vector2(x - side * 3, y + 6)]
 	)
 	draw_polyline(points, color, 2.5, true)
+
+
+func _lineup() -> void:
+	if team.size() < 2:
+		return
+	var colors := [MINT, GOLD, Color("81cdff"), Color("ff9185")]
+	var width := 228.0
+	var y := size.y - (182.0 if team.size() == 4 else 130.0)
+	for i in team.size():
+		var x := size.x - LEFT - 2 * width - 10 + (i % 2) * (width + 10)
+		var row := y + (i >> 1) * 52
+		var color: Color = colors[i ^ 2 if blue_first and i % 2 == 0 else i]
+		block(x, row, width, 46, color if i == slot else PANEL)
+		block(x, row, 4, 46, color)
+		label(Roster.player(team[i]).title, x + 15, row + 30, 18, INK if i == slot else PAPER, bold)
+
+
+func _ratings() -> void:
+	_lineup()
+	var athlete := Roster.player(athlete_id)
+	block(LEFT, 205, WIDTH, 260, Color(INK, 0.86))
+	label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
+	label("OVR   %d" % athlete.overall(), LEFT + 365, 237, 17, MINT, bold)
+	for i in athlete.ratings.size():
+		var y := 264 + i * 26
+		var rating := athlete.ratings[i]
+		var accent := MINT if rating >= 85 else (GOLD if rating < 70 else PAPER)
+		label(Roster.Profile.LABELS[i], LEFT + 18, y, 16, PAPER)
+		block(LEFT + 128, y - 10, 260, 7, LINE)
+		block(LEFT + 128, y - 10, 2.6 * rating, 7, accent)
+		center(str(rating), LEFT + 425, y, 16, accent, bold)

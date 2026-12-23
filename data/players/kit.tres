@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Kit Hale"
+country = "England"
+woman = false
+left = true
+style = 4
+summary = "Quick counters. Less touch around the tape."
+ratings = PackedInt32Array(92, 94, 79, 78, 84, 87, 73, 76)
+hair = Color(0.4, 0.22745, 0.16078, 1)
+skin = Color(0.61961, 0.31765, 0.21569, 1)

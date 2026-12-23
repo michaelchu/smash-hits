@@ -9,6 +9,12 @@
 
 Use `id % 2` for the team and `id ^ 2` for the partner. `board.server` names a team. `server_id()` and `receiver_id()` identify the two people on the service diagonal.
 
+## Mixed doubles
+
+In **Play doubles**, change **Lineup** from **Open** to **Mixed**. Each team has one woman and one man. **Play as** selects the woman in blue or the man in mint. Your partner takes the other kit. The opponents are the woman in gold and the man in coral. The choice lasts for this session and applies to all three scoring formats.
+
+With Classic players in mixed play, blue and gold have priority on net shots and drops, and mint and coral on clears and lifts, only when both partners can intercept at the same time and are nearly the same distance away. For named [players](players.md), the greater relative advantage in net play and agility breaks these ties at the front, and the other partner gets priority at the back. Either player can rotate, cover an open lane or make a legal interception. The designated receiver still takes the serve. Individual energy and recovery follow each player's actions. Kit choice does not change physical attributes.
+
 ## Serving
 
 The serving team's score selects the right service courts at even scores and the left at odd scores. Only a pair winning on its own serve swaps courts. The same player then serves from the opposite court. When the receiving pair wins, the new serving side's score selects the player already in that court.

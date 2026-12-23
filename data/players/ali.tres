@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ali Neri"
+country = "Italy"
+woman = true
+left = false
+style = 1
+summary = "Fast, steep attacks. Tires in long rallies."
+ratings = PackedInt32Array(82, 80, 93, 64, 77, 67, 74, 91)
+hair = Color(0.67843, 0.26667, 0.12941, 1)
+skin = Color(0.92941, 0.58824, 0.38431, 1)

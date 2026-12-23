@@ -6,6 +6,7 @@ const Pose := preload("res://src/presentation/player_pose.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Shuttle := preload("res://src/presentation/shuttle.gd")
 
+var _human_blue := false
 var _human := Athlete.new(Art.MINT)
 var _cpu := Athlete.new(Art.GOLD, true)
 var _ally: Athlete
@@ -51,12 +52,18 @@ func display(frame: Frame) -> void:
 	_marker.position = Vector3(frame.bird.x, 0.04, frame.bird.z)
 
 
-func partners(enable: bool) -> void:
-	if enable and not _ally:
+func partners(enable: bool, human_blue := false) -> void:
+	if (enable or human_blue) and not _ally:
 		_ally = Athlete.new(Art.MINT, false, true)
 		_rival = Athlete.new(Art.GOLD, true, true)
 		add_child(_ally)
 		add_child(_rival)
 	if _ally:
+		if _human_blue != human_blue:
+			var previous := _human
+			_human = _ally
+			_ally = previous
+			_human_blue = human_blue
+			_human.show()
 		_ally.visible = enable
 		_rival.visible = enable

@@ -33,20 +33,20 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Charged returns use ruleset 8, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Player profiles use ruleset 9, so both peers need the updated build.
 
 The host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 
 ## Controller integration
 
-1. Create a [Session](../src/network/session.gd). Call `host(seed, mode, port, address)` or `join(address, port)` from a user action. Show `status` if the call returns an error.
-2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS)`. Both copies must use identical simulation settings.
+1. Create a [Session](../src/network/session.gd). Call `host(seed, mode, port, address, athlete_id)` or `join(address, port, athlete_id)` from a user action. Show `status` if the call returns an error.
+2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS, Match.Lineup.Pair.OPEN, link.profiles)`. Both copies must use identical simulation settings.
 3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), manual preparation (one command per stroke), hold, release, Hit, jump, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
 4. Each successful `advance(command, game)` or `catch_up(game)` requires one `game.step_pair(1.0 / 120.0, link.near, link.far)`. Call `catch_up` only after applying a successful normal step. When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
 
 ## Protocol and checks
 
-Each record is 20 bytes. The initial exchange confirms the protocol, ruleset, seed, scoring format, tick rate, input lead and comparison interval. Input records carry a 32-bit frame number, signed 16-bit movement and aim axes, a stroke ID, sprint flag and state tag. Each incoming queue holds at most 14 records. The receiver rejects duplicate, skipped and malformed frames. Update the ruleset number when simulation changes affect playback.
+Each record is 20 bytes. The initial exchange confirms the protocol, ruleset, seed, scoring format, tick rate, input lead, comparison interval and both profile IDs. The interval occupies bytes 16–17. The host sets its profile at byte 18 and the guest supplies byte 19 in the reply. Both IDs must exist in the local roster. Profiles and endurance contribute to the state tag. Input records carry a 32-bit frame number, signed 16-bit movement and aim axes, a stroke ID, sprint flag and state tag. Each incoming queue holds at most 14 records. The receiver rejects duplicate, skipped and malformed frames. Update the ruleset number when simulation changes affect playback.
 
 Every 240 frames, both players include a 32-bit comparison of shuttle, footwork and scoring state. The check runs before applying the corresponding delayed command pair. A mismatch ends play with the sampled frame number. The comparison is a diagnostic. It cannot prove complete agreement or guarantee identical physics across platforms.
 

@@ -24,6 +24,7 @@ From the project root, run `godot --headless --script test.gd` with the standard
 
 | Report | Command after `godot --headless --script` |
 | --- | --- |
+| Profile balance across 54 matches | `tools/profile_report.gd` |
 | Flight and contacts | `tools/flight_report.gd` |
 | Doubles, independent and paired play | `tools/doubles_report.gd -- matrix` and `tools/doubles_report.gd -- matrix pair` |
 | Single session | `tools/rally_report.gd` |

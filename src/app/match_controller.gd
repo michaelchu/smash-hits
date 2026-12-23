@@ -360,7 +360,7 @@ func _stroke_hint(side: int) -> String:
 	var player := simulation.lineup.players[side]
 	var point := simulation.bird
 	var velocity := simulation.velocity
-	var config := simulation.config
+	var config := player.stats.motion
 	var lead := INPUT_DELAY if link else 0.0
 	if player.stroke_age + lead < config.swing_cooldown:
 		return ""

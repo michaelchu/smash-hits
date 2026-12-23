@@ -73,7 +73,7 @@ Choose **Settings → Return guide** from the main menu or pause menu. The game 
 
 ## Longer sessions and two-player play
 
-The [World tour](progression.md) has three knockout events per season. In [doubles](doubles.md) the blue teammate covers the space you leave open. Both use the same shot physics, footwork and line rules as singles, with the doubles boundaries and service rotation applied in doubles. [Multiplayer](network.md) pairs two people in singles on one keyboard or a trusted local network.
+Choose a [player profile](players.md) for individual movement, shot strengths and endurance. Classic keeps the original handling. The [World tour](progression.md) has three knockout events per season. In [doubles](doubles.md) your partner covers the space you leave open in both open and mixed lineups. Both use the same shot physics, footwork and line rules as singles, with the doubles boundaries and service rotation applied in doubles. [Multiplayer](network.md) pairs two people in singles on one keyboard or a trusted local network.
 
 ## Current limits
 

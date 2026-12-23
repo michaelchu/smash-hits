@@ -7,6 +7,7 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | Owner | Responsibility |
 | --- | --- |
 | `src/app/game.gd`, `src/ui/menu*.gd` | Own title and pause navigation. Configure a new court or resume one. |
+| `src/players/` | Map stable roster IDs to read-only profiles, filter lineups and derive private athlete settings. See [ratings](players.md). |
 | `src/progression/` | Supply fixtures, store tour results and run drills through the same physics. |
 | `src/presentation/replay.gd`, `match_camera.gd` | Store up to 12 seconds of copied frames, animate four camera angles and play back exact recorded skeletons. |
 | `src/presentation/audio/` | Play local effects from frame changes. |
@@ -32,7 +33,7 @@ The game shell owns menu navigation, preferences and saves. The match controller
 
 ## A physics tick
 
-The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick tap, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming and an existing lunge continues along its original direction. Network peers derive depth from the same decoded movement under ruleset 8.
+The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick tap, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming and an existing lunge continues along its original direction. Network peers derive depth from the same decoded movement under ruleset 9.
 
 On an incoming shuttle, Space starts automatic preparation. Manual keys send a shot-specific preparation command so both peers forecast the same shot and minimum contact height. Held samples steer the aim and release opens a single contact window. A charged release freezes aim. The [landing forecast](../src/presentation/charge_forecast.gd) brakes a private copy of the player's motion, predicts the first legal contact, and resolves the same shot and drag model as play. Only the local HUD reads this prediction. It cannot hit or steer a shuttle. An action represents a single request, such as a smash. Only the simulation decides whether contact succeeds.
 

@@ -31,6 +31,7 @@ const BASE_DEPTH := [3.45, 3.1, 3.95, 2.9, 3.7]
 const SHORT_SERVE := [0.35, 0.50, 0.15, 0.65, 0.40]
 
 var difficulty: int
+
 var style: int
 var direction := Vector2.ZERO
 var sprint := false
@@ -44,6 +45,7 @@ var interception := Vector3.INF
 var planned_shot: StringName
 var wants_jump := false
 
+var _bias := Vector4.ONE
 var _solo: SoloMovement
 var _doubles: DoublesTactics
 var _early := false
@@ -102,12 +104,13 @@ func reset_point() -> void:
 
 func configure_singles(own: Footwork, opponent: Footwork) -> void:
 	singles = Singles.new(
-		_config, difficulty, own, opponent, PREFERENCES[style], SHORT_SERVE[style]
+		_config, difficulty, own, opponent, PREFERENCES[style] * own.stats.bias, SHORT_SERVE[style]
 	)
 	_solo = SoloMovement.new(_config, own, difficulty, BASE_DEPTH[style], JUMP_WEIGHT[style])
 
 
 func configure_doubles(players: Array[Footwork], id: int) -> void:
+	_bias = players[id].stats.bias
 	_doubles = DoublesTactics.new(_config, players, id)
 
 
@@ -299,7 +302,7 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void
 
 
 func _doubles_shot(bird: Vector3, velocity: Vector3, stretch: float) -> StringName:
-	var weights := _doubles.preferences(PREFERENCES[style], bird, stretch)
+	var weights := _doubles.preferences(PREFERENCES[style] * _bias, bird, stretch)
 	var front := -bird.z <= _config.net_play_depth
 	if style == Style.COUNTERATTACKER and velocity.length() > 8.0:
 		weights.w *= 2.0

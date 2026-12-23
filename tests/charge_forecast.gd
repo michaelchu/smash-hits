@@ -10,11 +10,14 @@ func run(check: Callable, _root: Window) -> bool:
 	_height(check)
 	for side in 2:
 		_preview(check, side)
+		_preview(check, side, PackedInt32Array([7, 3]))
 	return true
 
 
-func _preview(check: Callable, side: int) -> void:
-	var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS)
+func _preview(check: Callable, side: int, ids := PackedInt32Array()) -> void:
+	var game := Game.new(
+		11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS, Game.Lineup.Pair.OPEN, ids
+	)
 	var preview := Forecast.new(game.config)
 	var feet := game.lineup.players[side]
 	var direction := 1 - 2 * side

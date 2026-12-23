@@ -101,18 +101,19 @@ func _travel(id: int, feet: Footwork, offset: Vector3, time: float) -> float:
 	if feet.airborne() and feet.height_after(time) > 0.0:
 		return motion * time
 	var delay := minf(time, _reaction[id % 2])
-	var speed := _config.human_speed if id == 0 else _config.cpu_speed
+	var motion_config := feet.stats.motion
+	var speed := motion_config.human_speed if id == 0 else motion_config.cpu_speed
 	speed *= lerpf(
 		1.0, _config.sprint_ratio, smoothstep(0.0, _config.fatigue_threshold, feet.energy)
 	)
 	speed *= lerpf(1.0, _config.recovery_ratio, feet.recovery)
 	var run := time - delay
-	var ramp := clampf((speed - motion) / maxf(0.01, _config.acceleration), 0.0, run)
-	var coast := minf(delay, absf(motion) / maxf(0.01, _config.braking))
+	var ramp := clampf((speed - motion) / maxf(0.01, motion_config.acceleration), 0.0, run)
+	var coast := minf(delay, absf(motion) / maxf(0.01, motion_config.braking))
 	return (
 		motion * coast
 		+ motion * ramp
-		+ 0.5 * _config.acceleration * ramp * ramp
+		+ 0.5 * motion_config.acceleration * ramp * ramp
 		+ speed * (run - ramp)
 	)
 

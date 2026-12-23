@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Noa Idris"
+country = "Malaysia"
+woman = false
+left = false
+style = 3
+summary = "Deceptive placement. Modest vertical leap."
+ratings = PackedInt32Array(78, 80, 72, 81, 93, 76, 92, 63)
+hair = Color(0.27843, 0.14118, 0.19608, 1)
+skin = Color(0.52941, 0.25882, 0.18039, 1)

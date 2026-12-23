@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Teo Park"
+country = "South Korea"
+woman = false
+left = false
+style = 0
+summary = "Steady across the court. No standout weapon."
+ratings = PackedInt32Array(75, 75, 75, 75, 75, 75, 75, 75)
+hair = Color(0.09804, 0.12941, 0.21569, 1)
+skin = Color(0.93725, 0.67451, 0.47059, 1)

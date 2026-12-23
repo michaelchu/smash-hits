@@ -1,5 +1,6 @@
 extends Node
 
+const Card := preload("res://src/ui/player_card.gd")
 const Lobby := preload("res://src/app/lobby.gd")
 const Court := preload("res://src/app/match_controller.gd")
 const Simulation := preload("res://src/simulation/match.gd")
@@ -31,6 +32,7 @@ var _saved := false
 
 func _ready() -> void:
 	options.restore(settings_path)
+	lobby.athlete = options.lineup(&"multiplayer")[0]
 	court.set_sound(options.sound)
 	add_child(court)
 	add_child(menu)
@@ -71,7 +73,16 @@ func _physics_process(dt: float) -> void:
 		lobby.problem(link.status)
 	elif link.ready:
 		_launch(
-			Simulation.new(link.seed_value, null, link.mode, 1, 0, Simulation.Kind.VERSUS),
+			Simulation.new(
+				link.seed_value,
+				null,
+				link.mode,
+				1,
+				0,
+				Simulation.Kind.VERSUS,
+				Simulation.Lineup.Pair.OPEN,
+				link.profiles
+			),
 			&"network"
 		)
 
@@ -122,6 +133,7 @@ func _home() -> void:
 		court.view.hide_extras()
 		_portrait.enter(court.view)
 		_on_title = true
+	_portrait.select_player(false)
 	Pages.home(menu, _selected)
 
 
@@ -154,12 +166,60 @@ func _launch(game: Simulation, kind: StringName, practice: Training = null) -> v
 	_saved = false
 	_save_error = OK
 	court.competition = mode == &"tour"
-	court.view._hud.opponent = _fixture.opponent if court.competition else "CPU"
+	var rival := game.cpu_feet.stats.id
+	court.view._hud.opponent = Options.Selection.Roster.player(rival).title if rival else "CPU"
 	court.start(game, practice, lobby.link if mode == &"network" else null)
 	_playing(true)
 
 
+func _setup(page: StringName, selection: int) -> void:
+	_portrait.select_player(
+		page == &"doubles" and options.mixed and options.play_as_woman, options.lineup(page)[0]
+	)
+	Pages.setup(menu, options, selection, page)
+
+
+func _profiles(id: StringName, direction: int) -> void:
+	var pick := options.selection
+	var focus := menu.selected
+	if id == &"players":
+		pick.begin(menu.page, options.roster_key(menu.page))
+		if pick.origin == &"tour":
+			pick.draft[0] = career.athlete
+		focus = 1 if pick.draft.size() > 1 else 0
+	elif id in [&"back", &"confirm_players"]:
+		if id == &"confirm_players":
+			if pick.origin == &"tour":
+				career.select_player(pick.draft[0])
+			pick.saved[pick.key] = pick.draft.duplicate()
+			lobby.athlete = options.lineup(&"multiplayer")[0]
+			if options.save(settings_path) != OK:
+				push_warning("Lineup will be available only this session.")
+		_portrait.select_player(false)
+		match pick.origin:
+			&"multiplayer":
+				lobby.show()
+			&"training":
+				_show_training()
+			&"tour":
+				_show_tour()
+			_:
+				_setup(pick.origin, 0)
+		return
+	else:
+		pick.cycle(id == &"slot", direction)
+	var blue := (
+		pick.origin == &"doubles"
+		and pick.slot == (0 if options.mixed and options.play_as_woman else 2)
+	)
+	_portrait.select_player(blue, pick.draft[pick.slot], pick.slot if pick.slot % 2 else -1)
+	Card.show(menu, pick, focus)
+
+
 func _choose(id: StringName, direction: int) -> void:
+	if id == &"players" or menu.page == &"players":
+		_profiles(id, direction)
+		return
 	if id == &"quit":
 		court.sound.stop_all()
 		get_tree().quit()
@@ -184,16 +244,30 @@ func _choose(id: StringName, direction: int) -> void:
 			court.restart()
 			_resume()
 		&"singles", &"doubles":
-			Pages.setup(menu, options, 0, id)
-		&"format", &"style", &"difficulty":
+			_setup(id, 0)
+		&"format", &"style", &"difficulty", &"mixed", &"play_as_woman":
 			options.change(id, direction)
-			Pages.setup(menu, options, menu.selected, menu.page)
+			_setup(menu.page, menu.selected)
 		&"start":
 			var kind := (
 				Simulation.Kind.DOUBLES if menu.page == &"doubles" else Simulation.Kind.SINGLES
 			)
+			var pairing := Simulation.Lineup.Pair.OPEN
+			if kind == Simulation.Kind.DOUBLES and options.mixed:
+				pairing = (
+					Simulation.Lineup.Pair.MIXED_WOMAN
+					if options.play_as_woman
+					else Simulation.Lineup.Pair.MIXED_MAN
+				)
 			var game := Simulation.new(
-				11, null, options.format, options.difficulty, options.style, kind
+				11,
+				null,
+				options.format,
+				options.difficulty,
+				options.style,
+				kind,
+				pairing,
+				options.lineup(menu.page)
 			)
 			_launch(game, menu.page)
 		&"multiplayer":
@@ -201,7 +275,19 @@ func _choose(id: StringName, direction: int) -> void:
 		&"local", &"pair_format", &"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
 			lobby.choose(id, direction)
 		&"start_local":
-			_launch(Simulation.new(11, null, lobby.format, 1, 0, Simulation.Kind.VERSUS), &"local")
+			_launch(
+				Simulation.new(
+					11,
+					null,
+					lobby.format,
+					1,
+					0,
+					Simulation.Kind.VERSUS,
+					Simulation.Lineup.Pair.OPEN,
+					options.lineup(&"multiplayer")
+				),
+				&"local"
+			)
 		&"settings":
 			Pages.settings(menu, options, 0)
 		&"sound", &"guide", &"keys":
@@ -210,12 +296,21 @@ func _choose(id: StringName, direction: int) -> void:
 		&"help":
 			Pages.help(menu, &"" if _on_title else mode)
 		&"training":
-			Pages.training(menu, _practice_speed)
+			_show_training()
 		&"speed":
 			_practice_speed = posmod(_practice_speed + direction, Training.SPEEDS.size())
-			Pages.training(menu, _practice_speed, menu.selected)
+			_show_training(menu.selected)
 		&"drill":
-			var game := Simulation.new()
+			var game := Simulation.new(
+				11,
+				null,
+				Simulation.Board.Format.CLASSIC,
+				1,
+				0,
+				Simulation.Kind.SINGLES,
+				Simulation.Lineup.Pair.OPEN,
+				options.lineup(&"training")
+			)
 			_launch(game, &"training", Training.new(game, menu.selected, _practice_speed))
 		&"tour", &"fixture", &"season", &"standings", &"bracket", &"retry":
 			_tour_action(id)
@@ -230,7 +325,7 @@ func _back() -> void:
 		&"local", &"host", &"join", &"connecting", &"disconnected":
 			lobby.show()
 		&"standings", &"bracket":
-			Pages.tour(menu, career)
+			_show_tour()
 		_:
 			if _on_title:
 				_home()
@@ -260,6 +355,17 @@ func _toggle(id: StringName) -> void:
 		push_warning("Settings are available only for this session.")
 
 
+func _show_training(selection := 0) -> void:
+	var id := options.lineup(&"training")[0]
+	_portrait.select_player(false, id)
+	Pages.training(menu, _practice_speed, selection, id)
+
+
+func _show_tour() -> void:
+	_portrait.select_player(false, career.athlete)
+	Pages.tour(menu, career)
+
+
 func _tour_action(id: StringName) -> void:
 	match id:
 		&"tour":
@@ -268,7 +374,9 @@ func _tour_action(id: StringName) -> void:
 			if _save_error not in [OK, ERR_FILE_NOT_FOUND]:
 				_problem("The existing season could not be read.", &"tour")
 				return
-			Pages.tour(menu, career)
+			if career.can_choose:
+				career.select_player(options.lineup(&"tour")[0])
+			_show_tour()
 		&"fixture":
 			_fixture = career.next_match()
 			if _fixture:
@@ -278,7 +386,10 @@ func _tour_action(id: StringName) -> void:
 						null,
 						_fixture.mode,
 						_fixture.difficulty,
-						_fixture.style
+						_fixture.style,
+						Simulation.Kind.SINGLES,
+						Simulation.Lineup.Pair.OPEN,
+						PackedInt32Array([career.athlete, _fixture.athlete_id])
 					),
 					&"tour"
 				)
@@ -287,7 +398,7 @@ func _tour_action(id: StringName) -> void:
 			if _save_error != OK:
 				_problem("Unable to save a new season.", &"season")
 				return
-			Pages.tour(menu, career)
+			_show_tour()
 		&"standings":
 			menu.show_page(
 				id,
@@ -325,7 +436,7 @@ func _return_to_tour() -> void:
 		_problem("The result could not be saved.", &"retry")
 		return
 	_home()
-	Pages.tour(menu, career)
+	_show_tour()
 
 
 func _problem(message: String, action: StringName) -> void:

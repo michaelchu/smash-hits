@@ -3,6 +3,7 @@ extends RefCounted
 const Footwork := preload("res://src/simulation/footwork.gd")
 
 ## World-space snapshot for one athlete. The view has no authority over hits.
+var profile_id := 0
 var velocity := Vector3.ZERO
 var lunge := Vector3.ZERO
 var contact := Vector3.ZERO
@@ -19,6 +20,7 @@ var bones: Array[Transform3D] = []
 
 
 func sync(feet: Footwork, preparing_serve: bool) -> void:
+	profile_id = feet.stats.id
 	velocity = feet.velocity
 	lunge = feet.lunge
 	contact = feet.contact

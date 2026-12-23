@@ -154,6 +154,18 @@ extends Resource
 @export var cpu_read_error := Vector3(0.72, 0.36, 0.13)
 @export var cpu_aim_error := Vector3(0.30, 0.15, 0.06)
 
+@export_group("Player ratings")
+## Top speed, agility and jump height at the rating extremes.
+@export var movement_range := Vector3(0.10, 0.15, 0.15)
+## Attack pace, aim error, defensive penalty and soft-shot error.
+@export var skill_range := Vector4(0.12, 0.30, 0.15, 0.25)
+@export var conditioning_range := 0.25
+@export var endurance_cost := 0.10
+@export var point_rest := 0.035
+@export var game_rest := 0.22
+@export var endurance_floor := 0.55
+@export var attack_cap := 1.22
+
 
 func tape_height(x: float) -> float:
 	var fraction := clampf(x / doubles_half_width, -1.0, 1.0)

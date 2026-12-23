@@ -2,9 +2,13 @@ extends RefCounted
 
 ## One player's ground movement and stroke history. Both controllers feed
 ## directions into this model. Rendering only reads the committed state.
+const Modifiers := preload("res://src/players/modifiers.gd")
 const Config := preload("res://src/simulation/config.gd")
 const TIME_EPSILON := 0.0000001
 
+var stats: Modifiers
+var endurance := 1.0
+var exertion := 0.0
 var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 var stroke: StringName = &""
@@ -44,8 +48,9 @@ var _lunge_direction := Vector3.ZERO
 var _recover_seconds := 0.0
 
 
-func _init(config: Config, court_side: float, speed: float) -> void:
-	_config = config
+func _init(config: Config, court_side: float, speed: float, modifiers: Modifiers = null) -> void:
+	stats = modifiers if modifiers else Modifiers.new(config, 0)
+	_config = stats.motion
 	_side = court_side
 	_top_speed = speed
 
@@ -64,7 +69,8 @@ func reset(at: Vector3) -> void:
 	recovery = 0.0
 	jump_height = 0.0
 	_air_time = 0.0
-	energy = 1.0
+	energy = endurance
+	exertion = 0.0
 	quality = 1.0
 	backhand = false
 	_lunge_time = 0.0
@@ -74,6 +80,10 @@ func reset(at: Vector3) -> void:
 
 ## Copy only motion into an independent view-side forecast.
 func copy_motion(other: RefCounted) -> void:
+	stats = other.stats
+	_config = stats.motion
+	_top_speed = other._top_speed
+	endurance = other.endurance
 	position = other.position
 	velocity = other.velocity
 	jump_height = other.jump_height
@@ -94,6 +104,7 @@ func jump() -> bool:
 	if airborne() or lunging() or recovery > 0.0 or energy < _config.jump_cost:
 		return false
 	_air_time = 2.0 * sqrt(2.0 * _config.jump_height / _config.gravity)
+	exertion += _config.jump_cost
 	energy = maxf(0.0, energy - _config.jump_cost)
 	return true
 
@@ -131,6 +142,7 @@ func start_lunge(target: Vector3, input: Vector2) -> bool:
 		return false
 	if velocity.dot(direction) < -1.0:
 		return false
+	exertion += _config.lunge_cost
 	energy -= _config.lunge_cost
 	_lunge_direction = direction
 	_lunge_time = _config.lunge_duration
@@ -316,10 +328,11 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	_swing_time = maxf(0.0, _swing_time - dt)
 	_advance_jump(dt)
 	if _sprinting:
+		exertion += _config.sprint_drain * dt
 		energy = maxf(0.0, energy - _config.sprint_drain * dt)
 	elif not airborne() and not lunging():
 		var rest := 1.0 - clampf(velocity.length() / maxf(0.1, _top_speed), 0.0, 1.0)
-		energy = minf(1.0, energy + rest * dt * _config.idle_recharge)
+		energy = minf(endurance, energy + rest * dt * _config.idle_recharge)
 	# For a confirmed contact, strike() consumes the shot and starts recovery
 	# after shot resolution, including a hit exactly on the window boundary.
 	if lunging() and not contacting:

@@ -71,12 +71,14 @@ static func jump_launch(
 	point: Vector3, initial: Vector3, feet: Footwork, flight: Flight
 ) -> Vector3:
 	var config := flight.config
-	var peak := config.jump_height
+	var peak := feet.stats.motion.jump_height
 	var timing := smoothstep(peak * config.jump_smash_start, peak, feet.jump_height)
 	var bonus := timing * smoothstep(0.75, 1.0, feet.quality)
 	if bonus <= 0.0 or point.z * initial.z >= 0.0:
 		return initial
 	var fast := initial * (1.0 + config.jump_smash_speed_gain * bonus)
+	if feet.stats.id:
+		fast = fast.limit_length(config.max_launch_speed * config.attack_cap)
 	var axis := fast.cross(Vector3.DOWN).normalized()
 	var low := 0.0
 	var high := config.jump_smash_angle * bonus
@@ -268,19 +270,30 @@ static func resolve(
 	# stretched rescue still carries its physical penalty.
 	var boost := clampf(charge, 0, 1) * (1.0 - maxf(stretched, maxf(tired, rushed)))
 	penalty *= 1.0 - 0.35 * boost
+	# Defensive control applies only to late or stretched contacts.
+	penalty *= lerpf(1.0, feet.stats.defense, maxf(late, stretched))
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
 	result.backhand = offset.x < -0.25
+	if feet.stats.id:
+		var left := feet.stats.left
+		result.backhand = offset.x * signf(point.z) * (-1 if left else 1) < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)
-	result.target_x += config.max_placement_error * (1.0 - result.quality) * drift
+	result.target_x += (
+		config.max_placement_error * feet.stats.precision * (1.0 - result.quality) * drift
+	)
 	match result.kind:
 		&"drop", &"fast_drop", &"net", &"slice":
 			# A hurried soft shot sits up and travels deeper.
+			penalty *= feet.stats.touch
 			result.path.x += 0.65 * penalty
+			if result.kind == &"net":
+				result.path.x *= lerpf(1.0, feet.stats.touch, 0.5)
 			result.path.y += 0.08 * penalty
 		&"smash", &"half_smash", &"jump_smash", &"kill", &"drive":
 			# Avoid stacking two speed bonuses on a jump smash.
 			if result.kind != &"jump_smash":
 				result.pace += config.charge_pace * boost
+			result.pace += feet.stats.power * smoothstep(0.5, 1.0, result.quality)
 			result.path.y *= (1.0 + 0.25 * penalty) / result.pace
 		_:
 			result.path.x -= 1.25 * penalty

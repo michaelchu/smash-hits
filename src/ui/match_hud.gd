@@ -1,5 +1,6 @@
 extends "res://src/ui/canvas.gd"
 
+const Roster := preload("res://src/players/roster.gd")
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
@@ -122,6 +123,30 @@ func _meter() -> void:
 	block(cursor - 2, y - 4, 4, 16, PAPER)
 
 
+func _score_name(side: int) -> String:
+	var pose := frame.near_pose if side == 0 else frame.far_pose
+	var first := Roster.player(pose.profile_id).title.get_slice(" ", 0).to_upper()
+	if frame.doubles:
+		var partner := frame.ally_pose if side == 0 else frame.rival_pose
+		if not pose.profile_id and not partner.profile_id:
+			return "YOUR PAIR" if side == 0 else "CPU PAIR"
+		if not pose.profile_id:
+			first = "YOU" if side == 0 else "CPU"
+		var other := (
+			Roster.player(partner.profile_id).title.get_slice(" ", 0).to_upper()
+			if partner.profile_id
+			else "CPU"
+		)
+		return first + " / " + other
+	if frame.versus:
+		if not pose.profile_id:
+			first = "MINT" if side == 0 else "GOLD"
+		return first + ("   YOU" if frame.network_side == side else "")
+	if pose.profile_id:
+		return first if side == 1 else "YOU · " + first
+	return "YOU" if side == 0 else opponent.to_upper()
+
+
 func _score() -> void:
 	var x := 24.0
 	var y := 24.0
@@ -134,13 +159,7 @@ func _score() -> void:
 	for side in 2:
 		var top := y + 33 + 41 * side
 		var tint := MINT if side == 0 else GOLD
-		var name_text := "YOU" if side == 0 else opponent.to_upper()
-		if frame.versus:
-			name_text = "MINT" if side == 0 else "GOLD"
-			if frame.network_side == side:
-				name_text += "   YOU"
-		if frame.doubles:
-			name_text = "YOUR PAIR" if side == 0 else "CPU PAIR"
+		var name_text := _score_name(side)
 		block(x, top, 4, 41, tint)
 		if side == serving:
 			draw_circle(Vector2(x + 18, top + 21), 4.0, tint, true, -1.0, true)
@@ -195,7 +214,16 @@ func _shot() -> void:
 			and frame.game_number == 1
 			and frame.score == Vector2i.ZERO
 		)
-		label(("C     " if editable else "") + Tactics.STYLES[frame.style], x + 18, 78, 15, PAPER)
+		label(
+			(
+				("C     " if editable and not frame.far_pose.profile_id else "")
+				+ Tactics.STYLES[frame.style]
+			),
+			x + 18,
+			78,
+			15,
+			PAPER
+		)
 		label(
 			("V     " if editable else "") + Tactics.LEVELS[frame.difficulty],
 			x + 18,
@@ -203,7 +231,16 @@ func _shot() -> void:
 			15,
 			PAPER
 		)
-		if editable:
+		if frame.mixed:
+			label(
+				"MIXED    /    YOU IN " + ("BLUE" if frame.human_blue else "MINT"),
+				x + 18,
+				126,
+				13,
+				SOFT,
+				bold
+			)
+		elif editable:
 			label("F     " + FORMATS[frame.format], x + 18, 126, 15, PAPER)
 		else:
 			var mode := "DOUBLES" if frame.doubles else "SINGLES"

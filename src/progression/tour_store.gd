@@ -1,11 +1,13 @@
 extends RefCounted
 
-## Version 1 stores three events of at most three rounds each. Reject a
+## The save stores three events of at most three rounds each. Reject a
 ## corrupt or newer file without replacing it with a blank season.
-const VERSION := 1
+const Roster := preload("res://src/players/roster.gd")
+const VERSION := 2
 const MAX_SEASON := 2147483647
 const MAX_BYTES := 1024
 
+var athlete := 0
 var seed_value: int
 var season: int
 var results: String
@@ -30,6 +32,7 @@ func read() -> Error:
 	if parser.parse(text) != OK or not _valid(parser.data):
 		return ERR_FILE_CORRUPT
 	var data: Dictionary = parser.data
+	athlete = int(data.get("athlete", 0))
 	seed_value = int(data.seed)
 	season = int(data.season)
 	results = data.results
@@ -37,7 +40,9 @@ func read() -> Error:
 	return OK
 
 
-func write(base: int, number: int, log_text: String) -> Error:
+func write(base: int, number: int, log_text: String, profile := 0) -> Error:
+	if not Roster.valid(profile):
+		return ERR_INVALID_PARAMETER
 	if _path.is_empty():
 		return OK
 	# Refuse to overwrite an unread, corrupt or externally updated tour.
@@ -56,8 +61,18 @@ func write(base: int, number: int, log_text: String) -> Error:
 		return ERR_FILE_NOT_FOUND
 
 	var text := JSON.stringify(
-		{"version": VERSION, "seed": base, "season": number, "results": log_text}
+		{
+			"version": VERSION,
+			"seed": base,
+			"season": number,
+			"results": log_text,
+			"athlete": profile
+		}
 	)
+	return _replace(text)
+
+
+func _replace(text: String) -> Error:
 	var temp := _path + ".%d.%d.tmp" % [OS.get_process_id(), get_instance_id()]
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -76,19 +91,24 @@ func write(base: int, number: int, log_text: String) -> Error:
 
 
 static func _valid(data: Variant) -> bool:
-	if (
-		not data is Dictionary
-		or data.size() != 4
-		or not data.has_all(["version", "seed", "season", "results"])
-	):
+	if not data is Dictionary or not data.has_all(["version", "seed", "season", "results"]):
 		return false
-	if not _integer(data.version, VERSION, VERSION) or not _integer(data.season, 1, MAX_SEASON):
+	if not _integer(data.version, 1, VERSION) or not _integer(data.season, 1, MAX_SEASON):
+		return false
+	if data.version == 1:
+		if data.size() != 4:
+			return false
+	elif data.size() != 5 or not _integer(data.get("athlete"), 0, Roster.ALL.size() - 1):
 		return false
 	if not _integer(data.seed, 0, 0x7fffffff) or not data.results is String:
 		return false
+	return _valid_results(data.results)
+
+
+static func _valid_results(results: String) -> bool:
 	var events := 0
 	var rounds := 0
-	for result in data.results:
+	for result in results:
 		if events == 3 or result not in ["W", "L"]:
 			return false
 		rounds += 1

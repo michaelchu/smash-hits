@@ -14,6 +14,10 @@ func _run() -> void:
 	quit(1)
 	var host := _create()
 	var guest := _create()
+	for app: App in [host, guest]:
+		app._choose(&"players", 1)
+		app._choose(&"athlete", 1 if app == host else -1)
+		app._choose(&"confirm_players", 1)
 	host.lobby.port = 0
 	host._choose(&"host", 1)
 	host._choose(&"listen", 1)
@@ -31,6 +35,10 @@ func _run() -> void:
 	if host.court.frame.network_side != 0 or guest.court.frame.network_side != 1:
 		push_error("Host and guest roles were not assigned")
 		return
+	for app: App in [host, guest]:
+		if app.court.frame.near_pose.profile_id != 1 or app.court.frame.far_pose.profile_id != 8:
+			push_error("Lobby did not apply both profiles")
+			return
 	_serve(host)
 	var next := false
 	for tick in 1000:

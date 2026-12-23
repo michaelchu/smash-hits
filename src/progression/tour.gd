@@ -2,6 +2,7 @@ extends RefCounted
 
 ## One season of three eight-player singles knockouts. Only the seed and the
 ## player's results are persisted. Replay rebuilds every draw and standing.
+const Roster := preload("res://src/players/roster.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const Store := preload("res://src/progression/tour_store.gd")
@@ -40,12 +41,18 @@ const TIERS := [
 
 
 class Fixture:
+	var athlete_id: int
 	var opponent: String
 	var style: int
 	var difficulty: int
 	var mode: Board.Format
 	var seed_value: int
 
+
+var athlete := 0
+var can_choose: bool:
+	get:
+		return _results.is_empty()
 
 var season: int
 var event_index: int
@@ -84,10 +91,28 @@ func restore() -> Error:
 	var status := _store.read()
 	if status != OK:
 		return status
+	athlete = _store.athlete
 	_start(_store.seed_value, _store.season)
 	for result in _store.results:
 		_advance(result == "W")
 	return OK
+
+
+## Keep bracket IDs and seeds stable. The reserve fills the selected
+## athlete's old slot so the same person never enters twice.
+func select_player(id: int) -> bool:
+	if not can_choose or not Roster.valid(id):
+		return false
+	athlete = id
+	return true
+
+
+func _entry(slot: int) -> int:
+	return NAMES.size() if slot == athlete and slot != HUMAN else slot
+
+
+func _name(slot: int) -> String:
+	return "You" if slot == HUMAN else Roster.player(_entry(slot)).title
 
 
 func next_match() -> Fixture:
@@ -96,8 +121,9 @@ func next_match() -> Fixture:
 	var field: Array = _draw.back()
 	var rival: int = field[field.find(HUMAN) ^ 1]
 	var fixture := Fixture.new()
-	fixture.opponent = NAMES[rival]
-	fixture.style = STYLES[rival]
+	fixture.athlete_id = _entry(rival)
+	fixture.opponent = _name(rival)
+	fixture.style = Roster.player(fixture.athlete_id).style
 	fixture.difficulty = TIERS[rival]
 	var season_final := event_index == EVENTS.size() - 1 and field.size() == 2
 	fixture.mode = Board.Format.FIFTEEN if season_final else Board.Format.QUICK
@@ -111,7 +137,7 @@ func record_result(seed_value: int, winner: int) -> Error:
 	if complete or winner not in [0, 1] or seed_value != next_match().seed_value:
 		return ERR_INVALID_PARAMETER
 	var won := winner == HUMAN
-	var status := _store.write(_seed, season, _results + ("W" if won else "L"))
+	var status := _store.write(_seed, season, _results + ("W" if won else "L"), athlete)
 	if status == OK:
 		_advance(won)
 	return status
@@ -120,7 +146,7 @@ func record_result(seed_value: int, winner: int) -> Error:
 func next_season() -> Error:
 	if not complete or season >= Store.MAX_SEASON:
 		return ERR_UNAVAILABLE
-	var status := _store.write(_seed, season + 1, "")
+	var status := _store.write(_seed, season + 1, "", athlete)
 	if status == OK:
 		_start(_seed, season + 1)
 	return status
@@ -137,18 +163,18 @@ func bracket_lines() -> PackedStringArray:
 			var first: int = _draw[stage][pair * 2]
 			var second: int = _draw[stage][pair * 2 + 1]
 			if stage == _draw.size() - 1:
-				lines.append("%s   %s vs %s" % [label, NAMES[first], NAMES[second]])
+				lines.append("%s   %s vs %s" % [label, _name(first), _name(second)])
 			else:
 				var champion: int = _draw[stage + 1][pair]
 				var loser := second if champion == first else first
-				lines.append("%s   %s beat %s" % [label, NAMES[champion], NAMES[loser]])
+				lines.append("%s   %s beat %s" % [label, _name(champion), _name(loser)])
 	return lines
 
 
 func standings() -> PackedStringArray:
 	var lines := PackedStringArray()
 	for player in _ranking():
-		lines.append("%d   %s   %d pts" % [lines.size() + 1, NAMES[player], _points[player]])
+		lines.append("%d   %s   %d pts" % [lines.size() + 1, _name(player), _points[player]])
 	return lines
 
 

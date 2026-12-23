@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/players/player_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Maya Cruz"
+country = "Philippines"
+woman = true
+left = true
+style = 4
+summary = "Fast flat exchanges. Can tire under pressure."
+ratings = PackedInt32Array(93, 89, 78, 68, 82, 84, 81, 75)
+hair = Color(0.44706, 0.20392, 0.14118, 1)
+skin = Color(0.67451, 0.34902, 0.21176, 1)
