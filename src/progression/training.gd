@@ -42,7 +42,7 @@ func _init(game: Simulation, mode: int = Drill.CLEAR, speed_index := 0) -> void:
 	speed = SPEEDS[clampi(speed_index, 0, SPEEDS.size() - 1)]
 	_timing_height = game.config.smash_height
 	if drill == Drill.SMASH:
-		_timing_height = lerpf(_timing_height, game.config.max_contact, 0.5)
+		_timing_height = game.config.practice_smash_height
 	restart()
 
 
@@ -65,7 +65,8 @@ func _set_up(position: Vector3) -> void:
 	if drill == Drill.DROP:
 		depth = config.drop.x
 	elif drill == Drill.SMASH:
-		depth = config.smash.x
+		# Centre the ring between the flatter grounded smash and steeper jump.
+		depth = config.smash.x - radius * 0.5
 	target = Vector3(
 		side * (config.half_width - radius), 0, -minf(depth, config.half_length - radius)
 	)
@@ -79,6 +80,15 @@ func _set_up(position: Vector3) -> void:
 
 func _feed() -> void:
 	var config := _game.config
+	if drill == Drill.SMASH:
+		_game.hit(
+			Simulation.CPU,
+			signf(target.x) * config.aim_width,
+			config.high_clear.x,
+			config.clear.y,
+			&"lift"
+		)
+		return
 	var x := -signf(target.x) * config.aim_width if drill == Drill.FOOTWORK else 0.0
 	_game.hit(Simulation.CPU, x, config.start_depth + 0.6, config.serve.y, &"lift")
 
@@ -169,7 +179,32 @@ func hint() -> String:
 	if _game.receiver == Simulation.CPU:
 		var timing := "On time" if _game.human_feet.contact.y >= _timing_height else "Late"
 		return "%s   •   %d%% quality" % [timing, roundi(_game.human_feet.quality * 100)]
+	if drill == Drill.SMASH:
+		return _smash_hint()
 	return _approach_hint(cue)
+
+
+func _smash_hint() -> String:
+	var feet := _game.human_feet
+	var cue := "A + L" if target.x < 0 else "D + L"
+	if feet.swing != &"":
+		return "Jump queued" if feet.jump_pending or feet.airborne() else "Smash queued"
+	if _game.velocity.y < 0 and _game.bird.y < _timing_height:
+		return "Late   •   Take it higher next time"
+	if not feet.in_circle:
+		var offset := _game.lineup.target.center - _game.human
+		var direction := ""
+		if absf(offset.z) > _game.config.return_radius * 0.5:
+			direction = "back " if offset.z > 0 else "forward "
+		if absf(offset.x) > _game.config.return_radius * 0.5:
+			direction += "left" if offset.x < 0 else "right"
+		return "Move " + direction.strip_edges() + "   •   " + cue
+	var meter := timing_meter()
+	if meter.x < 0:
+		return "Ground smash   •   " + cue
+	if meter.x >= meter.y:
+		return "NOW   •   Jump smash   •   " + cue
+	return "Get set   •   " + cue
 
 
 func _approach_hint(cue: String) -> String:
@@ -186,16 +221,13 @@ func _approach_hint(cue: String) -> String:
 	return "Watch the shuttle   •   " + cue
 
 
-## Cursor, opening height and closing height in a left-to-right display.
-## The window measures height. Feet and balance still determine a real hit.
+## Cursor, opening and closing positions in a left-to-right display.
 func timing_meter() -> Vector3:
-	if (
-		not _started
-		or complete
-		or _game.waiting
-		or _game.receiver != Simulation.HUMAN
-		or _game.velocity.y >= 0
-	):
+	if not _started or complete or _game.waiting or _game.receiver != Simulation.HUMAN:
+		return Vector3(-1, 0, 0)
+	if drill == Drill.SMASH:
+		return _jump_meter()
+	if _game.velocity.y >= 0:
 		return Vector3(-1, 0, 0)
 	var high := _game.config.max_contact + _game.human_feet.jump_height
 	var start := high + METER_APPROACH
@@ -204,6 +236,24 @@ func timing_meter() -> Vector3:
 		clampf(inverse_lerp(start, end, _game.bird.y), 0.0, 1.0),
 		inverse_lerp(start, end, high),
 		inverse_lerp(start, end, _timing_height)
+	)
+
+
+# Show the time to request a jump, well before standing racket contact.
+func _jump_meter() -> Vector3:
+	var feet := _game.human_feet
+	var flight := _game.lineup.target
+	var wait := flight.jump_wait(feet)
+	if feet.swing != &"" or not is_finite(wait):
+		return Vector3(-1, 0, 0)
+	var age := _game.cpu_feet.stroke_age
+	var opens := age - flight.peak_offset() - _game.config.queue_grace
+	var closes := age + wait
+	var start := maxf(0, opens - _game.config.practice_lead)
+	if closes <= opens:
+		return Vector3(-1, 0, 0)
+	return Vector3(
+		clampf(inverse_lerp(start, closes, age), 0, 1), inverse_lerp(start, closes, opens), 1
 	)
 
 

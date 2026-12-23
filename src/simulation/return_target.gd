@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## One flight forecast shared by the receiver and the return guide.
+const Feet := preload("res://src/simulation/footwork.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Contacts := preload("res://src/simulation/contacts.gd")
 const Movement := preload("res://src/simulation/movement.gd")
@@ -10,6 +11,10 @@ const STEP := 1.0 / 60.0
 var center := Vector3.INF
 var landing := Vector3.ZERO
 var opens := INF
+var _hitter: Feet
+var _overheads := PackedVector3Array()
+var _peak := 0.0
+var _first_high := 0.0
 var _config: Config
 var _contacts: Contacts
 
@@ -19,7 +24,11 @@ func _init(config: Config) -> void:
 	_contacts = Contacts.new(Flight.new(config))
 
 
-func plan(bird: Vector3, velocity: Vector3, feet: Vector3, age: float) -> void:
+func plan(bird: Vector3, velocity: Vector3, feet: Vector3, hitter: Feet) -> void:
+	_hitter = hitter
+	var age := hitter.stroke_age
+	_overheads.clear()
+	_peak = age
 	center = Vector3.INF
 	opens = INF
 	landing = Vector3.ZERO
@@ -36,6 +45,8 @@ func plan(bird: Vector3, velocity: Vector3, feet: Vector3, age: float) -> void:
 			break
 		bird = _contacts.end.position
 		velocity = _contacts.end.velocity
+		if velocity.y > 0.0:
+			_peak = age + (index + 1) * STEP
 		if bird.z * side < Movement.NET_GAP or bird.y < _config.min_contact:
 			continue
 		if path.is_empty():
@@ -43,6 +54,10 @@ func plan(bird: Vector3, velocity: Vector3, feet: Vector3, age: float) -> void:
 		path.append(bird)
 		if bird.y >= _config.smash_height:
 			high = true
+		if velocity.y <= 0.0 and bird.y > _config.max_contact:
+			if _overheads.is_empty():
+				_first_high = age + (index + 1) * STEP
+			_overheads.append(bird)
 		if velocity.y > 0.0 or bird.y > _config.max_contact:
 			continue
 		# Get under a high clear. For a fast, flat return favour a nearby
@@ -69,3 +84,58 @@ func plan(bird: Vector3, velocity: Vector3, feet: Vector3, age: float) -> void:
 		if Movement.reachable(center, path[index], _config):
 			opens = first + index * STEP
 			break
+
+
+## The hitter clock and the queued swing use the same simulation time.
+func peak_offset() -> float:
+	return _hitter.stroke_age - _peak
+
+
+## Delay until takeoff for the first high contact at this athlete's apex.
+## Both the prompt and the simulation use the same sampled incoming flight.
+func jump_wait(feet: Feet, lead := 0.0) -> float:
+	if (
+		_overheads.is_empty()
+		or (feet.human_controlled and not feet.in_circle)
+		or feet.airborne()
+		or feet.lunging()
+		or feet.recovery > 0.0
+	):
+		return INF
+	var motion := feet.stats.motion
+	var action := feet.charge_shot if feet.charging else feet.swing
+	if action not in [&"", &"hit", &"smash"] or feet.energy < motion.jump_cost:
+		return INF
+	if motion.gravity <= 0 or motion.jump_height <= 0:
+		return INF
+	var automatic := action == &"hit" or not feet.human_controlled
+	if automatic and feet.energy - motion.jump_cost < motion.fatigue_threshold:
+		return INF
+	return _takeoff(feet, automatic, lead)
+
+
+func _takeoff(feet: Feet, automatic: bool, lead: float) -> float:
+	var motion := feet.stats.motion
+	var apex := sqrt(2.0 * motion.jump_height / motion.gravity)
+	# The idle prompt previews a manual smash, which plants on press.
+	var stop := 0.0 if not automatic else feet.velocity.length() / maxf(motion.braking, 0.01)
+	var body := feet.position + feet.velocity * (0.5 * stop)
+	if body.distance_to(center) > motion.return_radius:
+		return INF
+	for index in _overheads.size():
+		var high := _overheads[index] - Vector3.UP * motion.jump_height
+		if high.y < motion.smash_height:
+			break
+		if not Movement.reachable(body, high, motion):
+			continue
+		var wait := _first_high + index * STEP - _hitter.stroke_age - apex - lead
+		# Too late to reach the bonus band, or still running at takeoff.
+		if wait < -motion.jump_tolerance or stop > maxf(0.0, wait) + lead + STEP:
+			return INF
+		if (
+			automatic
+			and (high - body).slide(Vector3.UP).length() > motion.reach * motion.attack_reach_ratio
+		):
+			return INF
+		return wait
+	return INF

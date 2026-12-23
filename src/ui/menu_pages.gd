@@ -21,7 +21,7 @@ const STYLE_TIPS := [
 const DRILL_TIPS := [
 	"Clear deep into alternating corners with J.",
 	"Bring the shuttle down near the net with K.",
-	"Meet the shuttle early and attack with L.",
+	"Move to alternating back corners and smash with L.",
 	"Move side to side and clear diagonally with J.",
 ]
 
@@ -160,7 +160,7 @@ static func shared_controls(browser := false) -> PackedStringArray:
 			"Serve or hit|Space     /     Enter",
 			"Clear, drop, smash|F  G  H     /     J  K  L",
 			"Drive, slice|R  T     /     I  O",
-			"Sprint, jump|C  V     /     N  B"
+			"Sprint|C     /     N"
 		]
 	)
 
@@ -197,7 +197,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 					"Aim with WASD|A D left/right, W S deep/short",
 					"Ring colors|Green attack, yellow net, orange safe",
 					"J  /  K|Clear or lift  /  Drop or net shot",
-					"L  /  U|Smash a high shuttle  /  Jump",
+					"L|Smash / Auto jump on high returns",
 					"I  /  O|Flat drive  /  Slice",
 					"M  /  " + pause_key + "|Mute  /  Pause and settings",
 					replay,
@@ -227,7 +227,7 @@ static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> v
 	menu.show_page(
 		&"training",
 		"Training",
-		"Eight feeds. Swing as the bar reaches mint.",
+		"Eight feeds. Tap on mint to play the shot.",
 		rows,
 		PackedStringArray(),
 		selection

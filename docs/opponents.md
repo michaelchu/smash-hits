@@ -46,7 +46,7 @@ The [singles planner](../src/controllers/singles_strategy.gd) uses each style as
 
 The [movement planner](../src/controllers/singles_movement.gd) estimates where you can meet the outgoing shuttle. It shifts the recovery base toward that lane to cover a straight reply. After a good smash it moves forward to cover a block. After a short lift it holds deeper to defend. A tired player or a poor contact tempers the adjustment.
 
-The CPU considers a jump when the forecast puts a high shuttle above standing reach away from the net. It times takeoff for the peak, checks its projected position and keeps energy in reserve. Running too fast, lunging or recovering can rule out the jump. The shared [footwork](movement.md) and [shot rules](game-design.md) still determine contact and the jump smash bonus.
+In singles and doubles, the assigned CPU receiver considers a jump when the forecast puts a high shuttle above standing reach away from the net. It times takeoff for the peak, checks its projected position and keeps energy in reserve. Running too fast, lunging or recovering can rule out the jump. The shared [footwork](movement.md) and [shot rules](game-design.md) still determine contact and the jump smash bonus.
 
 ### What carries over between points
 
@@ -90,7 +90,7 @@ Run `godot --headless --script tools/rally_report.gd -- matrix` for four five-mi
 
 All 60 pairs agreed. Each specialist used its preferred family most often at every tier. On Normal, the Attacker played 340 smashes in 524 returns, the Defender played 271 clears or lifts in 409, the Technician played 306 soft shots in 483 and the Counterattacker played 322 drives in 528. These counts include the new variations and exclude serves.
 
-Hard consistently beat this scripted player. The script uses a simple pursuit rule and never jumps. Human playtesting is still needed to judge difficulty.
+Hard consistently beat this scripted player. The script used a simple pursuit rule before automatic jumps were introduced. Human playtesting is still needed to judge difficulty.
 
 ### Earlier baseline
 

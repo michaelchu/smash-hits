@@ -50,7 +50,6 @@ Choose **Multiplayer → Share a keyboard**, select a format and start the match
 | Sprint | C | N |
 | Aim deeper or shorter | W, S | ↓, ↑ |
 | High serve, tap to Hit or hold to charge | Space | Enter |
-| Jump | V | B |
 | Short serve | G | K |
 | Clear, drop, smash | F, G, H | J, K, L |
 | Drive, slice | R, T | I, O |
@@ -73,7 +72,7 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 11, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 12, so both peers need the updated build.
 
 A LAN host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 
@@ -81,7 +80,7 @@ A LAN host waits for a guest until cancelled. After connecting, eight seconds wi
 
 1. Create a [Session](../src/network/session.gd). Call `open_room(url, code, mode, athlete_id)` with an empty code to create or a six-character code to join. For LAN, call `host(seed, mode, port, address, athlete_id)` or `join(address, port, athlete_id)` from a user action. Show `status` if the call returns an error.
 2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS, Match.Lineup.Pair.OPEN, link.profiles)`. Both copies must use identical simulation settings.
-3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), manual preparation (one command per stroke), hold, release, Hit, jump, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
+3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), manual preparation (one command per stroke), hold, release, Hit, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
 4. Each successful `advance(command, game)` or `catch_up(game)` requires one `game.step_pair(1.0 / 120.0, link.near, link.far)`. Call `catch_up` only after applying a successful normal step. When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
 
 ## Singles protocol and checks

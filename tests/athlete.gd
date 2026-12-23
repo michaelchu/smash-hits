@@ -32,12 +32,14 @@ func run(check: Callable, root: Window) -> bool:
 		"Lunge lowers hips and reaches with the lead foot"
 	)
 	_footwork(check, player)
+	_jump_motion(check, player, 1.0)
 	_contacts(check, player, 1.0)
 	_skinning(check, player, 1.0)
 	_partner(check, player, 1.0)
 	player.free()
 	var opponent := Athlete.new(Art.GOLD, true)
 	root.add_child(opponent)
+	_jump_motion(check, opponent, -1.0)
 	_contacts(check, opponent, -1.0)
 	_skinning(check, opponent, -1.0)
 	_partner(check, opponent, -1.0)
@@ -192,3 +194,61 @@ func _skinning(check: Callable, player: Athlete, side: float) -> void:
 			error < 0.021 and centre.distance_to(pose.contact) < 0.03,
 			"%s aligns the skinned rim with the grip and shuttle on side %d" % [pose.stroke, side]
 		)
+
+
+func _jump_motion(check: Callable, player: Athlete, hand: float) -> void:
+	var pose := Pose.new()
+	var racket := 1 if hand > 0 else 0
+	var kit := player.kit
+	var high := Vector3(0, 5, -hand)
+	pose.stroke = &"jump_smash"
+	pose.stroke_age = 2.0
+	pose.takeoff_in = 0.08
+	player.sync(Vector3.ZERO, high, Vector3.ZERO, 0.0, pose)
+	check.call(
+		(
+			kit.torso.position.y < 0.82
+			and kit.torso.basis.x.z * hand > 0.5
+			and kit.shoes[racket].position.y < 0.10
+		),
+		"Load on planted shoes and draw the racket shoulder back on hand %d" % hand
+	)
+	pose.takeoff_in = INF
+	pose.jump_progress = 0.26
+	pose.jump_height = 0.35
+	player.sync(Vector3.ZERO, high, Vector3.ZERO, 0.0, pose)
+	var back := kit.shoes[racket].position.z - kit.shoes[1 - racket].position.z
+	check.call(
+		back > 0.45 and kit.torso.basis.y.z > 0.15,
+		"Arch and tuck the rear heel before impact on hand %d" % hand
+	)
+	pose.jump_progress = 0.5
+	pose.jump_height = 0.45
+	pose.stroke_age = 0.0
+	pose.contact = Vector3(0.34, 2.78, -hand * 0.23)
+	player.sync(Vector3.ZERO, pose.contact, Vector3.ZERO, 0.0, pose)
+	var centre := kit.racket.global_transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+	check.call(
+		centre.distance_to(pose.contact) < 0.003,
+		"Jump rotation preserves racket contact on hand %d" % hand
+	)
+	pose.jump_progress = 0.78
+	pose.jump_height = 0.31
+	pose.stroke_age = 0.17
+	player.sync(Vector3.ZERO, high, Vector3.ZERO, 0.0, pose)
+	check.call(
+		(
+			kit.shoes[racket].position.z < kit.shoes[1 - racket].position.z - 0.4
+			and kit.torso.basis.y.z < -0.25
+		),
+		"Scissor and fold forward after contact on hand %d" % hand
+	)
+	pose.jump_progress = 0
+	pose.jump_height = 0
+	pose.stroke_age = 0.33
+	pose.recovery = 0.9
+	player.sync(Vector3.ZERO, high, Vector3.ZERO, 0.0, pose)
+	check.call(
+		kit.torso.position.y < 0.82 and absf(kit.shoes[racket].position.y - Athlete.ANKLE) < 0.001,
+		"Bend the knees at landing on hand %d" % hand
+	)

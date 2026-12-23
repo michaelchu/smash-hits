@@ -128,7 +128,10 @@ func run(check: Callable, root: Window) -> bool:
 	var aligned := true
 	var saw_now := false
 	var saw_late := false
-	for tick in 200:
+	keys._keys([KEY_A, KEY_S], true)
+	for tick in 280:
+		if tick == 64:
+			keys._keys([KEY_A, KEY_S], false)
 		court._physics_process(DT)
 		if court.frame.hint.begins_with("NOW"):
 			saw_now = true
@@ -226,13 +229,13 @@ func _queue(check: Callable, court: Court) -> void:
 		"A tap just beyond the circle keeps its ordinary deadline"
 	)
 	var moved := _incoming(false)
-	moved.step(DT, Vector2.ZERO, 0, &"serve")
+	moved.step(DT, Vector2.ZERO, 0, &"charge_clear")
 	moved.step(0.2, Vector2.ZERO, 0, &"hold")
 	moved.step(DT, Vector2.ZERO, 0, &"release")
 	moved.step(0.4, Vector2.RIGHT, 1, &"")
 	check.call(
 		not moved.human_feet.in_circle and moved.human_feet.swing == &"",
-		"Leaving the circle ends the extended wait"
+		"Leaving the circle ends the extended wait for a grounded clear"
 	)
 	var reset := _incoming(false)
 	reset.step(0.3, Vector2.ZERO, 0, &"hit")

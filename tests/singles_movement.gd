@@ -8,13 +8,13 @@ const DT := 1.0 / 120.0
 func run(check: Callable, _root: Window) -> bool:
 	var game := Game.new()
 	var feet := game.cpu_feet
-	var planner := Planner.new(game.config, feet, 2, 3.45, 1.0)
+	var planner := Planner.new(game.config, feet, 2, 3.45)
 	var bird := Vector3(0, 2.4, -4)
 	var velocity := Vector3(6, 0, 14)
 	feet.strike(&"smash", bird)
 	var attack := planner.recovery(bird, velocity, game.human, 0)
 	check.call(attack.x > 0 and attack.z > -3, "Follow a straight block after a smash to the right")
-	planner.read_shot(RandomNumberGenerator.new())
+	planner.reset()
 	feet.strike(&"lift", bird)
 	var defence := planner.recovery(bird, Vector3(-6, 3, 12), game.human, 0)
 	check.call(defence.x < 0 and defence.z < attack.z, "Cover the left lane deeper after a lift")
@@ -30,9 +30,9 @@ func run(check: Callable, _root: Window) -> bool:
 
 func _jump(check: Callable, reserve: bool) -> void:
 	var config := Game.DEFAULTS.duplicate() as Game.Config
-	config.singles_jump_chance = Vector3.ONE
+	config.cpu_jump_chance = Vector3.ONE
 	if reserve:
-		config.singles_jump_reserve = 1.0
+		config.cpu_jump_reserve = 1.0
 	var game := Game.new(11, config)
 	game.step(DT, Vector2.ZERO, 0, &"serve")
 	var jumped := false

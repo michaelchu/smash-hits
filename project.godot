@@ -57,10 +57,6 @@ serve={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":32)]
 }
-jump={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":85)]
-}
 clear={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":74)]

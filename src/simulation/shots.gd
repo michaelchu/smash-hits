@@ -277,15 +277,23 @@ static func resolve(
 	var penalty := (
 		0.22 * stretched + 0.19 * rushed + 0.25 * late + 0.14 * feet.recovery + 0.2 * tired
 	)
+	penalty += config.smash_plant_penalty * smoothstep(2.0, 6.5, feet.plant_speed)
 	# Preparation improves precision on a balanced return. A late or
 	# stretched rescue still carries its physical penalty.
 	var boost := clampf(charge, 0, 1) * (1.0 - maxf(stretched, maxf(tired, rushed)))
 	penalty *= 1.0 - 0.35 * boost
 	# Defensive control applies only to late or stretched contacts.
 	penalty *= lerpf(1.0, feet.stats.defense, maxf(late, stretched))
-	# A return queued far ahead of contact comes off the strings weaker.
+	# Judge jump preparation against the shuttle peak. The time spent
+	# waiting for the scheduled takeoff is outside the player’s control.
 	penalty += (
-		config.queue_penalty * smoothstep(config.queue_grace, config.queue_fade, feet.queue_age)
+		config.queue_penalty
+		* (config.jump_queue_ratio if result.kind == &"jump_smash" else 1.0)
+		* smoothstep(
+			config.queue_grace,
+			config.queue_fade,
+			feet.jump_error if result.kind == &"jump_smash" else feet.queue_age
+		)
 	)
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
 	result.backhand = offset.x < -0.25

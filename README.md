@@ -30,7 +30,7 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | Aim a serve | A / D left or right |
 | High serve, receive, quick Hit or continue | Tap Space |
 | Plant, aim and swing | Hold Space or a manual shot key, aim with WASD, release on mint |
-| Jump | U |
+| [Automatic jump smash](docs/game-design.md#jump-smashes) | Stop in the ring and tap or release L or Space as the shuttle peaks |
 | Call Mine / Yours in online doubles | Q / E |
 | Short serve | K |
 | Clear or lift, drop or net shot, smash | J, K, L |

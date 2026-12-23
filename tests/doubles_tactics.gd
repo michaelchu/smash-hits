@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Game := preload("res://src/simulation/match.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
@@ -16,6 +17,7 @@ func run(check: Callable, _root: Window) -> bool:
 		var feet := Footwork.new(c, side, c.cpu_speed)
 		feet.reset(Vector3(-1.5 if id < 2 else 1.5, 0, side * 3.4))
 		players.append(feet)
+	_jumps(check)
 	_levels(check, c, players)
 	_choices(check, c, players)
 	return true
@@ -91,3 +93,22 @@ func _choices(check: Callable, c: Config, players: Array[Footwork]) -> void:
 			attacker.observe(DT, true, DRIVE, Vector3.DOWN, OWN, players[0].position)
 			drops[line] += int(attacker.action == &"drop")
 	check.call(drops.y > drops.x, "Drop more often in front of two retreating defenders")
+
+
+func _jumps(check: Callable) -> void:
+	for id in [1, 2, 3]:
+		var config := Game.DEFAULTS.duplicate() as Config
+		config.cpu_jump_chance = Vector3.ONE
+		var game := Game.new(11, config, 0, 1, 0, Game.Kind.DOUBLES)
+		game.bird = Vector3(0, 2.5, -5 if id == 2 else 5)
+		game.hit(1 - id % 2, 1.5 if id == 3 else -1.5, 5.2, 2.05)
+		var partner_jumped := false
+		for tick in 260:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			partner_jumped = partner_jumped or game.lineup.players[id ^ 2].airborne()
+			if game.strokes == 2:
+				break
+		check.call(
+			game.hitter == id and game.incoming_stroke() == &"jump_smash" and not partner_jumped,
+			"Only the assigned doubles AI jumps for the lift, seat %d" % id
+		)

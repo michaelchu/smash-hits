@@ -185,7 +185,8 @@ func _jump(check: Callable, game: Match) -> bool:
 	game.bird = game.human + Vector3.UP * 3.35
 	game.velocity = Vector3.UP * 0.2
 	var feet := game.human_feet
-	game.step(DT, Vector2.ZERO, 0, &"jump")
+	feet.jump()
+	game.step(DT, Vector2.ZERO, 0, &"")
 	check.call(feet.airborne() and not feet.jump(), "One jump per take-off")
 	for tick in 35:
 		game.step(DT, Vector2.RIGHT, 0, &"")

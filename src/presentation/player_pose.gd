@@ -11,6 +11,8 @@ var stroke: StringName = &""
 var stroke_age := INF
 var recovery := 0.0
 var jump_height := 0.0
+var jump_progress := 0.0
+var takeoff_in := INF
 var serving := false
 var energy := 1.0
 var quality := 1.0
@@ -28,6 +30,8 @@ func sync(feet: Footwork, preparing_serve: bool) -> void:
 	stroke_age = feet.stroke_age
 	recovery = feet.recovery
 	jump_height = feet.jump_height
+	jump_progress = feet.jump_progress
+	takeoff_in = INF
 	serving = preparing_serve
 	energy = feet.energy
 	quality = feet.quality

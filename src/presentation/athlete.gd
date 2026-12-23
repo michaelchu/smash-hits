@@ -24,6 +24,12 @@ var _last_age := INF
 var _started := false
 var _delta := 0.0
 var _lift := 0.0
+var _load := 0.0
+var _wind := 0.0
+var _drive := 0.0
+var _air := 0.0
+var _scissor := 0.0
+var _landing := 0.0
 
 
 func _init(colour: Color = Art.MINT, far_side := false, partner: bool = false) -> void:
@@ -69,6 +75,7 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	if run > 0.02:
 		_cycle = fposmod(_cycle + delta * rate, 1.0)
 	var split := sin(_split * PI) * (1.0 - run)
+	_jump_motion(pose)
 	var up := pose.jump_height + 0.047 * split
 	var weight := (1.0 - smoothstep(0.14, 0.37, pose.stroke_age)) if pose.stroke != &"" else 0.0
 	var swing := smoothstep(0.008, 0.175, pose.stroke_age)
@@ -84,6 +91,35 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 		_leg(i, side, travel, speed, rate, reach, up)
 		_arm(i, side, pose, shuttle, run, weight, swing, approach)
 	kit.apply(FOREARM, pose)
+
+
+# Use the real arc for takeoff and leg exchange. The upper body follows
+# the actual hit so a late smash still finishes across the body.
+func _jump_motion(pose: Pose) -> void:
+	var phase := pose.jump_progress
+	var hit := (
+		pose.stroke == &"jump_smash" and pose.stroke_age < 0.6 and not is_finite(pose.takeoff_in)
+	)
+	var coiling := 1.0 - smoothstep(0.05, 0.24, pose.takeoff_in)
+	_load = coiling * smoothstep(0.0, 0.065, pose.takeoff_in)
+	_air = smoothstep(0.0, 0.22, phase) * (1.0 - smoothstep(0.76, 1.0, phase))
+	_scissor = smoothstep(0.43, 0.82, phase)
+	_wind = coiling
+	if phase > 0.0:
+		_wind = 1.0 - smoothstep(0.23, 0.48, phase)
+	_drive = 0.0
+	_landing = 0.0
+	if hit:
+		_wind = 0.0
+		_drive = (
+			smoothstep(0.0, 0.15, pose.stroke_age) * (1.0 - smoothstep(0.20, 0.44, pose.stroke_age))
+		)
+		if phase > 0.0:
+			_landing = smoothstep(0.82, 1.0, phase)
+		else:
+			_landing = (
+				smoothstep(0.0, 0.85, pose.recovery) * (1.0 - smoothstep(0.4, 0.6, pose.stroke_age))
+			)
 
 
 func _torso(
@@ -114,6 +150,13 @@ func _torso(
 	turn = lerpf(turn, _hand * 0.77, follow)
 	if pose.serving:
 		turn = -_hand * 0.34
+	# Sink into the legs, show the chest sideways, then fold over the shot.
+	hips.y -= 0.145 * _load + 0.105 * _landing
+	hips.z += 0.055 * _load - 0.085 * _drive
+	lean.z += 0.45 * _wind - 0.58 * _load - 0.43 * _drive - 0.19 * _landing
+	lean.x += _hand * (0.14 * _wind - 0.17 * _drive - 0.22 * _air * (1.0 - _wind))
+	turn = lerpf(turn, -_hand * 1.0, _wind)
+	turn = lerpf(turn, _hand * 1.05, _drive)
 	var body := Basis(Vector3.FORWARD, lean.x) * Basis(Vector3.RIGHT, lean.z)
 	body *= Basis(Vector3.UP, turn)
 	# Pivot the leading shoulder towards the contact only as far as needed to
@@ -174,6 +217,12 @@ func _leg(
 	foot = foot.lerp(lunge, reach.length())
 	var tuck := smoothstep(0.04, 0.34, up)
 	foot += Vector3(0, 0.09, 0.11 + side * 0.083) * tuck
+	# Racket-side heel folds behind the player, then drives forward as
+	# the opposite leg sweeps back to absorb the landing.
+	var rear := 1.0 - _scissor if side == _hand else _scissor
+	var kick := Vector3(side * 0.17, ANKLE + up + lerpf(0.16, 0.34, rear), lerpf(-0.27, 0.49, rear))
+	foot = foot.lerp(kick, _air)
+	foot.z += side * _hand * (0.19 * _load - 0.17 * _landing)
 	var previous := kit.shoes[i].position - travel
 	# Stance holds the shoe in world space. Release it during swing, takeoff or lunge.
 	var locked := phase < stance and run > 0.02 and up < 0.003 and reach.length() < 0.05
@@ -197,7 +246,7 @@ func _leg(
 	_limb(kit.thighs[i], hip, knee)
 	_limb(kit.calves[i], knee, foot)
 	var angle := Basis(Vector3.UP, atan2(-forward.x, -forward.z))
-	angle *= Basis(Vector3.RIGHT, -lift * 0.32 - tuck * 0.18)
+	angle *= Basis(Vector3.RIGHT, -lift * 0.32 - tuck * 0.18 - _air * rear * 0.78)
 	kit.shoes[i].transform = Transform3D(angle, foot)
 
 
@@ -226,8 +275,13 @@ func _arm(
 			var follow := _finish(pose.stroke, pose.jump_height)
 			var arc := _strike.lerp(follow, swing) + Vector3.FORWARD * sin(swing * PI) * 0.35
 			target = target.lerp(arc, weight)
+		# Cock the elbow beside the head and draw the racket behind the
+		# shoulder before accelerating up to the real shuttle.
+		var cocked := shoulder + Vector3(side * 0.18, 0.30, 0.22)
+		target = target.lerp(cocked + Vector3(-side * 0.16, 0.18, 0.45), _wind)
+		pole = pole.lerp(Vector3(side * 0.90, 0.16, 0.58), _wind)
 		var grip := _grip(shoulder, target)
-		wrist = wrist.lerp(grip, maxf(weight, approach))
+		wrist = wrist.lerp(grip, maxf(weight, approach)).lerp(cocked, _wind)
 		var impact := pose.stroke_age <= _delta
 		if _delta > 0.0 and not impact:
 			wrist = kit.racket.position.move_toward(wrist, 12.0 * _delta)
@@ -243,6 +297,9 @@ func _arm(
 	else:
 		var balance := shoulder + Vector3(side * 0.42, -0.08, 0.31)
 		wrist = wrist.lerp(balance, maxf(weight, pose.lunge.length()))
+		var guide := shoulder + Vector3(side * 0.10, 0.48, -0.35)
+		wrist = wrist.lerp(guide, _wind)
+		wrist = wrist.lerp(shoulder + Vector3(-side * 0.16, -0.34, -0.29), _drive)
 		if pose.serving:
 			wrist = shuttle + Vector3.UP * 0.095
 		if _delta > 0.0:

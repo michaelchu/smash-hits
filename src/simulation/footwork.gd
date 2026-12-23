@@ -29,6 +29,11 @@ var contact := Vector3.ZERO
 var lunge := Vector3.ZERO
 var recovery := 0.0
 var jump_height := 0.0
+var jump_progress: float:
+	get:
+		if not airborne():
+			return 0.0
+		return 1.0 - _air_time / (2.0 * sqrt(2.0 * _config.jump_height / _config.gravity))
 var energy := 1.0
 var quality := 1.0
 var backhand := false
@@ -57,6 +62,9 @@ var in_circle: bool:
 		)
 # Negative outside a queued return. Count from the tap or charged release.
 var queue_age := -1.0
+var jump_pending := false
+var jump_error := 0.0
+var plant_speed := 0.0
 var _swing_time := 0.0
 var _pickup_press := false
 var _tap_window := 0.0
@@ -116,6 +124,7 @@ func copy_motion(other: RefCounted) -> void:
 	endurance = other.endurance
 	position = other.position
 	velocity = other.velocity
+	plant_speed = other.plant_speed
 	jump_height = other.jump_height
 	_air_time = other._air_time
 	energy = other.energy
@@ -251,6 +260,14 @@ func _quick_net(shot: StringName, bird: Vector3, incoming: StringName) -> bool:
 	)
 
 
+# Manual Smash commits the current spot, even during a sprint.
+# Preserve approach speed for contact quality without drifting out of reach.
+func _plant_smash(action: StringName) -> void:
+	if action == &"smash" and in_circle and not airborne() and not lunging():
+		plant_speed = velocity.length()
+		velocity = Vector3.ZERO
+
+
 func begin_charge(
 	move: Vector2, shot: StringName, bird := Vector3.ZERO, incoming: StringName = &""
 ) -> void:
@@ -264,6 +281,7 @@ func begin_charge(
 	if swing != &"":
 		return
 	_pickup_press = _can_pickup(move, shot, bird, incoming)
+	_plant_smash(shot)
 	charging = true
 	charge_shot = shot
 	charge_time = 0.0
@@ -278,10 +296,14 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 	var duration := charge_time
 	var planted := duration >= charge_threshold
 	var forward_press := _pickup_press
+	var speed := plant_speed
 	cancel_swing()
 	prepare(shot, swing_aim, bird, Vector2.ZERO if planted else approach, incoming, planted)
-	if planted and swing == shot:
-		swing_depth = depth
+	if swing != shot:
+		return
+	plant_speed = maxf(speed, plant_speed)
+	swing_depth = depth
+	if planted:
 		_pickup_press = forward_press
 		charge_armed = true
 		charge_time = duration
@@ -314,6 +336,7 @@ func prepare(
 	):
 		return
 	cancel_swing()
+	_plant_smash(action)
 	swing = action
 	swing_aim = aim
 	swing_depth = 0.0
@@ -349,6 +372,9 @@ func prepare(
 
 
 func cancel_swing() -> void:
+	jump_pending = false
+	jump_error = 0.0
+	plant_speed = 0.0
 	queue_age = -1.0
 	_pickup_press = false
 	pickup = false
@@ -455,6 +481,8 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	stroke_age += dt
 	if queue_age >= 0.0:
 		queue_age = queue_age + dt if in_circle or contacting else -1.0
+		if queue_age < 0.0:
+			jump_pending = false
 	if charging:
 		charge_time = minf(_config.charge_duration, charge_time + dt)
 	_swing_time = maxf(0.0, _swing_time - dt)

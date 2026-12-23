@@ -103,6 +103,9 @@ extends Resource
 
 @export_group("Jump and conditioning")
 @export var jump_height := 0.45
+@export var jump_tolerance := 0.085
+@export var jump_queue_ratio := 0.4
+@export var smash_plant_penalty := 0.10
 @export var landing_recovery := 0.19
 @export var sprint_drain := 0.115
 @export var idle_recharge := 0.18
@@ -164,9 +167,9 @@ extends Resource
 @export var singles_awareness := Vector3(0.3, 0.65, 0.95)
 @export var singles_learning := Vector3(0.0, 0.55, 1.0)
 @export var singles_variation := Vector3(0.45, 0.23, 0.12)
-@export var singles_jump_chance := Vector3(0.025, 0.12, 0.23)
+@export var cpu_jump_chance := Vector3(0.025, 0.12, 0.23)
 @export var singles_recovery_shift := 0.85
-@export var singles_jump_reserve := 0.35
+@export var cpu_jump_reserve := 0.35
 
 @export_group("Doubles tactics")
 @export var doubles_serve_delay := 1.25
@@ -201,6 +204,10 @@ extends Resource
 @export var game_rest := 0.22
 @export var endurance_floor := 0.55
 @export var attack_cap := 1.22
+
+@export_group("Training")
+@export var practice_lead := 0.25
+@export var practice_smash_height := 2.25
 
 
 func is_soft(incoming: StringName) -> bool:

@@ -21,9 +21,17 @@ Before the first serve of a singles friendly, C cycles through [five opponent st
 | L | Smash or kill | Attack from 1.95 m or higher. A close putaway becomes a kill. |
 | I | Drive | Strike from 1.15 m or above for a flatter, fast reply. |
 | O | Slice | Brush a slower, short return from 1.80 m or above. Spin is approximated by placement and pace. |
-| U, then Space or L | Jump smash | Brake before takeoff and meet a high return near the apex, about 0.30 seconds after jumping. Clean contact adds up to 16% speed and 3° of downward angle. Horizontal momentum carries through the jump. |
+| L or Space | [Automatic jump smash](#jump-smashes) | Stop in the ring and tap or release as the shuttle peaks. |
 
 The legal window rises with your feet. A high shuttle needs a closer approach. Attacking from deep court can still clip the net. Get behind the shuttle, brake and hit from a balanced stance for control. Stretch, late timing, speed, fatigue and recovery affect accuracy. A pulled clear falls short, a rushed drop sits up and a poorly timed smash loses speed.
+
+## Jump smashes
+
+Move inside the return circle under a high clear or lift. Pressing L plants your feet immediately, even during a sprint. A fast approach can cost up to 10 percentage points of shot quality. With Space, allow time to brake. When **JUMP SMASH** appears in gold, tap **L** for a smash or **Space** for Hit. If charging, release the held key. A mint check confirms the jump is queued. Stay in the circle and the player will take off automatically. For both taps and charged shots, WASD aims from the moment the jump is queued until racket contact. You can change direction in the air. Let go of WASD to keep your last aim.
+
+For the strongest timing, tap or release within 150 ms of the shuttle’s highest point. An earlier tap can still queue a weaker jump smash. Your player peaks about 0.30 seconds after takeoff. A clean jump smash adds up to 16% speed and 3° of downward angle, limited by net clearance. If the shuttle is too low, you arrive late or you lack energy, you keep the normal grounded swing.
+
+In shared-keyboard singles, Mint uses H or Space and Gold uses L or Enter. The jump cue remains visible with the court guide disabled.
 
 ## Charging a return
 
@@ -31,7 +39,7 @@ Get behind the shuttle and hold **Space** for automatic selection or hold **J** 
 
 The gold ring on the opposite court shows where the shot would land from the first reachable contact, assuming no interception. It follows your aim and updates as the shuttle descends. If you see **OUT OF REACH**, release the key and reposition. If the shuttle is too low for your chosen stroke, try a lower contact shot such as J. The marker works with the return guide off.
 
-**Release the indicated key when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. A release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
+**Release the indicated key when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. For grounded shots, a release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
 
 ![A charged backcourt shot aimed at the right sideline with the mint release cue](screenshots/charge.png)
 
@@ -39,7 +47,7 @@ Except for immediate net pickups, a hold becomes a charge after 90 ms (140 ms on
 
 ## Aiming during a swing
 
-For quick taps, use the direction you want as the racket meets the shuttle. If the shuttle is already in reach, hold that direction as you tap. If you tap early, you can still change your aim until contact. Release all four keys for a centred shot at its natural depth.
+For grounded quick taps, use the direction you want as the racket meets the shuttle. If the shuttle is already in reach, hold that direction as you tap. If you tap early, you can still change your aim until contact. Release all four keys for a centred shot at its natural depth.
 
 **A** aims left and **D** aims right. Add **W** for a deeper shot or **S** for a shorter one. For example, after chasing a shuttle left, tap K with S + D to play a short drop to the right. Once the swing ends, the same keys move you again.
 

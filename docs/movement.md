@@ -6,7 +6,7 @@ Both sides use the same [movement model](../src/simulation/footwork.gd). Each pl
 
 - Move with WASD. Hold Shift for a sprint. Releasing the keys applies brakes. Start slowing down before you reach the ideal hitting position.
 - Move toward a low shuttle just outside reach and tap Space, J or K. A committed lunge keeps its direction even if you aim across court. The shuttle still needs to enter the normal moving reach cylinder before landing.
-- Hold Space or any manual shot key to brake and [charge](game-design.md#charging-a-return). Release to lock your aim and swing. A new direction resumes movement immediately. The original aim direction resumes movement after contact or expiry.
+- Hold Space or any manual shot key to brake and [charge](game-design.md#charging-a-return). Release to lock your aim and swing. A new direction resumes movement on grounded charged shots. During a queued jump smash, WASD keeps aiming through contact. The original aim direction resumes movement after contact or expiry.
 - During a normal quick tap, WASD controls [placement](game-design.md#aiming-during-a-swing). Your feet carry their momentum and brake on the ground. Movement input resumes at contact or when the swing expires.
 - Recover after a wide return. Lunges cost more recovery than a balanced hit, even if the shuttle gets away. A follow-through prevents an instant second swing.
 
@@ -24,7 +24,7 @@ Outside that immediate pickup, a forward Space, J or K tap toward a soft shot ou
 
 On a [quick defensive tap](game-design.md#timing-a-hit) against a drive or smash-family shot, a low lateral lunge can start up to 0.87 m beyond normal reach and lasts up to 195 ms. The player must steer toward the shuttle and its lateral offset must be at least as large as its depth offset. The step moves directly sideways while the shuttle closes the depth gap. A defensive lunge extends the tap to 310 ms from release, including any time spent waiting for the step to start. Forward lunges against those attacks retain their usual distance.
 
-For Classic players, U on an incoming shot launches a jump up to 0.45 m high. On landing, movement control recovers over 0.19 seconds. A second jump during flight or recovery is ignored. Each Classic rally starts with full energy. [Named athletes](players.md) have individual movement rates and carry endurance across rallies. The baseline rates follow. Sprinting costs 11.5% per second. A lunge costs 8% and a jump costs 16%. Resting restores up to 18% per second. Energy below 28% reduces both sprint bonuses and shot quality.
+For Classic players, a jump reaches up to 0.45 m. A queued Smash or Hit inside the circle can trigger an [automatic jump smash](game-design.md#jump-smashes). Pressing manual Smash inside the circle stops horizontal movement immediately and records approach speed for shot quality. Hit and the CPU still check braking distance. All three require overhead reach, stamina and time to reach the apex. Leaving the circle cancels a scheduled takeoff. Energy is spent only at launch. On landing, movement control recovers over 0.19 seconds. A second jump during flight or recovery is ignored. Each Classic rally starts with full energy. [Named athletes](players.md) have individual movement rates and carry endurance across rallies. The baseline rates follow. Sprinting costs 11.5% per second. A lunge costs 8% and a jump costs 16%. Resting restores up to 18% per second. Energy below 28% reduces both sprint bonuses and shot quality.
 
 ## Regression checks
 

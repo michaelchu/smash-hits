@@ -6,7 +6,7 @@ const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const PROTOCOL := 1
-const RULESET := 11
+const RULESET := 12
 const Roster := preload("res://src/players/roster.gd")
 const RATE := 120
 const LEAD := 6
@@ -26,7 +26,6 @@ const ACTIONS := [
 	&"drive",
 	&"smash",
 	&"slice",
-	&"jump",
 	&"hit",
 	&"hold",
 	&"release",
@@ -239,6 +238,9 @@ static func _state_tag(game: Simulation) -> int:
 				feet.approach,
 				feet.pickup,
 				feet.queue_age,
+				feet.jump_pending,
+				feet.jump_error,
+				feet.plant_speed,
 				feet.return_center,
 				feet.lunge
 			]

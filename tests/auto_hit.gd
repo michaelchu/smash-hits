@@ -168,9 +168,7 @@ func _singles(check: Callable, court: Court) -> void:
 	game = _drop(84)
 	court.start(game)
 	keys._tap(court, KEY_U)
-	check.call(
-		game.human_feet.airborne() and game.human_feet.swing == &"", "U jumps without swinging"
-	)
+	check.call(not game.human_feet.airborne() and game.human_feet.swing == &"", "U is unbound")
 
 	var expected := _return_drop(1)
 	for enabled: bool in [true, false]:
@@ -196,8 +194,11 @@ func _shared(check: Callable, court: Court) -> void:
 		court.start(game)
 		keys._tap(court, KEY_V if side == 0 else KEY_B)
 		check.call(
-			game.lineup.players[side].airborne() and not game.lineup.players[1 - side].airborne(),
-			"Shared jump belongs to side %d" % side
+			(
+				not game.lineup.players[side].airborne()
+				and not game.lineup.players[1 - side].airborne()
+			),
+			"No shared jump key for side %d" % side
 		)
 		game = _drop(84, true, side)
 		court.start(game)

@@ -5,7 +5,6 @@ extends RefCounted
 const Config := preload("res://src/simulation/config.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Feet := preload("res://src/simulation/footwork.gd")
-const Movement := preload("res://src/simulation/movement.gd")
 const STEP := 1.0 / 30.0
 
 var feet: Feet
@@ -16,25 +15,18 @@ var _base_depth: float
 var _awareness: float
 var _arrival := Vector3.ZERO
 var _age := INF
-var _takeoff := INF
-var _high := Vector3.INF
-var _leap := false
-var _chance: float
 
 
-func _init(config: Config, own: Feet, level: int, depth: float, jump_weight: float) -> void:
+func _init(config: Config, own: Feet, level: int, depth: float) -> void:
 	_config = config
 	feet = own
 	_flight = Flight.new(config)
 	_base_depth = depth
 	_awareness = config.singles_awareness[level]
-	_chance = config.singles_jump_chance[level] * jump_weight
 
 
 func reset() -> void:
 	_age = INF
-	_leap = false
-	_takeoff = INF
 
 
 func recovery(bird: Vector3, velocity: Vector3, rival: Vector3, anticipation: float) -> Vector3:
@@ -75,46 +67,3 @@ func recovery(bird: Vector3, velocity: Vector3, rival: Vector3, anticipation: fl
 	var x := lane * shift * _config.singles_recovery_shift + anticipation * _config.reach * 0.4
 	var bias := 0.35 + _awareness * 0.65
 	return Vector3(lerpf(rival.x * 0.18, x, bias), 0, -lerpf(_base_depth, depth, bias))
-
-
-func read_shot(rng: RandomNumberGenerator) -> void:
-	_age = INF
-	_takeoff = INF
-	var follow_up := feet.stroke in [&"jump_smash", &"smash", &"half_smash"]
-	_leap = rng.randf() < _chance * (0.35 if follow_up else 1.0)
-
-
-## Reuse samples from the interception forecast for jump preparation.
-func begin_plan() -> void:
-	_takeoff = INF
-	_high = Vector3.INF
-
-
-func consider_jump(point: Vector3, seconds: float, height: float) -> void:
-	if not _leap or is_finite(_takeoff) or point.y > height + _config.jump_height:
-		return
-	if point.y <= height or point.z > -_config.net_play_depth:
-		return
-	_takeoff = seconds - sqrt(2.0 * _config.jump_height / _config.gravity)
-	_high = point
-
-
-func jump_now(dt: float) -> bool:
-	if not _leap or not is_finite(_takeoff):
-		return false
-	_takeoff -= dt
-	if _takeoff > 0.0:
-		return false
-	if _takeoff < -STEP * 2 or feet.airborne() or feet.lunging() or feet.recovery > 0.0:
-		return false
-	if feet.energy < _config.jump_cost + _config.singles_jump_reserve:
-		return false
-	var peak := sqrt(2.0 * _config.jump_height / _config.gravity)
-	var body := feet.position + feet.velocity * peak
-	if (
-		feet.velocity.length() > _config.cpu_speed * 0.55
-		or not Movement.reachable(body, _high - Vector3.UP * _config.jump_height, _config)
-	):
-		return false
-	_leap = false
-	return true

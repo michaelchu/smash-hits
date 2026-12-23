@@ -46,6 +46,8 @@ var planned_shot: StringName
 var wants_jump := false
 
 var _bias := Vector4.ONE
+var _feet: Footwork
+var _attack_high := false
 var _solo: SoloMovement
 var _doubles: DoublesTactics
 var _early := false
@@ -106,10 +108,12 @@ func configure_singles(own: Footwork, opponent: Footwork) -> void:
 	singles = Singles.new(
 		_config, difficulty, own, opponent, PREFERENCES[style] * own.stats.bias, SHORT_SERVE[style]
 	)
-	_solo = SoloMovement.new(_config, own, difficulty, BASE_DEPTH[style], JUMP_WEIGHT[style])
+	_feet = own
+	_solo = SoloMovement.new(_config, own, difficulty, BASE_DEPTH[style])
 
 
 func configure_doubles(players: Array[Footwork], id: int) -> void:
+	_feet = players[id]
 	_bias = players[id].stats.bias
 	_doubles = DoublesTactics.new(_config, players, id)
 
@@ -161,8 +165,12 @@ func observe(
 		_offset = Vector2.from_angle(_rng.randf() * TAU) * radius
 		_height = _config.max_contact - _rng.randf() * _config.cpu_read_error[difficulty]
 		_early = _doubles != null and _rng.randf() < _config.doubles_awareness[difficulty]
+		var chance := _config.cpu_jump_chance[difficulty] * float(JUMP_WEIGHT[style])
+		if _feet.stroke in [&"jump_smash", &"smash", &"half_smash"]:
+			chance *= 0.35
+		_attack_high = _rng.randf() < chance
 		if singles:
-			_solo.read_shot(_rng)
+			_solo.reset()
 			planned_shot = &""
 		if _doubles:
 			# A fast downward attack can beat even a well-positioned pair.
@@ -190,15 +198,17 @@ func observe(
 		_plan(position, bird, velocity)
 		_replan = _config.cpu_replan[difficulty]
 	_steer(position, _urgent)
-	if singles:
-		if _solo.feet.energy < _config.fatigue_threshold and bird.y > _height:
-			sprint = false
-		wants_jump = _solo.jump_now(dt)
-		if wants_jump:
-			return
+	if _feet.energy < _config.fatigue_threshold and bird.y > _height:
+		sprint = false
 	if _doubles and _ready_time > 0.0:
 		_ready_time -= dt
 		return
+	wants_jump = (
+		_attack_high
+		and bird.y > _config.max_contact
+		and -_goal.y > _config.net_play_depth
+		and _feet.energy >= _config.jump_cost + _config.cpu_jump_reserve
+	)
 	_prepare_swing(position, bird, velocity)
 
 
@@ -216,14 +226,10 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 	var speed := _config.cpu_speed
 	_goal = Vector2(bird.x, bird.z)
 	_urgent = false
-	if singles:
-		_solo.begin_plan()
 	for sample in 90:
 		var point := _forecast.position
 		if point.y < _config.min_contact and _forecast.velocity.y <= 0.0:
 			break
-		if singles and _forecast.velocity.y <= 0.0:
-			_solo.consider_jump(point, sample * FORECAST_STEP, _height)
 		var playable := (
 			_forecast.velocity.y <= 0.0
 			or (_early and Coverage.early_window(point, _forecast.velocity, _config))
@@ -251,7 +257,7 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 
 
 func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
-	var jump := _solo.feet.jump_height if singles else 0.0
+	var jump := _feet.jump_height
 	if bird.z > -Movement.NET_GAP or bird.y < _config.min_contact or bird.y > _height + jump:
 		return
 	if (
@@ -291,7 +297,11 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void
 			var touch := -bird.z < _config.net_play_depth and _doubles.opponents_deep()
 			action = &"drop" if touch and bird.y > 0.85 else &"clear"
 		else:
-			action = _doubles_shot(bird, velocity, distance / _config.reach)
+			action = (
+				&"smash"
+				if jump > _config.jump_height * 0.5
+				else _doubles_shot(bird, velocity, distance / _config.reach)
+			)
 		var error := _config.cpu_aim_error[difficulty]
 		var target := _doubles.placement(bird, action, _config.doubles_awareness[difficulty], _rng)
 		aim = clampf(

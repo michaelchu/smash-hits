@@ -64,6 +64,8 @@ var outcome: int
 var live: bool
 var swing_pending: bool
 var return_queued := false
+var jump_available := false
+var jump_queued := false
 var charging := false
 var charge_key := ""
 var charge := 0.0
@@ -155,6 +157,8 @@ func capture(game: Simulation, message: String) -> void:
 	live = not game.waiting
 	# The controller only fills a forecast on live, locally controlled shots.
 	# Clear the last forecast when the replay buffer reuses this frame.
+	jump_available = false
+	jump_queued = false
 	charging = false
 	charge_key = ""
 	charge = 0.0
@@ -193,6 +197,12 @@ func capture(game: Simulation, message: String) -> void:
 			rival_pose = Pose.new()
 		ally_pose.sync(game.lineup.players[2], ready and server_id == 2)
 		rival_pose.sync(game.lineup.players[3], ready and server_id == 3)
+	if live:
+		var feet := game.lineup.players[assigned]
+		var ai := game.lineup.controllers[assigned]
+		if feet.jump_pending or (not feet.human_controlled and ai and ai.wants_jump):
+			var receiver_pose: Pose = [near_pose, far_pose, ally_pose, rival_pose][assigned]
+			receiver_pose.takeoff_in = game.lineup.target.jump_wait(feet)
 	format = board.format
 	difficulty = game.difficulty
 	style = game.style

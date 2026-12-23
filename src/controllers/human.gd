@@ -7,7 +7,6 @@ const ACTIONS := [
 	&"format",
 	&"level",
 	&"style",
-	&"jump",
 	&"clear",
 	&"drop",
 	&"smash",

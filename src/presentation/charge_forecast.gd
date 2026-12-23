@@ -26,7 +26,7 @@ func _init(config: Config) -> void:
 		_feet.append(Feet.new(config, sign_z, config.human_speed))
 
 
-func predict(game: Game, side: int) -> Vector3:
+func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 	seconds = INF
 	if game.waiting or game.receiver != side % 2 or (game.serving and game.lineup.assigned != side):
 		return Vector3.INF
@@ -35,16 +35,21 @@ func predict(game: Game, side: int) -> Vector3:
 		return Vector3.INF
 	var feet := _feet[side % 2]
 	feet.copy_motion(actual)
-	var point := _contact(
-		game.bird, game.velocity, feet, Shots.minimum(actual.charge_shot, _config)
-	)
+	var target := game.lineup.target
+	var wait := target.jump_wait(actual, lead)
+	var action := actual.charge_shot
+	if is_finite(wait):
+		wait = lead + maxf(0.0, wait)
+		feet.jump_error = absf(target.peak_offset() + lead)
+		action = &"smash"
+	var point := _contact(game.bird, game.velocity, feet, Shots.minimum(action, _config), &"", wait)
 	if not point.is_finite():
 		return Vector3.INF
 	if actual.in_circle:
 		feet.queue_age = seconds
 	var width := _config.doubles_aim_width if game.kind == Game.Kind.DOUBLES else _config.aim_width
 	var shot := Shots.resolve(
-		actual.charge_shot,
+		action,
 		actual.swing_aim * width,
 		point,
 		feet,
@@ -72,12 +77,20 @@ func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringN
 
 
 func _contact(
-	point: Vector3, velocity: Vector3, feet: Feet, minimum: float, incoming: StringName = &""
+	point: Vector3,
+	velocity: Vector3,
+	feet: Feet,
+	minimum: float,
+	incoming: StringName = &"",
+	wait := INF
 ) -> Vector3:
 	# Use the same bounded step and moving reach as the actual racket.
 	# Movement inputs while charging change aim only.
 	const DT := Game.MAX_INTERVAL
 	for tick in ceili(Flight.MAX_SHOT_SECONDS / DT):
+		if wait <= (tick + 0.5) * DT:
+			feet.jump()
+			wait = INF
 		if incoming != &"":
 			if not feet.pickup:
 				break

@@ -325,9 +325,28 @@ func _present(delta: float) -> void:
 		frame.targets = training.score
 		frame.summary = training.summary() if training.complete else ""
 	_capture_charge()
+	_capture_jump()
 	_capture_tactics()
 	view.sync(frame, delta)
 	sound.sync(frame, delta)
+
+
+func _capture_jump() -> void:
+	var side := link.side if link else simulation.receiver
+	if simulation.waiting or simulation.receiver != side % 2 or simulation.lineup.assigned != side:
+		return
+	var feet := simulation.lineup.players[side]
+	if not feet.human_controlled:
+		return
+	frame.jump_queued = feet.jump_pending or (feet.airborne() and feet.swing == &"smash")
+	if frame.jump_queued:
+		return
+	var lead := link.input_delay if link else 0.0
+	var target := simulation.lineup.target
+	if is_finite(target.jump_wait(feet, lead)):
+		frame.jump_available = target.peak_offset() + lead >= -simulation.config.queue_grace
+		if frame.charging:
+			frame.charge_ready = frame.jump_available and frame.charge_target.is_finite()
 
 
 func _capture_charge() -> void:
@@ -348,8 +367,8 @@ func _capture_charge() -> void:
 		var keys: Dictionary = Keyboard.ACTIONS[side if shared else 1]
 		frame.charge_key = "%c" % keys.find_key(feet.charge_shot)
 	frame.charge = feet.charge_ratio
-	frame.charge_target = _charge_forecast.predict(simulation, side)
 	var lead := link.input_delay if link else 0.0
+	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
 	var window := maxf(
 		simulation.config.charge_window,
 		feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)

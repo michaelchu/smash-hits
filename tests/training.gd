@@ -17,6 +17,8 @@ func run(check: Callable, _root: Window) -> bool:
 						% [Training.LABELS[mode], hz, Training.SPEED_LABELS[speed]]
 					)
 				)
+	_corners(check)
+	_running_smash(check)
 	_meter(check)
 	_feedback(check)
 	_restart(check)
@@ -24,7 +26,7 @@ func run(check: Callable, _root: Window) -> bool:
 
 
 # Play with A/D aiming and one timed press. React 250 ms after the
-# advance cue. Footwork also needs A/D movement and room to brake.
+# advance cue. Wide feeds also require movement and room to brake.
 func _play_set(mode: int, hz: int, speed: int) -> bool:
 	var game := Simulation.new()
 	var coach := Training.new(game, mode, speed)
@@ -44,6 +46,8 @@ func _play_set(mode: int, hz: int, speed: int) -> bool:
 			var dx := -aim * 2.07 - game.human.x
 			if absf(dx) > 0.40:
 				move = Vector2.RIGHT * signf(dx)
+		if mode == Training.Drill.SMASH:
+			move = _chase(game)
 		var hint := coach.hint()
 		if hint.begins_with("Get set") and elapsed < 0:
 			elapsed = 0.0
@@ -84,30 +88,40 @@ func _play_set(mode: int, hz: int, speed: int) -> bool:
 
 func _meter(check: Callable) -> void:
 	for speed in Training.SPEEDS.size():
-		var coach := Training.new(Simulation.new(), Training.Drill.SMASH, speed)
+		var game := Simulation.new()
+		var coach := Training.new(game, Training.Drill.SMASH, speed)
 		var previous := -1.0
 		var valid := coach.timing_meter().x < 0
 		var prep := 0
+		var before_peak := false
+		var grounded := false
 		var window := 0
-		for tick in ceili(2.0 / (DT * coach.speed)):
-			coach.step(DT, Vector2.ZERO, -1.0, &"serve" if tick == 0 else &"")
+		for tick in ceili(2.5 / (DT * coach.speed)):
+			coach.step(DT, _chase(game), -1.0, &"serve" if tick == 0 else &"")
 			var bar := coach.timing_meter()
 			if bar.x < 0:
+				grounded = grounded or coach.hint().begins_with("Ground smash")
 				continue
 			valid = valid and bar.x >= previous and bar.y < bar.z
 			previous = bar.x
 			var open := bar.x >= bar.y and bar.x <= bar.z
 			valid = valid and open == coach.hint().begins_with("NOW")
+			before_peak = before_peak or (open and game.velocity.y > 0)
 			prep += int(bar.x < bar.y)
 			window += int(open)
 		check.call(
 			(
 				valid
-				and prep * DT * coach.speed > 0.40
+				and prep > 0
+				and before_peak
+				and grounded
 				and coach.timing_meter().x < 0
-				and window * DT * coach.speed >= 0.06
+				and window * DT * coach.speed >= 0.5
 			),
-			"Timing bar tracks smash height on " + Training.SPEED_LABELS[speed]
+			(
+				"Jump prompt opens before the apex with a grounded fallback on "
+				+ Training.SPEED_LABELS[speed]
+			)
 		)
 
 
@@ -121,7 +135,7 @@ func _first(
 			coach.step(DT, Vector2.ZERO, aim, action)
 			action = &""
 		else:
-			coach.step(DT, Vector2.ZERO, aim, &"")
+			coach.step(DT, _chase(game) if mode == Training.Drill.SMASH else Vector2.ZERO, aim, &"")
 		if coach.attempts > 0:
 			break
 	return coach
@@ -227,3 +241,99 @@ func _restart(check: Callable) -> void:
 		not coach.complete and coach.attempts == 0 and game.strokes == 1 and not game.waiting,
 		"Space repeats a finished set without another prompt"
 	)
+
+
+func _chase(game: Simulation) -> Vector2:
+	if game.waiting or game.receiver != Simulation.HUMAN:
+		return Vector2.ZERO
+	var offset := game.lineup.target.center - game.human
+	return (
+		Vector2(signf(offset.x), signf(offset.z)).normalized()
+		if offset.length() > 0.35
+		else Vector2.ZERO
+	)
+
+
+func _corners(check: Callable) -> void:
+	var game := Simulation.new()
+	var coach := Training.new(game, Training.Drill.SMASH)
+	coach.step(DT, Vector2.ZERO, 0, &"serve")
+	for attempt in Training.TOTAL:
+		var side := -1.0 if attempt % 2 == 0 else 1.0
+		var landing := game.lineup.target.landing
+		check.call(
+			(
+				landing.x * side > 2
+				and absf(landing.x) < game.config.half_width
+				and landing.z > game.config.long_service
+				and landing.z < game.config.half_length
+			),
+			"Smash feed %d lands in the alternating rear corner" % (attempt + 1)
+		)
+		# Miss the first pair to verify the pattern advances regardless of score.
+		for tick in 600:
+			var move := Vector2.ZERO
+			var action := &""
+			if attempt >= 2 and not game.waiting and game.receiver == Simulation.HUMAN:
+				move = _chase(game)
+				if game.velocity.y <= 0 and game.human_feet.swing == &"":
+					action = &"smash"
+					move = Vector2.RIGHT * side
+			coach.step(DT, move, move.x, action)
+			if coach.attempts > attempt and (coach.complete or not game.waiting):
+				break
+	check.call(
+		coach.complete and coach.hits == 6 and coach.score == 6,
+		"Apex smashes score from either corner after two misses"
+	)
+	coach.restart()
+	coach.step(DT, Vector2.ZERO, 0, &"serve")
+	check.call(
+		game.lineup.target.landing.x < 0 and coach.attempts == 0, "Restart begins on the left"
+	)
+
+
+func _running_smash(check: Callable) -> void:
+	for sprint in [false, true]:
+		for hold in [4, 24]:
+			var game := Simulation.new()
+			var coach := Training.new(game, Training.Drill.SMASH)
+			var run := Vector2(-1, 1).normalized()
+			var feet := game.human_feet
+			for tick in 69 if sprint else 84:
+				coach.step(DT, run, -1, &"serve" if tick == 0 else &"", sprint)
+			var at := game.human
+			var braking := at + feet.velocity * (0.5 * feet.velocity.length() / game.config.braking)
+			check.call(
+				(
+					feet.in_circle
+					and braking.distance_to(feet.return_center) > game.config.return_radius
+					and coach.hint().begins_with("NOW")
+				),
+				"The jump cue accepts an approach that would coast past the ring"
+			)
+			coach.step(DT, run, -1, &"charge_smash", sprint)
+			check.call(
+				game.human == at and feet.velocity == Vector3.ZERO,
+				"L plants immediately inside the ring"
+			)
+			for tick in hold - 1:
+				coach.step(DT, Vector2.LEFT, -1, &"hold")
+			coach.step(DT, Vector2.LEFT, -1, &"release")
+			check.call(
+				feet.jump_pending and coach.timing_meter().x < 0,
+				"Release keeps the jump queued and clears the prompt"
+			)
+			for tick in 180:
+				coach.step(DT, Vector2.LEFT, -1, &"")
+				if game.strokes == 2:
+					break
+			check.call(
+				(
+					feet.stroke == &"jump_smash"
+					and game.human == at
+					and feet.quality < 1
+					and feet.plant_speed == 0
+				),
+				"A running smash trades quality for a planted jump and clears approach speed"
+			)

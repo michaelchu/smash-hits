@@ -35,6 +35,8 @@ Each GLB has one skinned surface and 15 bones. All four share the hierarchy root
 
 [Athlete](../src/presentation/athlete.gd) reads the simulation pose, plants the feet, shifts weight and solves the arm and leg angles. [AthleteKit](../src/presentation/athlete_kit.gd) converts these targets into parent-relative bone transforms using the imported rest orientations. Contact and scoring remain in the simulation. The [paint shader](../src/presentation/athlete.gdshader) handles linear vertex colour in the Compatibility renderer for the untextured **Club colours** material.
 
+Jump smashes use the predicted takeoff for a short knee bend and shoulder turn. The jump arc drives the backswing, torso extension and staggered leg exchange. Racket contact starts the cross-body follow-through, and landing recovery controls the final knee bend. Both racket hands mirror the movement. These poses leave court position, reach and shot timing unchanged.
+
 The [pose tests](../tests/athlete.gd) check active foot plants, jumping and follow-through. They also sample a real skinned racket vertex to check the grip and centre alignment for a serve, drive, net lunge, slice and jump smash on each side.
 
 ## Regenerate all four players

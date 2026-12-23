@@ -2,6 +2,7 @@ extends MeshInstance3D
 
 enum Phase { MOVE, SET, SWING, ARMED }
 
+const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Art := preload("res://src/presentation/primitives.gd")
@@ -74,6 +75,8 @@ func sync(frame: Frame) -> void:
 	landing = frame.return_landing
 	visible = true
 	var late := frame.drill >= 0 and frame.meter.x > frame.meter.z
+	if frame.drill == Training.Drill.SMASH:
+		late = frame.velocity.y < 0 and frame.bird.y < _config.practice_smash_height
 	if late or (frame.velocity.y < 0 and frame.bird.y < _config.min_contact):
 		visible = false
 		return
@@ -91,5 +94,7 @@ func sync(frame: Frame) -> void:
 		# Practice asks for a specific high contact. Follow its timing bar.
 		progress = clampf(frame.meter.x / frame.meter.y, 0, 1) if frame.meter.y > 0 else 0.0
 	_material.set_shader_parameter(&"cue", cue_color(frame, phase))
+	var jump := Art.GOLD if frame.jump_available else Color.TRANSPARENT
+	_material.set_shader_parameter(&"jump_cue", Art.MINT if frame.jump_queued else jump)
 	_material.set_shader_parameter(&"progress", progress)
 	_material.set_shader_parameter(&"swing", phase == Phase.SWING or frame.return_queued)

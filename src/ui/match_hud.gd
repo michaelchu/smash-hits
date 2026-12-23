@@ -10,7 +10,6 @@ const KEYS := [
 	["Space", "Hit / Charge"],
 	["WASD", "Move / Aim"],
 	["Shift", "Sprint"],
-	["U", "Jump"],
 	["J", "Clear"],
 	["K", "Drop"],
 	["L", "Smash"],
@@ -75,8 +74,12 @@ func _draw() -> void:
 			bold
 		)
 		return
+	if frame.live and (frame.jump_available or frame.jump_queued):
+		_jump_cue()
 	if frame.live and frame.charging:
 		_charge_cue()
+		return
+	if frame.live and frame.jump_queued:
 		return
 	if not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
@@ -101,6 +104,30 @@ func _four_overlay() -> void:
 		var text := "Mine!" if frame.call_action == &"mine" else "Yours!"
 		block(call_at.x - 41, call_at.y - 49, 82, 32, Card.COLORS[frame.call_id])
 		center(text, call_at.x, call_at.y - 27, 17, INK, bold)
+
+
+func _jump_cue() -> void:
+	# Stay with the shot stats so aiming and release cues remain visible.
+	var x := size.x - 256
+	var y := 112.0
+	var tint := MINT if frame.jump_queued else GOLD
+	block(x, y, 232, 40, PANEL)
+	if not frame.charging:
+		block(x + 8, y + 6, 30, 28, tint)
+	if frame.jump_queued:
+		var point := Vector2(x + 21, y + 25)
+		var tick := PackedVector2Array([point + Vector2(-5, -5), point, point + Vector2(9, -10)])
+		draw_polyline(tick, INK, 3.0, true)
+	elif not frame.charging:
+		var key := "L"
+		if frame.versus and frame.network_side < 0:
+			key = "H" if frame.receiver == 0 else "L"
+		center(key, x + 23, y + 26, 17, INK, bold)
+	label("JUMP SMASH", x + (16 if frame.charging else 52), y + 26, 16, tint, italic)
+	for offset: int in [12, 21]:
+		var peak := Vector2(x + 207, y + offset)
+		var chevron := PackedVector2Array([peak + Vector2(-8, 7), peak, peak + Vector2(8, 7)])
+		draw_polyline(chevron, tint, 3.0, true)
 
 
 func _charge_cue() -> void:
@@ -335,7 +362,7 @@ func _controls() -> void:
 	if frame.versus and frame.network_side < 0:
 		block(0, size.y - 52, size.x, 52, PANEL)
 		label(
-			"MINT   WASD Move / Aim   Space Hit / Charge   V Jump   C Sprint   F G H R T Shots",
+			"MINT   WASD Move / Aim   Space Hit / Charge   C Sprint   F G H R T Shots",
 			22,
 			size.y - 20,
 			14,
@@ -344,7 +371,7 @@ func _controls() -> void:
 		)
 		label(
 			(
-				"GOLD   %s Move / Aim   Enter Hit / Charge   B Jump   N Sprint   J K L I O Shots"
+				"GOLD   %s Move / Aim   Enter Hit / Charge   N Sprint   J K L I O Shots"
 				% ("Arrows" if OS.has_feature("web") else "←↑↓→")
 			),
 			660,

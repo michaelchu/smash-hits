@@ -1,6 +1,6 @@
 # Practice court
 
-Choose a drill and press **Space** to start eight feeds. **Get set** appears roughly a quarter of a second before a high contact at full speed. Tap the stroke key as the white marker enters the mint band. Use **A** or **D** during the swing to aim at the gold ring. Hold your direction through contact. Add **W** for more depth or **S** for less. **NOW** indicates the shuttle is high enough and in reach. The next feed follows automatically.
+Choose a drill and press **Space** to start eight feeds. In Clears, Drops and Footwork, **Get set** appears shortly before a high contact. Tap the stroke key as the white marker enters the mint band. Use **A** or **D** during the swing to aim at the gold ring. Hold your direction through contact. Add **W** for more depth or **S** for less. **NOW** tells you when to tap or release. The next feed follows automatically.
 
 For more time, select **Practice speed** before picking a drill. Use the arrow keys to cycle between full speed, 75% and 50%. The whole drill slows down, including the rest between feeds. Try half speed for smashes, then speed up after you can land a few. This setting stays in the practice menu for the session. Regular matches always run at full speed.
 
@@ -8,21 +8,23 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | --- | --- | --- |
 | Clears | J | Hit overhead into alternating back corners. A late lift misses the objective. |
 | Drops | K | Land a soft shot just beyond the net. |
-| Smashes | L | Strike high enough to clear the tape. A jump smash counts too. |
+| Smashes | L | High lifts alternate between the back-left and back-right corners, starting left. Move back with S + A or S + D, then tap L inside the circle and aim down the line. |
 | Footwork | A or D, then J | Move to each wide feed and brake. Tap J with the opposite direction to clear diagonally. |
 
-The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint and U to jump on an incoming feed. During a feed, tap or hold the indicated manual key. Release on mint to practice a charged shot. Space chooses a shot automatically. The small marker forecasts your landing. The larger gold ring remains the drill target. Press **R** to reset a drill. **Space** repeats a completed set.
+In **Smashes**, press L while running inside the circle to plant your feet. **Get set** means you can prepare a charge. Tap or release L on **NOW · Jump smash** as the shuttle approaches its peak. Release S and aim with A or D for a straight smash. **Ground smash** means the jump window has closed and you can still swing from the floor. Either smash can score.
+
+The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint. During a feed, tap or hold the indicated manual key. Release on mint to practice a charged shot. Space chooses a shot automatically. The small marker forecasts your landing. The larger gold ring remains the drill target. Press **R** to reset a drill. **Space** repeats a completed set.
 
 ## Reading your results
 
 Each requested stroke that lands in bounds within 70 cm of the target centre earns one point. A set is worth eight points. The other counts help identify what to work on.
 
 - **Hits** count every racket contact, including a shot that hits the net or goes out.
-- **On time** counts high contacts. The default threshold is 1.95 m for clears, drops and footwork, and 2.30 m for smashes.
+- **On time** counts high contacts. The default threshold is 1.95 m for clears, drops and footwork, and 2.25 m for smashes. The deeper lift descends faster, so the smash drill allows an extra 5 cm of descent for an on-time contact.
 - **Clean** counts shots with at least 88% quality. Slow down before contact and avoid reaching at full stretch.
 
 ## How it works
 
 Create [Training](../src/progression/training.gd) with a dedicated singles simulation and a drill. Pass controls to `training.step()` once per physics tick. The wrapper disables CPU returns and uses the normal launch and [flight model](physics.md) for every feed. Singles handles movement, energy, contact, placement and [line calls](rules.md). The coach reads the actual stroke, contact height, quality and landing after each point. Practice has no save or ranking effects.
 
-The display uses `target` and `radius` in metres, `hint()` for the current cue and `summary()` for the running totals. `attempts` counts finished feeds. The meter tracks the descending shuttle's height relative to overhead contact and the drill threshold. Players still have to move within reach. [Regression checks](../tests/training.gd) play all four drills at 60 and 120 Hz and all three speeds, verify early and late swings, misses and faults, then exercise reset and repeat.
+The display uses `target` and `radius` in metres, `hint()` for the current cue and `summary()` for the running totals. `attempts` counts finished feeds. The smash meter follows the incoming flight from just before the shuttle peak through the predicted takeoff. Other drills track the descending shuttle’s height relative to overhead contact and the drill threshold. Players still have to move within reach. [Regression checks](../tests/training.gd) play all four drills at 60 and 120 Hz and all three speeds, verify early and late swings, misses and faults, then exercise reset and repeat.
