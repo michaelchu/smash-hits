@@ -140,13 +140,6 @@ static func settings(menu: Menu, options: Options, selection: int) -> void:
 					&"sound", "Sound", _state(options.sound), "M toggles sound on court.", true
 				),
 				Menu.Entry.new(&"guide", "Return guide", _state(options.guide), tip, true),
-				Menu.Entry.new(
-					&"keys",
-					"Key hints",
-					_state(options.keys),
-					"Show the control strip during a rally.",
-					true
-				),
 				Menu.Entry.new(&"back", "Back"),
 			],
 			PackedStringArray(),
@@ -159,88 +152,21 @@ static func _state(value: bool) -> String:
 	return "On" if value else "Off"
 
 
-static func dual_controls() -> PackedStringArray:
-	return PackedStringArray(
-		[
-			"Both players|Same keys on each keyboard",
-			"Move and aim|WASD     •     Shift to sprint",
-			"Serve or hit|Space tap flick, hold high  •  K short",
-			"Clear, drop, smash|J     K     L",
-			"Drive, slice|I     O",
-			"Esc|Pause, replay or restart"
-		]
-	)
-
-
-static func shared_controls(browser := false) -> PackedStringArray:
-	return PackedStringArray(
-		[
-			"Controls|Mint     /     Gold",
-			"Move and aim|WASD     /     Arrow keys",
-			"Deep, short|W  S     /     " + ("Down  Up" if browser else "↓  ↑"),
-			"Serve or hit|Space     /     Enter",
-			"Clear, drop, smash|F  G  H     /     J  K  L",
-			"Drive, slice|R  T     /     I  O",
-			"Sprint|C     /     N"
-		]
-	)
-
-
-static func help(menu: Menu, mode: StringName = &"") -> void:
-	var pause_key := "P or Esc" if menu.browser else "Esc"
-	if mode == &"dual":
-		menu.show_page(
-			&"help",
-			"Two keyboards",
-			"Hold any shot key to aim. Release on mint.",
-			[Menu.Entry.new(&"back", "Back")],
-			dual_controls()
-		)
-		return
-	if mode == &"local":
-		var keys := shared_controls(menu.browser)
-		keys.append("Short serve|G     /     K")
-		keys.append(pause_key + "|Pause for replay, settings or restart")
-		menu.show_page(
-			&"help",
-			"Two players",
-			"Hold any shot key to aim. Release on mint.",
-			[Menu.Entry.new(&"back", "Back")],
-			keys
-		)
-		return
-	var replay := "T  /  R|Instant replay  /  Restart"
-	if mode == &"tour":
-		replay = "T|Instant replay"
-	(
-		menu
-		. show_page(
-			&"help",
-			"How to play",
-			"Hold any shot key to aim. Release on mint.",
-			[Menu.Entry.new(&"back", "Back")],
-			PackedStringArray(
-				[
-					"Space  /  K|Tap flick, hold 0.5s high  /  Short",
-					"Space in rallies|Automatic shot selection",
-					"WASD  /  Shift|Move  /  Sprint",
-					"Aim with WASD|A D left/right, W S deep/short",
-					"Ring colors|Green attack, yellow net, orange safe",
-					"J  /  K|Clear or lift  /  Drop or net shot",
-					"L|Smash / Auto jump on high returns",
-					"I  /  O|Flat drive  /  Slice",
-					"M  /  " + pause_key + "|Mute  /  Pause and settings",
-					replay,
-				]
-			)
-		)
-	)
+static func help(menu: Menu) -> void:
+	menu.show_page(&"help", "How to play", "", [Menu.Entry.new(&"back", "Back")])
 
 
 static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> void:
 	var rows: Array[Menu.Entry] = []
 	for i in Training.LABELS.size():
-		rows.append(Menu.Entry.new(&"drill", Training.LABELS[i], Training.KEYS[i], DRILL_TIPS[i]))
+		rows.append(
+			Menu.Entry.new(
+				&"drill",
+				Training.LABELS[i],
+				String(Training.STROKES[i]).capitalize(),
+				DRILL_TIPS[i]
+			)
+		)
 	rows.append(
 		Menu.Entry.new(&"players", "Player profile", Options.Selection.Roster.player(id).title)
 	)

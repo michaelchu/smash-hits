@@ -323,7 +323,6 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	)
 	_press(KEY_ESCAPE)
 	_press(KEY_ENTER)
-	var keys := app.menu.details
 	_press(KEY_ENTER)
 	_press(KEY_SPACE)
 	app.court._physics_process(DT)
@@ -335,8 +334,9 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	app._choose(&"help", 1)
 	check.call(
 		(
-			app.menu.details.slice(0, keys.size()) == keys
-			and "Short serve|G     /     K" in app.menu.details
+			app.menu.page == &"help"
+			and Game.Menu.Help.shot_keys(&"drop") == ["K", "G", "K"]
+			and Game.Menu.Help.shot_keys(&"serve") == ["Space", "Space", "Enter"]
 		),
 		"Pause help shows both players' live controls"
 	)
@@ -345,6 +345,15 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	check.call(Game.Court.Keyboard.ACTIONS[0][KEY_H] == &"smash", "Local H stays assigned to Smash")
 	_press(KEY_ESCAPE)
 	app._choose(&"home", 1)
+	app._choose(&"local", 1)
+	app._choose(&"help", 1)
+	var back := InputEventMouseButton.new()
+	back.position = Game.Menu.Help.BACK.get_center()
+	back.button_index = MOUSE_BUTTON_LEFT
+	back.pressed = true
+	app._input(back)
+	check.call(app.menu.page == &"local", "Help returns to the keyboard setup")
+	app._home()
 	app._choose(&"help", 1)
 	check.call(app.menu.heading == "How to play", "Returning home restores standard help")
 
@@ -420,8 +429,8 @@ func _browser(root: Window, check: Callable) -> void:
 	_private_rooms(app, check)
 	_press(KEY_ENTER)
 	check.call(
-		"Deep, short|W  S     /     Down  Up" in app.menu.details,
-		"Web key hints use text for arrow keys"
+		app.menu.rows[2].id == &"help" and app.menu.details.is_empty(),
+		"Shared controls are available in How to play"
 	)
 	_press(KEY_ENTER)
 	check.call(app.mode == &"local" and app.court.frame.ready, "Web keeps shared keyboard play")

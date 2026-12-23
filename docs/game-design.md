@@ -39,7 +39,7 @@ Get behind the shuttle and hold **Space** for automatic selection or hold **J** 
 
 The gold ring on the opposite court shows where the shot would land from the first reachable contact, assuming no interception. It follows your aim and updates as the shuttle descends. If you see **OUT OF REACH**, release the key and reposition. If the shuttle is too low for your chosen stroke, try a lower contact shot such as J. The marker works with the return guide off.
 
-**Release the indicated key when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. For grounded shots, a release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
+**Release the held key when the cue turns mint.** The meter shows preparation, while the colour tells you when to release. You can release before the meter fills. Holding through the whole flight misses. For grounded shots, a release locks the displayed direction. If the shuttle is still approaching, the same held keys won't pull you away before contact. Change direction to move sooner, which may alter the return.
 
 ![A charged backcourt shot aimed at the right sideline with the mint release cue](screenshots/charge.png)
 
@@ -60,6 +60,8 @@ For grounded quick taps, use the direction you want as the racket meets the shut
 The same aiming controls apply to the shot selected by Space. Poor contact can still pull the shuttle off target.
 
 ## Timing a Hit
+
+Open **How to play** from the title or pause menu for the keyboard layouts and replay controls. The court shows available shots and timing cues without a shortcut strip.
 
 **Inside the circle**, tap Space or a manual shot, or release a charge. A forward Hit lunges immediately for a low net shot one step beyond reach. Otherwise, a solid mint ring confirms the queue. Stay inside and the swing waits for the first reachable contact at a legal height for that shot. An early clear lands shorter, an early smash loses pace and a rushed soft shot sits up. Aim for the normal swing cue for best quality. The same assistance applies with the guide hidden. Leaving the circle restores the original deadline, counted from when you queued.
 

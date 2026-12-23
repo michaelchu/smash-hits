@@ -291,7 +291,7 @@ func _versus(check: Callable, court: Court) -> void:
 			_keys([KEY_SPACE], false)
 		court._physics_process(DT)
 	check.call(
-		court.frame.hint_side() == 1 and court.frame.hint.contains("L   Smash"),
+		court.frame.hint_side() == 1 and court.frame.hint.contains("Smash"),
 		"Shared Gold gets a highlighted smash while the contact is high"
 	)
 
@@ -306,7 +306,7 @@ func _versus(check: Callable, court: Court) -> void:
 	check.call(
 		(
 			court.frame.hint_side() == 1
-			and guest_hint.contains("O   Slice")
+			and guest_hint.contains("Slice")
 			and not guest_hint.contains("Smash")
 		),
 		"Guest sees only shots available after input delay"
@@ -329,8 +329,8 @@ func _versus(check: Callable, court: Court) -> void:
 		court._physics_process(DT)
 	check.call(
 		(
-			court.frame.hint.contains("J   Lift")
-			and court.frame.hint.contains("I   Drive")
+			court.frame.hint.contains("Lift")
+			and court.frame.hint.contains("Drive")
 			and not court.frame.hint.contains("Slice")
 			and not court.frame.hint.contains("Smash")
 		),
@@ -353,8 +353,8 @@ func _versus(check: Callable, court: Court) -> void:
 	check.call(
 		(
 			court.frame.hint_side() == 0
-			and court.frame.hint.contains("F   Clear")
-			and court.frame.hint.contains("H   Smash")
+			and court.frame.hint.contains("Clear")
+			and court.frame.hint.contains("Smash")
 		),
 		"Shared Mint receives the left keyboard controls"
 	)
@@ -362,8 +362,8 @@ func _versus(check: Callable, court: Court) -> void:
 	check.call(
 		(
 			court.frame.hint_side() == 0
-			and court.frame.hint.contains("J   Clear")
-			and court.frame.hint.contains("L   Smash")
+			and court.frame.hint.contains("Clear")
+			and court.frame.hint.contains("Smash")
 		),
 		"Host receives the regular shot controls"
 	)
@@ -373,7 +373,7 @@ func _versus(check: Callable, court: Court) -> void:
 	game.velocity = Vector3(0, 0, 7)
 	court._present(0.0)
 	check.call(
-		court.frame.hint.contains("K   Net") and game.bird.z < 0,
+		court.frame.hint.contains("Net") and game.bird.z < 0,
 		"Host anticipates a reachable tape crossing without advancing the shuttle"
 	)
 	game.bird.y = 1.45
@@ -384,10 +384,7 @@ func _versus(check: Callable, court: Court) -> void:
 		game.board.award(1)
 	game.reset_point()
 	court.start(game)
-	check.call(
-		court.frame.hint.contains("ENTER") and court.frame.hint.contains("Rematch"),
-		"Shared results show Gold's rematch key"
-	)
+	check.call(court.frame.hint == "Rematch", "Shared results show the rematch action")
 	_tap(court, KEY_ENTER)
 	check.call(
 		court.frame.ready and court.frame.score == Vector2i.ZERO, "Gold can restart a shared match"
@@ -448,12 +445,7 @@ func _four_views(check: Callable, court: Court) -> void:
 		check.call(
 			(
 				court.frame.hint
-				== [
-					"SPACE   Tap flick / Hold 0.5s high     K   Short     WASD   Aim",
-					"You receive",
-					"Partner serves",
-					"Partner receives"
-				][id]
+				== ["Your serve", "You receive", "Partner serves", "Partner receives"][id]
 			),
 			"Individual service instructions"
 		)

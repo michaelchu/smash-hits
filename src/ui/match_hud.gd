@@ -8,21 +8,9 @@ const Frame := preload("res://src/presentation/match_frame.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const METRIC := preload("res://src/simulation/match_stats.gd").Metric
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
-const KEYS := [
-	["Space", "Hit / Charge"],
-	["WASD", "Move / Aim"],
-	["Shift", "Sprint"],
-	["J", "Clear"],
-	["K", "Drop"],
-	["L", "Smash"],
-	["I", "Drive"],
-	["O", "Slice"],
-	["T", "Replay"]
-]
 
 var frame: Frame
 var opponent := "CPU"
-var show_keys := true
 var replay_progress := -1.0
 var slow := false
 var frozen := false
@@ -65,8 +53,6 @@ func _draw() -> void:
 		_result()
 	elif frame.drill < 0 or frame.live:
 		_shot()
-	if show_keys:
-		_controls()
 	if stalled:
 		block(size.x * 0.5 - 134, 360, 268, 60, PANEL)
 		center(
@@ -116,18 +102,12 @@ func _jump_cue() -> void:
 	var y := 112.0
 	var tint := MINT if frame.jump_queued else GOLD
 	block(x, y, 232, 40, PANEL)
-	if not frame.charging:
-		block(x + 8, y + 6, 30, 28, tint)
 	if frame.jump_queued:
+		block(x + 8, y + 6, 30, 28, tint)
 		var point := Vector2(x + 21, y + 25)
 		var tick := PackedVector2Array([point + Vector2(-5, -5), point, point + Vector2(9, -10)])
 		draw_polyline(tick, INK, 3.0, true)
-	elif not frame.charging:
-		var key := "L"
-		if frame.versus and not frame.dual and frame.network_side < 0:
-			key = "H" if frame.receiver == 0 else "L"
-		center(key, x + 23, y + 26, 17, INK, bold)
-	label("JUMP SMASH", x + (16 if frame.charging else 52), y + 26, 16, tint, italic)
+	label("JUMP SMASH", x + (52 if frame.jump_queued else 16), y + 26, 16, tint, italic)
 	for offset: int in [12, 21]:
 		var peak := Vector2(x + 207, y + offset)
 		var chevron := PackedVector2Array([peak + Vector2(-8, 7), peak, peak + Vector2(8, 7)])
@@ -143,22 +123,17 @@ func _charge_cue() -> void:
 		draw_circle(charge_point, 15, tint, false, 3, true)
 		draw_circle(charge_point, 5, INK, true, -1, true)
 		draw_circle(charge_point, 3, tint, true, -1, true)
-	var cue := ("RELEASE " if frame.charge_ready else "CHARGING ") + frame.charge_key
+	var cue := "RELEASE" if frame.charge_ready else "CHARGING"
 	if not charge_point.is_finite() and not frame.charge_ready:
 		cue = "OUT OF REACH"
 	var x := roundf(size.x * 0.5)
-	var y := size.y - (83 if show_keys else 38)
+	var y := size.y - 38
 	if frame.aiming_serve:
-		var keys := "WASD"
-		if frame.versus and not frame.dual and frame.network_side == -1 and frame.server == 1:
-			keys = "ARROWS"
-		var message := "AIM  %s      •      RELEASE  %s" % [keys, frame.charge_key]
+		var message := "High serve" if frame.charge >= 1.0 else "Short serve"
 		if frame.flick_serve:
-			message = "RELEASE %s FOR FLICK    •    HOLD FOR HIGH" % frame.charge_key
-		elif frame.charge >= 1.0 - 0.000001:
-			message = "HIGH SERVE    •    RELEASE " + frame.charge_key
+			message = "Flick serve"
 		if not frame.charge_ready:
-			message = "ADJUST AIM  •  " + keys
+			message = "Adjust aim"
 		var width := measure(message, 16, bold) + 44
 		block(x - width / 2, y - 20, width, 40, PANEL)
 		center(message, x, y + 6, 16, tint, bold)
@@ -194,7 +169,7 @@ func _drill() -> void:
 func _meter() -> void:
 	var width := 284.0
 	var x := (size.x - width) * 0.5
-	var y := size.y - (119 if show_keys else 74)
+	var y := size.y - 74
 	var meter := frame.meter
 	block(x - 5, y - 5, width + 10, 18, PANEL)
 	block(x, y, width, 8, LINE)
@@ -340,30 +315,8 @@ func _shot() -> void:
 			label(mode, x + 18, 82, 15, SOFT, bold)
 			label("MINT    /    GOLD", x + 18, 116, 18, PAPER, italic)
 			return
-		var editable := (
-			not frame.doubles
-			and not frame.rally_practice
-			and not frame.competition
-			and frame.game_number == 1
-			and frame.score == Vector2i.ZERO
-		)
-		label(
-			(
-				("C     " if editable and not frame.far_pose.profile_id else "")
-				+ Tactics.STYLES[frame.style]
-			),
-			x + 18,
-			78,
-			15,
-			PAPER
-		)
-		label(
-			("V     " if editable else "") + Tactics.LEVELS[frame.difficulty],
-			x + 18,
-			102,
-			15,
-			PAPER
-		)
+		label(Tactics.STYLES[frame.style], x + 18, 78, 15, PAPER)
+		label(Tactics.LEVELS[frame.difficulty], x + 18, 102, 15, PAPER)
 		if frame.mixed:
 			label(
 				"MIXED    /    YOU IN " + ("BLUE" if frame.human_blue else "MINT"),
@@ -373,8 +326,6 @@ func _shot() -> void:
 				SOFT,
 				bold
 			)
-		elif editable:
-			label("F     " + FORMATS[frame.format], x + 18, 126, 15, PAPER)
 		else:
 			var mode := "DOUBLES" if frame.doubles else "SINGLES"
 			label("COURT 01      /      " + mode, x + 18, 126, 13, SOFT, bold)
@@ -398,50 +349,9 @@ func _shot() -> void:
 		label(quality, x + 144, 89, 14, PAPER, bold)
 
 
-func _controls() -> void:
-	if frame.versus and not frame.dual and frame.network_side < 0:
-		block(0, size.y - 52, size.x, 52, PANEL)
-		label(
-			"MINT   WASD Move / Aim   Space Hit / Charge   C Sprint   F G H R T Shots",
-			22,
-			size.y - 20,
-			14,
-			MINT,
-			bold
-		)
-		label(
-			(
-				"GOLD   %s Move / Aim   Enter Hit / Charge   N Sprint   J K L I O Shots"
-				% ("Arrows" if OS.has_feature("web") else "←↑↓→")
-			),
-			660,
-			size.y - 20,
-			14,
-			GOLD,
-			bold
-		)
-		return
-	var keys: Array = KEYS.slice(0, -1) if frame.network_side >= 0 or frame.dual else KEYS
-	if frame.network_seat >= 0:
-		keys.append(["Q", "Mine"])
-		keys.append(["E", "Yours"])
-	var total := -20.0
-	for item: Array in keys:
-		total += measure(item[0], 14, bold) + measure(item[1], 15) + 42
-	var x := roundf((size.x - total) * 0.5)
-	var y := size.y - 39
-	block(x - 18, y - 10, total + 36, 42, PANEL)
-	for item: Array in keys:
-		var w := measure(item[0], 14, bold) + 14
-		block(x, y, w, 23, LINE)
-		label(item[0], x + 7, y + 17, 14, PAPER, bold)
-		label(item[1], x + w + 8, y + 17, 15, PAPER)
-		x += w + measure(item[1], 15) + 28
-
-
 func _hint() -> void:
 	var x := 0.5 * size.x
-	var y := size.y - (83 if show_keys else 38)
+	var y := size.y - 38
 	var width := measure(frame.hint, 18, bold) + 42
 	var side := frame.hint_side()
 	var tint := MINT if side == 0 else GOLD
@@ -515,9 +425,4 @@ func _replay() -> void:
 	block(0, y, size.x * replay_progress, 3, MINT)
 	label("REPLAY", 30, y + 45, 22, MINT, italic)
 	label("Paused" if frozen else ("0.5×" if slow else "1×"), 138, y + 44, 18, PAPER, bold)
-	label("C    " + angle, 260, y + 44, 17, MINT, bold)
-	var arrows := "Left/Right" if OS.has_feature("web") else "←  →"
-	var press := (
-		arrows + ("    Step        P    Resume" if frozen else "    Seek        P    Pause")
-	)
-	label(press + "        SPACE    Speed        T    Return", 482, y + 44, 17, PAPER, bold)
+	label(angle, 260, y + 44, 17, MINT, bold)

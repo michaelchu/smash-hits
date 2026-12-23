@@ -23,7 +23,6 @@ func _draw() -> void:
 	block(24, 192, 252, 312, PANEL)
 	block(24, 192, 252, 32, NAVY)
 	label("SINGLES AI", 40, 214, 14, PAPER, bold)
-	label("F8", 241, 214, 14, SOFT, bold)
 	_row("STATE", plan.state, 249, GOLD)
 	_row("RALLY PLAN", plan.intent, 303)
 	_row("SHOT", plan.shot, 357)

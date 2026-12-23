@@ -33,7 +33,6 @@ func _draw() -> void:
 	block(24, 192, 252, 260, PANEL)
 	block(24, 192, 252, 32, NAVY)
 	label("TEAM TARGETS", 40, 214, 14, PAPER, bold)
-	label("F8", 241, 214, 14, SOFT, bold)
 	_team(1, 249)
 	block(40, 336, 220, 1, LINE)
 	_team(0, 362)

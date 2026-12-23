@@ -3,7 +3,7 @@ extends RefCounted
 const Selection := preload("res://src/players/selection.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
-const OPTIONS := [&"sound", &"guide", &"keys"]
+const OPTIONS := [&"sound", &"guide"]
 const FILE := "user://settings.cfg"
 
 var selection := Selection.new()
@@ -14,7 +14,6 @@ var style := Tactics.Style.ALL_ROUNDER
 var difficulty := Tactics.Difficulty.NORMAL
 var sound := true
 var guide := true
-var keys := true
 
 
 func restore(path: String) -> void:

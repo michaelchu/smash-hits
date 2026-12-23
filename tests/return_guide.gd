@@ -62,7 +62,7 @@ func run(check: Callable, root: Window) -> bool:
 			and guide.position == spot
 			and guide.phase == Guide.Phase.SWING
 			and not game.reachable(game.human)
-			and court.frame.hint.contains("Space   Hit")
+			and court.frame.hint.contains("Hit")
 			and court.frame.auto_shot == &"smash"
 			and guide.material_override.get_shader_parameter("swing")
 			and (

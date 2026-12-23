@@ -1,6 +1,6 @@
 # Art direction
 
-An elevated end-court camera frames [Court 01](arena.md), mint and gold [rigged athletes](athletes.md) and a bright shuttle. The editable sources are in Blender. Godot draws the playing surface, net and lines from the same dimensions used for officiating. A light wash shows the diagonal receiving court. The optional [return guide](game-design.md#learning-the-timing) draws an outlined patch where the receiver can stand. White arcs fill toward contact. The solid ring and key label show the predicted shot in green for attack, yellow for a soft net reply and orange for defense. Practice uses the drill timing bar and team colour.
+An elevated end-court camera frames [Court 01](arena.md), mint and gold [rigged athletes](athletes.md) and a bright shuttle. The editable sources are in Blender. Godot draws the playing surface, net and lines from the same dimensions used for officiating. A light wash shows the diagonal receiving court. The optional [return guide](game-design.md#learning-the-timing) draws an outlined patch where the receiver can stand. White arcs fill toward contact. The solid ring shows the predicted shot in green for attack, yellow for a soft net reply and orange for defense. Practice uses the drill timing bar and team colour.
 
 The procedural shuttle has a rounded cork and 16 vanes. The cork follows the simulated point and turns toward flight after impact. Its size is exaggerated and the material draws through the player silhouette so the shuttle remains trackable. The camera reserves headroom for a clear above six metres.
 

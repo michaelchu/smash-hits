@@ -3,6 +3,7 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const Help := preload("res://src/ui/how_to_play.gd")
 const RoomCard := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
 const LEFT := 66.0
@@ -46,6 +47,9 @@ var _arrival := 0.0
 
 func _ready() -> void:
 	super()
+	if page == &"help":
+		Help.draw(self, browser)
+		return
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.31, 0.42, 0.58, 1.0])
 	fade.colors = PackedColorArray(
@@ -128,6 +132,15 @@ func handle(event: InputEvent) -> void:
 		return
 	if event is InputEventMouse:
 		var at: Vector2 = event.position
+		if page == &"help":
+			if (
+				event is InputEventMouseButton
+				and event.pressed
+				and event.button_index == MOUSE_BUTTON_LEFT
+				and Help.BACK.has_point(at)
+			):
+				chosen.emit(&"back", 0)
+			return
 		var row := floori((at.y - _row_y()) / _spacing())
 		if row < 0 or row >= rows.size() or at.x < LEFT or at.x > LEFT + WIDTH:
 			return
@@ -163,6 +176,9 @@ func handle(event: InputEvent) -> void:
 
 func _draw() -> void:
 	if rows.is_empty():
+		return
+	if page == &"help":
+		Help.draw(self, browser)
 		return
 	var fade := 1.0 - pow(1.0 - _arrival, 3.0)
 	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)

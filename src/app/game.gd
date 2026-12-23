@@ -24,6 +24,7 @@ var mode: StringName = &"singles"
 
 var _portrait := TitleStage.new()
 var _on_title := false
+var _help_origin := &""
 var _selected := 0
 var _practice_speed := 0
 var _fixture: Tour.Fixture
@@ -195,7 +196,11 @@ func _pause() -> void:
 			&"leave",
 			"Network match",
 			"Play continues while this menu is open.",
-			[Menu.Entry.new(&"resume", "Keep playing"), Menu.Entry.new(&"home", "Disconnect")]
+			[
+				Menu.Entry.new(&"resume", "Keep playing"),
+				Menu.Entry.new(&"help", "How to play"),
+				Menu.Entry.new(&"home", "Disconnect")
+			]
 		)
 		return
 	_playing(false)
@@ -359,11 +364,12 @@ func _choose(id: StringName, direction: int) -> void:
 			)
 		&"settings":
 			Pages.settings(menu, options, 0)
-		&"sound", &"guide", &"keys":
+		&"sound", &"guide":
 			_toggle(id)
 			Pages.settings(menu, options, menu.selected)
 		&"help":
-			Pages.help(menu, &"" if _on_title else mode)
+			_help_origin = menu.page
+			Pages.help(menu)
 		&"training":
 			_show_training()
 		&"speed":
@@ -386,6 +392,9 @@ func _choose(id: StringName, direction: int) -> void:
 
 
 func _back() -> void:
+	if menu.page == &"help" and _help_origin in [&"local", &"dual"]:
+		lobby.choose(_help_origin, 1)
+		return
 	match menu.page:
 		&"home":
 			return
@@ -423,7 +432,6 @@ func _exit_tree() -> void:
 func _apply_settings() -> void:
 	court.set_sound(options.sound)
 	court.view.guide.enabled = options.guide
-	court.view._hud.show_keys = options.keys
 
 
 func _toggle(id: StringName) -> void:

@@ -256,9 +256,10 @@ func _keyboard(index: int, dual := false) -> void:
 					else Menu.Entry.new(&"start_local", "Start match")
 				),
 				Menu.Entry.new(&"pair_format", "Format", Pages.FORMATS[format], "", true),
+				Menu.Entry.new(&"help", "How to play"),
 				Menu.Entry.new(&"cancel", "Back"),
 			],
-			Pages.dual_controls() if dual else Pages.shared_controls(menu.browser),
+			PackedStringArray(),
 			index
 		)
 	)

@@ -10,7 +10,6 @@ const Rules := preload("res://src/simulation/rules.gd")
 const LABELS := ["Clears", "Drops", "Smashes", "Footwork"]
 const TOTAL := 8
 const STROKES := [&"clear", &"drop", &"smash", &"clear"]
-const KEYS := ["J", "K", "L", "J"]
 const SPEEDS := [1.0, 0.75, 0.5]
 const SPEED_LABELS := ["Full speed", "75%", "50%"]
 
@@ -148,7 +147,7 @@ func _judge() -> void:
 	if kind == &"lift" and STROKES[drill] == &"clear":
 		_note = "Lift   •   Swing earlier for a clear"
 	elif kind != STROKES[drill]:
-		_note = "Try %s for a %s" % [KEYS[drill], STROKES[drill]]
+		_note = "Try a %s" % STROKES[drill]
 	elif _game.outcome == Rules.Outcome.OUT:
 		_note = "Out   •   Set your feet before swinging"
 	elif _game.outcome != Rules.Outcome.DOWN:
@@ -156,7 +155,7 @@ func _judge() -> void:
 			"Net   •   Take the shuttle higher" if _game.outcome == Rules.Outcome.NET else "Short"
 		)
 	elif _game.point_contact.distance_to(target) > radius:
-		_note = "In   •   Aim for the ring with WASD"
+		_note = "In   •   Aim for the ring"
 	else:
 		score += 1
 		_note = "On target   •   %d%% quality" % roundi(feet.quality * 100)
@@ -165,10 +164,13 @@ func _judge() -> void:
 func hint() -> String:
 	actionable = false
 	if complete:
-		return "Set complete   •   SPACE    Try again"
-	var cue := "%s + %s   %s" % ["LEFT" if target.x < 0 else "RIGHT", KEYS[drill], STROKES[drill]]
+		return "Set complete   •   Try again"
+	var cue := (
+		"%s   •   Aim %s"
+		% [String(STROKES[drill]).capitalize(), "left" if target.x < 0 else "right"]
+	)
 	if not _started:
-		return "SPACE    Start %d feeds   •   %s" % [TOTAL, cue]
+		return "Start %d feeds   •   %s" % [TOTAL, cue]
 	if _game.waiting:
 		return _note
 	if _game.receiver == Simulation.CPU:
@@ -181,7 +183,7 @@ func hint() -> String:
 
 func _smash_hint() -> String:
 	var feet := _game.human_feet
-	var cue := "A + L" if target.x < 0 else "D + L"
+	var cue := "Aim left" if target.x < 0 else "Aim right"
 	if feet.swing != &"":
 		return "Jump queued" if feet.jump_pending or feet.airborne() else "Smash queued"
 	if _game.velocity.y < 0 and _game.bird.y < _timing_height:

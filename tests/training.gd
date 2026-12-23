@@ -83,7 +83,7 @@ func _play_set(mode: int, hz: int, speed: int) -> bool:
 		and coach.timed == Training.TOTAL
 		and coach.clean == Training.TOTAL
 		and coach.summary().contains("8/8")
-		and coach.hint().contains("SPACE")
+		and coach.hint().contains("Try again")
 	)
 
 
@@ -225,7 +225,7 @@ func _restart(check: Callable) -> void:
 	)
 	coach.step(2.0, Vector2.RIGHT, 1, &"clear", true)
 	check.call(
-		game.waiting and coach.attempts == 0 and coach.hint().contains("SPACE"),
+		game.waiting and coach.attempts == 0 and coach.hint().begins_with("Start"),
 		"Practice waits for a deliberate start"
 	)
 	coach.step(0.25, Vector2.RIGHT, 0, &"serve", true)

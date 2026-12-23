@@ -2,14 +2,12 @@ extends RefCounted
 
 const Seats := preload("res://src/simulation/seats.gd")
 const ChargeForecast := preload("res://src/simulation/charge_forecast.gd")
-const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
 const Session := preload("res://src/network/session_base.gd")
 const Availability := preload("res://src/simulation/stroke_availability.gd")
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 
-const SERVE_HINT := "SPACE   Tap flick / Hold 0.5s high     K   Short     WASD   Aim"
 const Prompt := preload("res://src/app/prompt.gd")
 var dual := false
 var simulation: Simulation
@@ -72,17 +70,14 @@ func _rematch_hint() -> String:
 				total += 1
 				count += int(bool(link.votes & (1 << id)))
 		if total < 2:
-			return (
-				"Rematch needs another player    •    %s to leave"
-				% ("P" if OS.has_feature("web") else "Esc")
-			)
-		var action := "Waiting for players" if link.voted else "SPACE    Rematch"
+			return "Rematch needs another player"
+		var action := "Waiting for players" if link.voted else "Rematch"
 		return "%s    •    %d / %d ready" % [action, count, total]
 	if link.voted:
 		return "Rematch requested    •    Waiting for opponent"
 	if link.offered:
-		return "Opponent wants a rematch    •    SPACE to accept"
-	return "SPACE    Request rematch"
+		return "Opponent wants a rematch    •    Ready to accept"
+	return "Request rematch"
 
 
 func _waiting_hint() -> String:
@@ -90,10 +85,8 @@ func _waiting_hint() -> String:
 		if link and link.result_final(simulation):
 			return _rematch_hint()
 		if competition and simulation.board.winner >= 0:
-			return "SPACE    Return to tour"
-		var shared := simulation.kind == Simulation.Kind.VERSUS and not link and not dual
-		var keys := "SPACE or ENTER" if shared else "SPACE"
-		return keys + ("    Rematch" if simulation.board.winner >= 0 else "    Next game")
+			return "Return to tour"
+		return "Rematch" if simulation.board.winner >= 0 else "Next game"
 	if not simulation.feedback.is_empty():
 		return simulation.feedback
 	if simulation.kind == Simulation.Kind.VERSUS:
@@ -102,15 +95,9 @@ func _waiting_hint() -> String:
 
 
 func _versus_serve_hint() -> String:
-	if dual:
-		return ("MINT    " if simulation.server == 0 else "GOLD    ") + SERVE_HINT
 	if link:
-		return SERVE_HINT if simulation.server == link.side else "Waiting for service"
-	return (
-		"MINT     Space   Tap flick / Hold high     G   Short     WASD   Aim"
-		if simulation.server == 0
-		else "GOLD     Enter   Tap flick / Hold high     K   Short     Arrows   Aim"
-	)
+		return "Your serve" if simulation.server == link.side else "Waiting for service"
+	return "Mint serves" if simulation.server == 0 else "Gold serves"
 
 
 func _serve_hint() -> String:
@@ -118,17 +105,17 @@ func _serve_hint() -> String:
 		return _four_serve()
 	if simulation.kind == Simulation.Kind.DOUBLES:
 		if simulation.server_id == 2:
-			return "SPACE    Partner serves"
+			return "Partner serves"
 		if simulation.lineup.assigned == 2:
-			return "SPACE    Partner receives"
+			return "Partner receives"
 	if simulation.server == Simulation.HUMAN:
-		return SERVE_HINT
-	return "SPACE    Receive"
+		return "Your serve"
+	return "Ready to receive"
 
 
 func _four_serve() -> String:
 	if simulation.server_id == link.side:
-		return SERVE_HINT
+		return "Your serve"
 	if simulation.lineup.assigned == link.side:
 		return "You receive"
 	if simulation.server == Seats.team_of(link.side):
@@ -177,21 +164,16 @@ func _stroke_hint(side: int) -> String:
 	if not _prompt.actionable:
 		return ""
 	var versus := simulation.kind == Simulation.Kind.VERSUS
-	var shared := versus and not link and not dual
-	var hit := "Enter   Hit" if shared and side == 1 else "Space   Hit"
 	if _options.pickup:
-		return hit
-	var keys: Dictionary = Keyboard.ACTIONS[side if shared else 1]
+		return "Hit"
 	var options := PackedStringArray()
 	if versus:
 		options.append("MINT" if side == 0 else "GOLD")
 	if _options.hit_only:
-		options.append(hit)
+		options.append("Hit")
 	else:
 		for action: StringName in _options.manual:
-			options.append(
-				"%c   %s" % [keys.find_key(action), String(_options.manual[action]).capitalize()]
-			)
+			options.append(String(_options.manual[action]).capitalize())
 		if not versus and simulation.too_low and _options.below_smash:
 			options.append("•   " + simulation.feedback)
-	return "     ".join(options)
+	return "   ·   ".join(options)
