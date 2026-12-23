@@ -8,30 +8,35 @@ fail() {
 
 mode=${1:-local}
 destination=${2:-}
-usage="Usage: $0 [local|portable] [path/to/Smash Hits.app]"
+usage="Usage: $0 [local|portable] [path/to/SmashHits.app]"
 [ "$#" -le 2 ] || fail "$usage"
 case "$mode" in local|portable) ;; *) fail "$usage" ;; esac
-if [ -n "$destination" ]; then
-	case "$destination" in *.app) ;; *) fail "$usage" ;; esac
-	case "$destination" in /*) ;; *) destination="$PWD/$destination" ;; esac
-	[ -d "$(dirname "$destination")" ] || fail "Missing output directory for $destination"
-	if [ -e "$destination" ] || [ -L "$destination" ]; then
-		fail "Choose a new destination. Already exists: $destination"
-	fi
-fi
-
 tools=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 root=$(CDPATH= cd -P "$tools/../.." && pwd)
+default="$root/build/SmashHits.app"
+destination=${destination:-"$default"}
+case "$destination" in *.app) ;; *) fail "$usage" ;; esac
+case "$destination" in /*) ;; *) destination="$PWD/$destination" ;; esac
+parent=$(CDPATH= cd -P "$(dirname "$destination")" && pwd) || fail "Missing output directory"
+destination="$parent/$(basename "$destination")"
+[ ! -L "$destination" ] || fail "Refusing to replace a link: $destination"
+id=
+if [ -e "$destination" ]; then
+	[ "$destination" = "$default" ] || fail "Choose a new destination. Already exists: $destination"
+	id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$destination/Contents/Info.plist")
+	[ "$id" = "local.smashhits.game" ] || fail "Unrecognized app: $destination"
+fi
+
 godot=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 [ -x "$godot" ] || fail "Set GODOT to the absolute path of the Godot 4.8 executable."
 
 # Keep editor imports, logs and preferences separate from the checkout and
 # the developer's editor. Only the finished bundle leaves the staging area.
-work=$(mktemp -d /tmp/smash-hits-build.XXXXXX)
+work=$(mktemp -d "$parent/.smash-hits-build.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 project="$work/project"
-app="$work/Smash Hits.app"
-pack="$work/Smash Hits.pck"
+app="$work/SmashHits.app"
+pack="$work/SmashHits.pck"
 notice="$work/GODOT_COPYRIGHT.txt"
 templates="$HOME/Library/Application Support/Godot/export_templates"
 export HOME="$work/home" CFFIXED_USER_HOME="$work/home" TMPDIR="$work/"
@@ -102,14 +107,11 @@ cmp "$notice" "$app/Contents/Resources/GODOT_COPYRIGHT.txt"
 executable=$(/usr/bin/plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")
 godot="$app/Contents/MacOS/$executable" run_godot startup --quit-after 4
 
-if [ -z "$destination" ]; then
-	destination="$(mktemp -d /tmp/smash-hits.XXXXXX)/Smash Hits.app"
+clang "$tools/install.c" -o "$work/install"
+if [ -n "${id:-}" ]; then
+	"$work/install" "$app" "$destination" swap
+	printf 'Updated %s\n' "$destination"
+else
+	"$work/install" "$app" "$destination"
+	printf 'Created %s\n' "$destination"
 fi
-# mkdir reserves a new path even if another build just finished there.
-mkdir "$destination"
-/usr/bin/ditto "$app/Contents" "$destination/Contents"
-cmp "$notice" "$destination/Contents/Resources/GODOT_COPYRIGHT.txt"
-if [ "$mode" = portable ]; then
-	/usr/bin/codesign --verify --deep --strict "$destination"
-fi
-printf 'Created %s\n' "$destination"

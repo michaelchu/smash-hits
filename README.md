@@ -16,7 +16,7 @@ For [local doubles](docs/network.md#local-doubles), choose **Play → Local mult
 
 For [online doubles](docs/network.md#online-doubles), choose **Play → Online multiplayer → Doubles → Create room**. Friends join from the same doubles menu with your code. Choose seats, then everyone selects **Ready up**. The host selects **Start match**. A CPU takes any remaining seat.
 
-Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
+Open **SmashHits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
 1. Press **Enter** four times to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** for a flick, hold it for 0.5 seconds and release for a high serve, or use **K** for a short serve. Hold either key, aim with **WASD**, then release to serve at the marker. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>Smash Hits</string>
+	<string>SmashHits</string>
 	<key>CFBundleDisplayName</key>
-	<string>Smash Hits</string>
+	<string>SmashHits</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.smashhits.game</string>
 	<key>CFBundleExecutable</key>

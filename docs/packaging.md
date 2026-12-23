@@ -1,6 +1,6 @@
 # Building Smash Hits on macOS
 
-The standalone development app in `build/Smash Hits.app` contains the runtime. Double-click to play. The `build` directory is excluded from Godot import scanning. Built apps and packs stay outside version control.
+Both Mac build modes publish to `build/SmashHits.app` by default. Double-click to play. The `build` directory is excluded from Godot import scanning. Built apps and packs stay outside version control.
 
 ## Keyboard helper
 
@@ -14,15 +14,15 @@ From the project root, run the following command in Terminal.
 tools/macos/build.sh
 ```
 
-The last line gives the path of a new `Smash Hits.app` under `/tmp`. Double-click it in Finder to play. To keep the app, move the whole bundle to a folder you own or choose a new destination during the build.
+Each successful build updates `build/SmashHits.app` in place. Quit and reopen the app to play the new version. To keep a separate copy, choose a new destination during the build.
 
 ```sh
-tools/macos/build.sh local "$HOME/Smash Hits.app"
+tools/macos/build.sh local "$HOME/SmashHits.app"
 ```
 
-The parent directory must exist. The script refuses to replace an existing file, link or app. A new build is needed after changing the game.
+The parent directory must exist. Only the default destination can be replaced. The script checks the bundle identifier and refuses symbolic links. A new build is needed after changing the game.
 
-**Keep Godot installed.** The local bundle contains a [small launcher](../tools/macos/launch.sh), an icon and the exported game in `Contents/Resources/Smash Hits.pck`. The launcher resolves the pack relative to itself and runs `/Applications/Godot.app/Contents/MacOS/Godot` with `--main-pack`. The source checkout, Blender and export templates are unnecessary at play time. Terminal users can set `GODOT` to an absolute executable path for a build or launch. Finder normally uses the default path.
+**Keep Godot installed.** The local bundle contains a [small launcher](../tools/macos/launch.sh), an icon and the exported game in `Contents/Resources/SmashHits.pck`. The launcher resolves the pack relative to itself and runs `/Applications/Godot.app/Contents/MacOS/Godot` with `--main-pack`. The source checkout, Blender and export templates are unnecessary at play time. Terminal users can set `GODOT` to an absolute executable path for a build or launch. Finder normally uses the default path.
 
 ## Template export
 
@@ -44,9 +44,9 @@ The portable build adds the notice to the temporary template copy before Godot s
 
 ## What the build checks
 
-[The build script](../tools/macos/build.sh) stages the current project configuration, assets, scenes, scripts and data under `/tmp`. A temporary home directory keeps editor preferences, imports, logs and game data isolated. It exports a PCK first, then runs the [packed game check](../tools/macos/verify.gd) outside the source tree.
+[The build script](../tools/macos/build.sh) stages the current project configuration, assets, scenes, scripts and data in a temporary directory beside the destination. A temporary home directory keeps editor preferences, imports, logs and game data isolated. It exports a PCK first, then runs the [packed game check](../tools/macos/verify.gd) outside the source tree.
 
-The check loads every GLB as an imported scene and confirms it contains meshes. It checks the splash, opens the title, starts singles with Enter, serves with Space and waits for the return. It freezes a replay from overhead, restarts and plays the opening of doubles, practice, a tour fixture and a two-player keyboard match. It checks for four skeletons in doubles. The verifier uses empty settings and career paths. The final app must start headlessly with its normal entry point before the script copies it to the chosen location.
+The check loads every GLB as an imported scene and confirms it contains meshes. It checks the splash, opens the title, starts singles with Enter, serves with Space and waits for the return. It freezes a replay from overhead, restarts and plays the opening of doubles, practice, a tour fixture and a two-player keyboard match. It checks for four skeletons in doubles. The verifier uses empty settings and career paths. The final app must start headlessly with its normal entry point before the script atomically swaps it into place. A failed build leaves the previous app intact.
 
 Both modes passed headless startup and packed game checks with Godot 4.8 on an Apple M5 Mac. The portable executable contains arm64 and x86_64 code. Intel hardware remains untested. The standalone app and its extracted ZIP copy opened through macOS LaunchServices. The ZIP passed signature verification after extraction. [Performance checks](performance.md) measure the separate singles workload.
 
