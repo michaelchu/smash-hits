@@ -42,8 +42,14 @@ func _current_frame() -> int:
 	return _played
 
 
+# A graceful close may span multiple physics ticks. Leave close-reason
+# handling to poll() and preserve pending input until the socket opens again.
+func _open_socket() -> bool:
+	return _web != null and _web.get_ready_state() == WebSocketPeer.STATE_OPEN
+
+
 func _wants_input() -> bool:
-	return not waiting_to_play and _sent <= _played + _lead
+	return _open_socket() and not waiting_to_play and _sent <= _played + _lead
 
 
 func open_room(url: String, code: String, format_id: int, athlete: int) -> Error:
@@ -72,7 +78,7 @@ func _connect_room() -> bool:
 
 
 func close() -> void:
-	if _web and _web.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	if _open_socket():
 		_web.send_text("LEAVE")
 	super.close()
 	_token = ""
@@ -83,7 +89,7 @@ func close() -> void:
 
 
 func _send_control(message: String) -> void:
-	if _connected and not reconnecting and _web and _web.send_text(message) != OK:
+	if _connected and not reconnecting and _open_socket() and _web.send_text(message) != OK:
 		_retry_later()
 
 
@@ -311,7 +317,7 @@ func _submit(command: Command, game: Simulation) -> bool:
 ## While catching up, consume only the original ordered history. A seat lost
 ## mid-rally stays AI-controlled until the next serve on every client.
 func tick(dt: float, game: Simulation, command: Command) -> int:
-	if not ready or reconnecting:
+	if not ready or reconnecting or not _open_socket():
 		return 0
 	var count := 0
 	while count < 24:

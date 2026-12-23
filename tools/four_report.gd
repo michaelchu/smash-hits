@@ -125,6 +125,8 @@ func _play(count: int) -> bool:
 			if not dropped and host.frame > 45:
 				dropped = true
 				host._web.close()
+				if host.wants_input or host.tick(DT, games[0], null) != 0:
+					return false
 			covered = covered or (dropped and not peers[1].active_humans & 1)
 			returned = (
 				returned or (covered and host.active_humans == 15 and not host.waiting_to_play)

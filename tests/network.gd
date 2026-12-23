@@ -289,6 +289,11 @@ func _doubles(check: Callable) -> void:
 	room.ready = true
 	room.round_id = 1
 	room.active_humans = 15
+	room._web = WebSocketPeer.new()
+	check.call(
+		not room.wants_input and room.tick(1.0 / 120, null, null) == 0 and not room.ended,
+		"A non-open socket waits for poll without sending or consuming a command"
+	)
 	var bytes := PackedByteArray()
 	bytes.resize(Four.BUNDLE)
 	bytes[4] = 15
