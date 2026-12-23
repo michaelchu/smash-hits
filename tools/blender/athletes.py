@@ -211,10 +211,12 @@ class Skin:
 
     def arm(self, side, suffix):
         upper, lower, hand = "UpperArm" + suffix, "Forearm" + suffix, "Palm" + suffix
-        self.oval(upper, (0, 0, 0), (0.101, 0.091, 0.1), self.colour)
+        # Continue the sleeve through the shoulder cap so the trim has one surface.
         self.profile(upper, [
             (-0.198, 0.091, 0.089, self.cuff), (-0.168, 0.091, 0.089, self.cuff),
-            (-0.025, 0.10, 0.101, self.colour), (0, 0.10, 0.101, self.trim if self.partner else WHITE)])
+            (-0.025, 0.10, 0.101, self.colour), (0, 0.10, 0.101, self.trim if self.partner else WHITE),
+            (0.0455, 0.087, 0.087, self.colour), (0.079, 0.05, 0.05, self.colour),
+            (0.091, 0.014, 0.014, self.colour)])
         self.profile(lower, [
             (-0.26, 0.052, 0.052, WHITE), (-0.20, 0.057, 0.057, WHITE),
             (-0.06, 0.066, 0.067, self.skin),

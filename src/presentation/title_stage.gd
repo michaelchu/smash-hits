@@ -152,6 +152,7 @@ func _pose(kit: Kit) -> void:
 			var shaft := Basis(Vector3.FORWARD, sign_x * 0.317 + 0.018 * breath)
 			shaft *= Basis(Vector3.UP, -0.45 + 0.04 * weight)
 			kit.racket.transform = Transform3D(shaft, wrist)
+			kit.wrap_handle(i, 0.0, 0.0)
 		var elbow := Athlete._joint(
 			shoulder, wrist, Vector3(sign_x * 0.46, -1, 0.25), Athlete.ARM, Athlete.FOREARM
 		)

@@ -57,6 +57,20 @@ func run(check: Callable, root: Window) -> bool:
 		movement = maxf(movement, kit.head.global_position.distance_to(ready))
 	check.call(framed, "Face and entire racket rim stay clear of the left menu throughout the idle")
 	check.call(movement > 0.003 and movement < 0.055, "Title breathes with a subtle weight shift")
+	for id in [0, 3, 1, 0]:
+		stage.select_player(false, id)
+		var index := 1 - kit._off_hand
+		var connected := true
+		for tick in 32:
+			stage.animate(0.1)
+			var wrist := kit.forearms[index].transform * (Vector3.DOWN * Stage.Athlete.FOREARM)
+			connected = (
+				connected
+				and wrist.distance_to(kit.racket.position) < 0.001
+				and kit.palms[index].transform.is_equal_approx(kit.racket.transform)
+				and kit.thumbs[index].position.distance_to(wrist) < 0.06
+			)
+		check.call(connected, "Title hand follows the wrist and handle for profile %d" % id)
 	stage.leave()
 	view.sync(frame, 0.0)
 	check.call(
