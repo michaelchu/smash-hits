@@ -1,7 +1,18 @@
 extends RefCounted
 
-## Short, original one-shots. A local noise source keeps synthesis independent
-## of game seeds. All samples are built once, outside the input and physics loops.
+## Court samples and procedural cues are prepared once outside the physics loop.
+## All variations are local to the listener and independent of the match seed.
+const TAKES := {
+	&"touch": 1,
+	&"serve": 1,
+	&"slice": 1,
+	&"drive": 2,
+	&"clear": 2,
+	&"smash": 2,
+	&"floor": 3,
+	&"shoe": 3,
+	&"skid": 1
+}
 const RATE := 24000
 const PEAK := 0.84
 var _sounds: Dictionary[StringName, Array] = {}
@@ -10,25 +21,38 @@ var _random := RandomNumberGenerator.new()
 
 func _init() -> void:
 	_random.seed = 721919
-	_add(&"touch", _racket(0.0))
-	_add(&"serve", _racket(0.23))
-	_add(&"slice", _racket(0.31, true))
-	_add(&"clear", _racket(0.58))
-	_add(&"drive", _racket(0.74))
-	_add(&"smash", _racket(1.0))
-	_add(&"floor", _floor())
+	for key: StringName in TAKES:
+		for i in TAKES[key]:
+			var file := String(key) + (str(i) if TAKES[key] > 1 else "")
+			_add(key, _sample(file))
 	_add(&"cord", _cord())
-	_add(&"shoe", _shoe(false))
-	_add(&"skid", _shoe(true))
 	_add(&"select", _button(true), false)
 	_add(&"back", _button(false), false)
 	_add(&"applause", _applause(false), false)
 	_add(&"ovation", _applause(true), false)
 
 
-func stream(key: StringName, pan: int = 0) -> AudioStreamWAV:
+func stream(key: StringName, pan: int = 0, take := 0) -> AudioStreamWAV:
 	var variants: Array = _sounds[key]
-	return variants[clampi(pan, -1, 1) + 1 if variants.size() == 3 else 0]
+	if variants.size() == 1:
+		return variants[0]
+	return variants[3 * posmod(take, TAKES.get(key, 1)) + clampi(pan, -1, 1) + 1]
+
+
+static func _sample(file: String) -> PackedFloat32Array:
+	var path := "res://assets/audio/%s.wav" % file
+	# Raw source checkouts may run headless before the first editor import.
+	var wav := (
+		AudioStreamWAV.load_from_file(path) if FileAccess.file_exists(path) else load(path)
+		as AudioStreamWAV
+	)
+	assert(wav.mix_rate == RATE and not wav.stereo and wav.format == AudioStreamWAV.FORMAT_16_BITS)
+	var pcm := wav.data
+	var samples := PackedFloat32Array()
+	samples.resize(pcm.size() >> 1)
+	for i in samples.size():
+		samples[i] = pcm.decode_s16(i * 2) / 32768.0
+	return samples
 
 
 static func _buffer(duration: float) -> PackedFloat32Array:
@@ -77,59 +101,12 @@ func _brush(
 		rise *= ramp
 
 
-func _racket(power: float, glancing := false) -> PackedFloat32Array:
-	var data := _buffer(0.34)
-	# Cork compression and frame, followed by inharmonic string modes.
-	var bed := 1080.0 + 200.0 * power
-	_mode(data, 275.0 + 43.0 * power, 0.36 + power * 0.48, 0.008, 0.0, 236.0)
-	_mode(data, 577.0, 0.41, 0.004, 0.0, 121.0)
-	_mode(data, bed, 0.28 + power * 0.38, 0.013 + power * 0.017, 0.0006, 45.0)
-	_mode(data, bed * 1.51, 0.20, 0.012, 0.0003, -29.0)
-	_mode(data, bed * 2.23, 0.19, 0.008, 0.0008)
-	_brush(data, 0, 1.17 + power, 0.00014, 0.0037, 0.91, 0.16)
-	_brush(data, 0, 0.36 + power * 0.68, 0.001, 0.014, 0.53, 0.06)
-	if glancing:
-		_brush(data, 0.003, 0.72, 0.003, 0.029, 0.80, 0.24)
-	return data
-
-
-func _floor() -> PackedFloat32Array:
-	var data := _buffer(0.33)
-	# The cork strikes the mat, then the skirt folds over it.
-	_mode(data, 385, 0.86, 0.006, 0, 260)
-	_mode(data, 684, 0.43, 0.007)
-	_brush(data, 0, 0.85, 0.0003, 0.007, 0.78, 0.15)
-	_mode(data, 525, 0.24, 0.004, 0.064)
-	_brush(data, 0.061, 0.72, 0.001, 0.016, 0.66, 0.25)
-	_brush(data, 0.117, 0.27, 0.002, 0.009, 0.69, 0.31)
-	return data
-
-
 func _cord() -> PackedFloat32Array:
 	var data := _buffer(0.29)
 	_mode(data, 183, 0.31, 0.033, 0, 68)
 	_mode(data, 436, 0.18, 0.016, 0, 43)
 	_brush(data, 0, 1.5, 0.001, 0.017, 0.67, 0.14)
 	_brush(data, 0.023, 0.55, 0.004, 0.023, 0.47, 0.13)
-	return data
-
-
-func _shoe(skidding: bool) -> PackedFloat32Array:
-	var data := _buffer(0.243)
-	_mode(data, 107, 0.61, 0.012, 0.0, 98)
-	_mode(data, 218, 0.17, 0.009)
-	_brush(data, 0, 1.45, 0.0007, 0.015, 0.49, 0.05)
-	_brush(data, 0.021, 0.71, 0.004, 0.018, 0.66, 0.09)
-	if skidding:
-		# Rubber sticks, slips, then grabs the mat a second time.
-		var phase := 0.0
-		for i in roundi(RATE * 0.121):
-			var t := float(i) / RATE
-			var pressure := smoothstep(0.0, 0.012, t) * (1.0 - smoothstep(0.041, 0.115, t))
-			var slip := 1.0 - 0.88 * exp(-pow((t - 0.043) / 0.007, 2))
-			var hz := 1420.0 + 185.0 * sin(t * 65.0) + _random.randf_range(-43.0, 43.0)
-			phase += TAU * hz / RATE
-			data[i + 246] += 0.22 * pressure * slip * (sin(phase) + 0.33 * sin(phase * 2.07))
 	return data
 
 
@@ -179,7 +156,7 @@ func _applause(full: bool) -> PackedFloat32Array:
 func _add(key: StringName, data: PackedFloat32Array, spatial := true) -> void:
 	# Irregular delayed reflections. Filtering attenuates the highest modes
 	# on subsequent bounces, without a scene-wide reverb effect.
-	if key not in [&"select", &"back"]:
+	if key in [&"cord", &"applause", &"ovation"]:
 		for delay: int in [211, -337, 571, -827, 1123]:
 			var filtered := 0.0
 			var feedback := signi(delay) * (0.38 if spatial else 0.24)
@@ -215,4 +192,7 @@ func _add(key: StringName, data: PackedFloat32Array, spatial := true) -> void:
 		wav.data = pcm
 		wav.resource_name = String(key)
 		variants.append(wav)
-	_sounds[key] = variants
+	if not _sounds.has(key):
+		_sounds[key] = variants
+	else:
+		_sounds[key].append_array(variants)

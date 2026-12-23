@@ -10,6 +10,7 @@ var _bank: SoundBank
 var _players: Array[AudioStreamPlayer] = []
 var _random := RandomNumberGenerator.new()
 var _enabled := true
+var _takes: Dictionary[StringName,int] = {}
 var _next_hit := Lane.HIT_A
 
 
@@ -34,6 +35,7 @@ func set_enabled(enabled: bool) -> void:
 func stop_all() -> void:
 	for player in _players:
 		player.stop()
+	_takes.clear()
 	_random.seed = 30157
 	_next_hit = Lane.HIT_A
 
@@ -64,7 +66,7 @@ func impact(kind: StringName, speed_mps: float, point: Vector3) -> void:
 
 
 func floor_hit(point: Vector3) -> void:
-	_play(Lane.CONTACT, &"floor", 0.106, 1.0, point)
+	_play(Lane.CONTACT, &"floor", 0.050, 1.0, point)
 
 
 func net(point: Vector3) -> void:
@@ -89,8 +91,8 @@ func step_at(point: Vector3, sprint: bool) -> void:
 	_play(
 		lane,
 		&"skid" if skid else &"shoe",
-		0.059 if sprint else 0.042,
-		_random.randf_range(0.89, 1.12),
+		0.025 if sprint else 0.016,
+		_random.randf_range(0.95, 1.05),
 		point
 	)
 
@@ -105,7 +107,9 @@ func _play(lane: Lane, key: StringName, gain: float, pitch: float, point := Vect
 	var player := _players[lane]
 	var pan := int(signf(point.x)) if absf(point.x) > 0.68 else 0
 	var distance_gain := lerpf(1.0, 0.72, smoothstep(0, 6.7, -point.z))
-	player.stream = _bank.stream(key, pan)
+	var take: int = _takes.get(key, 0)
+	player.stream = _bank.stream(key, pan, take)
+	_takes[key] = take + 1
 	player.volume_linear = gain * distance_gain * _random.randf_range(0.94, 1.0)
 	player.pitch_scale = pitch * _random.randf_range(0.973, 1.027)
 	player.play()

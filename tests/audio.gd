@@ -165,7 +165,7 @@ func _test_samples(bank: Bank, check: Callable) -> void:
 				and wav.mix_rate == Bank.RATE
 				and other.stream(key).data == pcm
 			),
-			"%s synthesizes repeatable stereo PCM" % key
+			"%s produces repeatable stereo PCM" % key
 		)
 		var peak := 0
 		for i in range(0, pcm.size(), 2):
@@ -179,6 +179,14 @@ func _test_samples(bank: Bank, check: Callable) -> void:
 			),
 			"%s has audible samples, bounded peaks and quiet endpoints" % key
 		)
+	for key: StringName in Bank.TAKES:
+		var count: int = Bank.TAKES[key]
+		for take in range(1, count):
+			check.call(
+				bank.stream(key, 0, take).data != bank.stream(key).data,
+				"%s has distinct takes" % key
+			)
+		check.call(bank.stream(key, 0, count) == bank.stream(key), "%s takes wrap" % key)
 	var left := bank.stream(&"clear", -1).data
 	var right := bank.stream(&"clear", 1).data
 	var mirrored := true
