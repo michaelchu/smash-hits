@@ -55,9 +55,9 @@ func enter(view: MatchView) -> void:
 	animate(0.0)
 
 
-func select_player(blue: bool, id := 0, preview := -1) -> void:
+func select_player(blue: bool, id := 0, preview := -1, classic_model := -1) -> void:
 	if _view._actors._human_blue == blue:
-		_hero.equip(id, preview)
+		_hero.equip(id, preview, classic_model)
 		animate(0.0)
 		return
 	_hero.show()
@@ -65,7 +65,7 @@ func select_player(blue: bool, id := 0, preview := -1) -> void:
 	_hero.kit.skin.layers = _layer
 	_view._actors.partners(false, blue)
 	_set_hero(_view._actors._human)
-	_hero.equip(id, preview)
+	_hero.equip(id, preview, classic_model)
 	animate(0.0)
 
 

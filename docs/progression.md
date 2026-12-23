@@ -4,7 +4,7 @@ A season takes three to nine matches. Enter the Harbor Open, Orchard Cup and Sum
 
 Choose a [player profile](players.md) before recording the first result of a season. The next season allows a new choice. If you take a rival’s place, Maya Cruz fills that seed with her own playing style. The slot keeps its original difficulty.
 
-With the Classic roster, the first opponent is either Rin Vale, a defender, or Teo Park, an all-rounder. Both play on Easy. The other five [rivals](opponents.md) use Normal or Hard. Every match uses [Quick scoring](rules.md) except the Summit Masters final, which is best of three games to 15.
+With the Default roster, the first opponent is either Rin Vale, a defender, or Teo Park, an all-rounder. Both play on Easy. The other five [rivals](opponents.md) use Normal or Hard. Every match uses [Quick scoring](rules.md) except the Summit Masters final, which is best of three games to 15.
 
 ## Ranking
 
@@ -24,6 +24,6 @@ After the last event, the final bracket, ranking and record stay available until
 
 [TourStore](../src/progression/tour_store.gd) writes a temporary file beside `user://tour.json`, then renames it into place. It refuses to replace an unread or changed file. A stale session returns `ERR_BUSY` and can reload the newer progress.
 
-Version 2 also stores the selected athlete ID and restores it before replaying results. Version 1 files load as Classic. The game writes version 2 on the next successful save. Back up your progress before returning to an older build.
+Version 2 also stores the selected athlete ID and restores it before replaying results. Version 1 files load as Default. The game writes version 2 on the next successful save. Back up your progress before returning to an older build.
 
 Version 1 stores the seed, season number and up to nine wins or losses. Loading validates the schema and result sequence, then replays the draw to reconstruct standings and the next opponent. Changes to the roster, draw algorithm or random stream must preserve version 1 replay or provide a migration. [Progression tests](../tests/progression.gd) cover all 64 season paths, a fixed version 1 fixture and save failures in isolated temporary directories.

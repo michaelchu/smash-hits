@@ -8,11 +8,11 @@ The Opponent group in [match settings](../data/match.tres) uses one triplet per 
 
 | Tier | Reaction | Replan interval | Maximum read error | Aim error |
 | --- | ---: | ---: | ---: | ---: |
-| Easy | 320 ms | 190 ms | 0.72 m | ±30% |
+| Easy | 245 ms | 125 ms | 0.44 m | ±19% |
 | Normal | 220 ms | 105 ms | 0.36 m | ±15% |
-| Hard | 145 ms | 65 ms | 0.13 m | ±6% |
+| Hard | 195 ms | 92 ms | 0.30 m | ±12% |
 
-Against smashes, jump smashes, half smashes and kills, defenders react in 75% of their usual time. They check whether the flight will pass beside them and use the same lateral lunge and reflex block as human players when stretched. Balanced receivers retain their tactical shot choices.
+Against smashes, jump smashes, half smashes and kills, defenders react in 75% of their usual time on Easy and Normal, and 60% on Hard. They check whether the flight will pass beside them and use the same lateral lunge and reflex block as human players when stretched. Balanced receivers retain their tactical shot choices.
 
 Reaction varies by up to 10% for each incoming shot. During the delay, the CPU continues recovering toward its previous goal. A read error shifts the intended interception on the court and can delay the swing until the shuttle descends farther. The error is sampled once per incoming shot. Aim error is measured against the configured lateral shot width. These values are gameplay settings.
 
@@ -22,7 +22,7 @@ After reacting, the controller forecasts a descending interception from the visi
 
 The receiving AI checks the projected first floor contact against the active court and service box. Both doubles partners honor one call and recover when leaving a shot. A tape deflection triggers a new forecast. Humans retain control, and only the actual landing decides the point.
 
-The line estimate uses a match-seeded error per axis, bounded by 35 cm on Easy, 18 cm on Normal and 8 cm on Hard. Small errors are more likely than large ones. A pair shares a read for the flight, including after a deflection. This error never moves the actual court lines.
+The line estimate uses a match-seeded error per axis, bounded by 23 cm on Easy, 18 cm on Normal and 14 cm on Hard. Small errors are more likely than large ones. A pair shares a read for the flight, including after a deflection. This error never moves the actual court lines.
 
 ## Singles
 
@@ -72,11 +72,11 @@ The three AI players share the [doubles tactics](doubles.md#how-the-pair-makes-d
 
 | Tier | Short serve preference | Formation transition | Chance to anticipate a flat interception |
 | --- | ---: | ---: | ---: |
-| Easy | 65% | 320 ms | 35% |
+| Easy | 75% | 215 ms | 65% |
 | Normal | 80% | 200 ms | 70% |
-| Hard | 90% | 120 ms | 95% |
+| Hard | 85% | 170 ms | 82% |
 
-The same awareness setting governs how often the player reads gaps before aiming. On fast returns, the player may need longer than the initial reaction time to prepare a swing. The nominal total preparation times at full pace are 560, 455 and 405 ms, varied by up to 15% per shot. Against the smash family, preparation takes 62% of those times. The player can move after the applicable reaction delay. No tier changes the shuttle physics or racket reach.
+The same awareness setting governs how often the player reads gaps before aiming. On fast returns, the player may need longer than the initial reaction time to prepare a swing. The nominal total preparation times at full pace are 465, 455 and 445 ms, varied by up to 15% per shot. Against the smash family, preparation takes 62% of those times. The player can move after the applicable reaction delay. No tier changes the shuttle physics or racket reach.
 
 ## Integration and checks
 
@@ -84,11 +84,29 @@ The [lineup](../src/simulation/lineup.gd) owns one controller per CPU player. Ea
 
 [Controller tests](../tests/tactics.gd) cover reaction, interception and repeatability. [Singles strategy](../tests/singles_strategy.gd), [shot variations](../tests/singles_variations.gd) and [overlay](../tests/singles_overlay.gd) checks exercise decisions, contact and presentation.
 
+## CPU self-play
+
+Run `godot --headless --script tools/balance_report.gd` for 432 Quick 11 games. Append `-- 0 1` for the first seed only. Each seed runs the nine ordered difficulty pairs with both starting servers in singles and open doubles. All players use Default all-rounders. Both members of a doubles team have the same difficulty. The benchmark mirrors the near singles planner’s observations and applies end-of-point learning to both sides.
+
+The CSV uses modes 0 and 1 for singles and doubles, levels 0 through 2 for Easy through Hard and server 0 for the near side. Shots include serves. Holds count rallies won by the server. Short points have at most two shots. Samples count individual players at 60 Hz while the game is not waiting, including the service windup. Tired counts those below the current fatigue threshold. Low is the minimum energy observed.
+
+### Ruleset 23 comparison
+
+The same 12 seeds and opening servers produced 6,298 points before tuning and 7,526 after. Each row covers 48 games. The higher level previously won every game in these matchups. Percentages below are its share of all points in the matchup.
+
+| Matchup | Singles before → after | Singles wins after | Doubles before → after | Doubles wins after |
+| --- | ---: | ---: | ---: | ---: |
+| Normal vs Easy | 89.2% → 59.3% | 37/48 | 93.3% → 63.1% | 44/48 |
+| Hard vs Normal | 85.2% → 61.9% | 42/48 | 80.4% → 63.0% | 43/48 |
+| Hard vs Easy | 97.2% → 69.3% | 47/48 | 95.5% → 75.8% | 48/48 |
+
+Shutouts fell from 108 to one. The longest rally fell from 331 to 158 shots. Overall mean shots per point increased from 21.4 to 23.2, with longer rallies across most unequal matchups. These seeds were used for tuning. Results describe CPU self-play and may differ for human players and named athletes.
+
 ## Seeded comparison
 
 Run `godot --headless --script tools/rally_report.gd -- matrix` for four five-minute sessions per style and tier. Every input is played at both 60 and 120 Hz. Seeds 0, 11, 27 and 42 cover different opening strokes. The report breaks down each shot family, including attacking clears, fast drops, half smashes and jump smashes. It also tracks jumps, time spent fatigued, mean strokes per point and the longest rally. The scripted player has its own timing and steering delays. Use its results to compare builds.
 
-### Singles planner
+### Earlier singles planner results before ruleset 23
 
 | Tier | Scripted points | CPU points | CPU point share |
 | --- | ---: | ---: | ---: |

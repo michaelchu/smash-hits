@@ -1,7 +1,12 @@
 extends RefCounted
 
+# The first four values are the ordered room settings. MIXED_WOMAN swaps the
+# near-side roles in single-player doubles only.
+enum Pair { MEN, MIXED_MAN, WOMEN, OPEN, MIXED_WOMAN }
 const Profile := preload("res://src/players/player_profile.gd")
 const CLASSIC := 0
+const LINEUPS := ["Men’s Doubles", "Mixed Doubles", "Women’s Doubles", "Open"]
+const KEYS := [&"men", &"mixed_man", &"women", &"doubles", &"mixed_woman"]
 const ALL := [
 	preload("res://data/players/classic.tres"),
 	preload("res://data/players/rin.tres"),
@@ -25,3 +30,16 @@ static func player(id: int) -> Profile:
 
 static func slot(ids: PackedInt32Array, index: int) -> int:
 	return ids[index] if index >= 0 and index < ids.size() and valid(ids[index]) else CLASSIC
+
+
+static func cycle(pair: Pair, amount: int) -> Pair:
+	return posmod(pair + amount, LINEUPS.size()) as Pair
+
+
+static func classic_model(pair: Pair, seat: int) -> int:
+	match pair:
+		Pair.MEN:
+			return 0 if seat % 2 == 0 else 3
+		Pair.WOMEN:
+			return 2 if seat % 2 == 0 else 1
+	return -1

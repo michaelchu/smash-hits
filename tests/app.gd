@@ -221,7 +221,7 @@ func _mixed(app: Game, check: Callable) -> void:
 	_press(KEY_DOWN)
 	_press(KEY_RIGHT)
 	check.call(
-		app.menu.heading == "Mixed doubles" and app.menu.rows[2].id == &"play_as_woman",
+		app.menu.heading == "Mixed Doubles" and app.menu.rows[2].id == &"play_as_woman",
 		"Mixed lineup exposes both players"
 	)
 	_press(KEY_DOWN)
@@ -323,7 +323,7 @@ func _practice_rally(app: Game, check: Callable) -> void:
 		)
 		app._home()
 		if mode == &"doubles":
-			app.options.mixed = not app.options.mixed
+			app.options.change(&"lineup", 1)
 
 
 func _shared_controls(app: Game, check: Callable) -> void:
@@ -441,7 +441,7 @@ func _browser(root: Window, check: Callable) -> void:
 			app.menu.rows.size() == 4
 			and app.menu.rows[0].id == &"online_singles"
 			and app.menu.rows[1].id == &"online_doubles"
-			and app.menu.rows[2].id == &"players"
+			and app.menu.rows[2].id == &"online_player"
 			and app.menu.rows[3].id == &"back"
 		),
 		"Web offers private rooms without LAN"
@@ -520,7 +520,7 @@ func _doubles_room(app: Game, check: Callable) -> void:
 	room.humans = 3
 	room.profiles = PackedInt32Array([0, 1, 0, 0])
 	room.status = ""
-	room.mixed = true
+	room.division = Game.Simulation.Lineup.Pair.MIXED_MAN
 	app.lobby.link = room
 	app.lobby.refresh_room()
 	check.call(
@@ -558,10 +558,10 @@ func _doubles_room(app: Game, check: Callable) -> void:
 
 func _private_rooms(app: Game, check: Callable) -> void:
 	_press(KEY_ESCAPE)
-	app._choose(&"players", 1)
-	_press(KEY_RIGHT)
 	_press(KEY_DOWN)
-	_press(KEY_ENTER)
+	_press(KEY_RIGHT)
+	_press(KEY_UP)
+	_press(KEY_UP)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	var name := Game.Menu.Roster.player(app.lobby.athlete).title

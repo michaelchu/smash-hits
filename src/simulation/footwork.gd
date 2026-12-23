@@ -150,8 +150,7 @@ func jump() -> bool:
 	if airborne() or lunging() or recovery > 0.0 or energy < _config.jump_cost:
 		return false
 	_air_time = 2.0 * sqrt(2.0 * _config.jump_height / _config.gravity)
-	exertion += _config.jump_cost
-	energy = maxf(0.0, energy - _config.jump_cost)
+	_spend(_config.jump_cost)
 	return true
 
 
@@ -194,8 +193,7 @@ func start_lunge(target: Vector3, input: Vector2, defending := false) -> bool:
 		return false
 	if velocity.dot(direction) < -1.0:
 		return false
-	exertion += _config.lunge_cost
-	energy -= _config.lunge_cost
+	_spend(_config.lunge_cost)
 	# On a fast sideline return the shuttle travels toward us during the
 	# step. Follow the lane instead of chasing its earlier depth.
 	_lunge_direction = Vector3(signf(offset.x), 0, 0) if lateral else direction
@@ -207,7 +205,8 @@ func start_lunge(target: Vector3, input: Vector2, defending := false) -> bool:
 
 
 func _recover(seconds: float) -> void:
-	_recover_seconds = seconds
+	var fatigue := 1.0 - smoothstep(0.0, _config.fatigue_threshold, energy)
+	_recover_seconds = seconds * (1.0 + fatigue * _config.fatigue_recovery)
 	recovery = 1.0 if seconds > 0 else 0.0
 
 
@@ -429,11 +428,20 @@ func swing_active_at(seconds: float) -> bool:
 	return swing != &"" and seconds <= remaining + TIME_EPSILON
 
 
+func _spend(cost: float) -> void:
+	exertion += cost
+	energy = maxf(0.0, energy - cost)
+
+
 func strike(kind: StringName, point: Vector3) -> void:
 	cancel_swing()
 	contact = point
 	stroke = kind
 	stroke_age = 0.0
+	if _config.is_smash(kind):
+		_spend(_config.smash_cost)
+	elif kind in [&"drive", &"attack_clear"]:
+		_spend(_config.drive_cost)
 	if kind == &"serve":
 		return
 	var offset := Vector3(point.x - position.x, 0, point.z - position.z)
@@ -522,11 +530,11 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	_swing_time = maxf(0.0, _swing_time - dt)
 	_advance_jump(dt)
 	if _sprinting:
-		exertion += _config.sprint_drain * dt
-		energy = maxf(0.0, energy - _config.sprint_drain * dt)
+		_spend(_config.sprint_drain * dt)
 	elif not airborne() and not lunging():
-		var rest := 1.0 - clampf(velocity.length() / maxf(0.1, top_speed), 0.0, 1.0)
-		energy = minf(endurance, energy + rest * dt * _config.idle_recharge)
+		var pace := clampf(velocity.length() / maxf(0.1, top_speed), 0.0, 1.0)
+		_spend(_config.run_drain * pace * dt)
+		energy = minf(endurance, energy + (1.0 - pace) * dt * _config.idle_recharge)
 	# For a confirmed contact, strike() consumes the shot and starts recovery
 	# after shot resolution, including a hit exactly on the window boundary.
 	if lunging() and not contacting:

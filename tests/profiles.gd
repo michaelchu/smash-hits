@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Athlete := preload("res://src/presentation/athlete.gd")
 const Game := preload("res://src/simulation/match.gd")
 const Roster := preload("res://src/players/roster.gd")
 const App := preload("res://src/app/game.gd")
@@ -25,12 +26,13 @@ func run(check: Callable, root: Window) -> bool:
 			)
 		if who.woman:
 			women += 1
-	check.call(women == 4 and Roster.ALL.size() == 9, "Eight players and Classic")
+	check.call(women == 4 and Roster.ALL.size() == 9, "Eight players and Default")
 	_eligibility(check)
 	_attributes(check)
 	_pairs(check)
 	_protocol(check)
 	_season(check)
+	_portraits(check, root)
 	_menu(check, root)
 	return true
 
@@ -47,6 +49,8 @@ func _eligibility(check: Callable) -> void:
 			check.call(
 				(
 					Selection.allowed(&"doubles", seat, id)
+					and Selection.allowed(&"men", seat, id) == (classic or not woman)
+					and Selection.allowed(&"women", seat, id) == (classic or woman)
 					and (
 						Selection.allowed(&"mixed_man", seat, id)
 						== (classic or woman == (seat in [1, 2]))
@@ -201,6 +205,60 @@ func _protocol(check: Callable) -> void:
 	check.call(Lockstep._state_tag(a) != Lockstep._state_tag(b), "Fatigue is in comparison state")
 
 
+func _portraits(check: Callable, root: Window) -> void:
+	var app := Scene.instantiate() as App
+	app.settings_path = ""
+	app.career_path = ""
+	root.add_child(app)
+	# Cover every uniform, both mixed roles and all eight named profiles.
+	var named := [[2, 5, 6, 7], [2, 1, 3, 5], [1, 3, 4, 8], [8, 7, 6, 4], [3, 1, 2, 7]]
+	for pair in Roster.KEYS.size():
+		app.options.division = (
+			Roster.Pair.MIXED_MAN if pair == Roster.Pair.MIXED_WOMAN else pair as Roster.Pair
+		)
+		app.options.play_as_woman = pair == Roster.Pair.MIXED_WOMAN
+		for ids in [[0, 0, 0, 0], named[pair]]:
+			app.options.selection.saved[Roster.KEYS[pair]] = PackedInt32Array(ids)
+			app._choose(&"doubles", 1)
+			var portraits := app.menu.cards.portraits
+			app._choose(&"start", 1)
+			var court := app.court.view._actors
+			var players: Array[Athlete] = [court._human, court._cpu, court._ally, court._rival]
+			for i in 4:
+				var live := players[i].kit
+				var card := portraits.actors[i].kit
+				var label := "%s seat %d" % [Roster.KEYS[pair], i]
+				check.call(
+					(
+						card.profile_id == live.profile_id
+						and card._off_hand == live._off_hand
+						and card.skin.mesh == live.skin.mesh
+					),
+					"Portrait model " + label
+				)
+				check.call(card._jersey == live._original, "Portrait uniform " + label)
+				if live._paint and card._paint and (ids[i] or live._classic_model >= 0):
+					for key: StringName in [&"jersey", &"complexion", &"hair"]:
+						check.call(
+							(
+								card._paint.get_shader_parameter(key)
+								== live._paint.get_shader_parameter(key)
+							),
+							"Portrait " + String(key) + " " + label
+						)
+			app._home()
+	app.free()
+
+
+func _keys(app: App, keys: Array[Key]) -> void:
+	for code in keys:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = true
+		app.menu.handle(event)
+
+
 func _menu(check: Callable, root: Window) -> void:
 	var temp := DirAccess.create_temp("smash-profiles")
 	var app := Scene.instantiate() as App
@@ -209,15 +267,15 @@ func _menu(check: Callable, root: Window) -> void:
 	app.options.sound = false
 	root.add_child(app)
 	app._choose(&"singles", 1)
-	app._choose(&"players", 1)
-	app._choose(&"athlete", -1)
-	app._choose(&"back", 1)
-	check.call(app.options.lineup(&"singles")[0] == 0, "Back discards edits")
-	app._choose(&"players", 1)
-	app._choose(&"athlete", 1)
-	app._choose(&"slot", 1)
-	app._choose(&"athlete", 1)
-	app._choose(&"confirm_players", 1)
+	_keys(app, [KEY_RIGHT, KEY_ENTER, KEY_RIGHT, KEY_ENTER, KEY_UP])
+	check.call(app.menu.cards.seat == 1 and app.menu.page == &"singles", "Navigate singles cards")
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = app.menu.cards.bounds(1).get_center() + Vector2(102, 0)
+	app.menu.handle(click)
+	_keys(app, [KEY_ESCAPE, KEY_ESCAPE])
+	check.call(app.menu.cards.seat == -1 and app.menu.page == &"singles", "Return to settings")
 	var restored := App.Options.new()
 	restored.restore(app.settings_path)
 	check.call(
@@ -231,23 +289,56 @@ func _menu(check: Callable, root: Window) -> void:
 	)
 	app._home()
 	app._choose(&"doubles", 1)
-	app._choose(&"mixed", 1)
-	app._choose(&"players", 1)
-	for i in 4:
-		app._choose(&"athlete", 1)
-		app._choose(&"slot", 1)
-	app._choose(&"confirm_players", 1)
+	app._choose(&"lineup", 1)
+	_keys(app, [KEY_TAB])
+	for key: Key in [KEY_RIGHT, KEY_UP, KEY_LEFT, KEY_TAB]:
+		_keys(app, [KEY_ENTER, KEY_RIGHT, KEY_ENTER, key])
+	check.call(app.menu.cards.seat == -1, "Tab leaves the court")
 	app._choose(&"start", 1)
 	check.call(
 		app.options.lineup(&"doubles") == PackedInt32Array([2, 3, 1, 5]),
 		"Mixed slots filter players on both teams"
 	)
 	app._home()
+	app._choose(&"together", 1)
+	app._choose(&"local_lineup", 1)
+	app._choose(&"swap_keys", 1)
+	_keys(
+		app,
+		[
+			KEY_TAB,
+			KEY_RIGHT,
+			KEY_ENTER,
+			KEY_RIGHT,
+			KEY_ENTER,
+			KEY_LEFT,
+			KEY_UP,
+			KEY_ENTER,
+			KEY_RIGHT
+		]
+	)
+	check.call(app.menu.cards.ids == PackedInt32Array([0, 3, 1, 0]), "Edit local partner and CPU")
+	restored.restore(app.settings_path)
+	check.call(
+		restored.lineup(&"local_mixed") == PackedInt32Array([0, 1, 3, 0]), "Save local roles"
+	)
+	app._choose(&"start_local", 1)
+	check.call(
+		(
+			app.court.simulation.lineup.players[2].stats.id == 1
+			and app.court.simulation.cpu_feet.stats.id == 3
+		),
+		"Local cards reach both sides"
+	)
+	app._home()
 	for page: StringName in [&"training", &"tour", &"multiplayer"]:
 		app._choose(page, 1)
-		app._choose(&"players", 1)
-		app._choose(&"athlete", -1)
-		app._choose(&"confirm_players", 1)
+		if page == &"multiplayer":
+			app._choose(&"online_player", -1)
+		else:
+			app._choose(&"players", 1)
+			app._choose(&"athlete", -1)
+			app._choose(&"confirm_players", 1)
 		if page == &"training":
 			app._choose(&"drill", 1)
 		elif page == &"tour":
@@ -257,7 +348,7 @@ func _menu(check: Callable, root: Window) -> void:
 				"Tour assigns the drawn player"
 			)
 		else:
-			app._choose(&"local", 1)
+			app._choose(&"local_singles", 1)
 			app._choose(&"start_local", 1)
 		check.call(
 			app.court.simulation.human_feet.stats.id == 8, "Profile active in " + String(page)

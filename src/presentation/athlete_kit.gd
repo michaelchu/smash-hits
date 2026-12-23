@@ -35,6 +35,7 @@ var thumbs: Array[Node3D] = [Node3D.new(), Node3D.new()]
 
 var _original := 0
 var _jersey := -1
+var _classic_model := -1
 var _meshes: Dictionary[int, Mesh] = {}
 var _paint: ShaderMaterial
 var _grips: Array[Node3D] = [Node3D.new(), Node3D.new()]
@@ -97,14 +98,15 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 
 ## All four exports use the same bind pose. Swap only the painted mesh,
 ## keeping the live skeleton, IK targets and team colors.
-func equip(id: int, preview := -1) -> void:
-	if id == profile_id and preview == _jersey:
+func equip(id: int, preview := -1, classic_model := -1) -> void:
+	if id == profile_id and preview == _jersey and classic_model == _classic_model:
 		return
 	_jersey = preview
+	_classic_model = classic_model
 	var uniform := preview if preview >= 0 else _original
 	profile_id = id
 	var profile := Roster.player(id)
-	var source := uniform
+	var source := uniform if classic_model < 0 else classic_model
 	if id:
 		source = (1 if profile.left else 2) if profile.woman else (3 if profile.left else 0)
 	if not _meshes.has(source):
@@ -116,15 +118,17 @@ func equip(id: int, preview := -1) -> void:
 	_off_hand = source % 2
 	racket = _grips[1 - _off_hand]
 	if _paint:
-		_paint.set_shader_parameter("custom_kit", id != 0)
+		_paint.set_shader_parameter("custom_kit", id != 0 or source != uniform)
 		_paint.set_shader_parameter("old_kit", COLORS[source].srgb_to_linear())
 		_paint.set_shader_parameter("old_trim", COLORS[source % 2].srgb_to_linear())
 		_paint.set_shader_parameter("old_skin", SKIN[source].srgb_to_linear())
 		_paint.set_shader_parameter("old_hair", HAIR[source].srgb_to_linear())
 		_paint.set_shader_parameter("jersey", COLORS[uniform].srgb_to_linear())
 		_paint.set_shader_parameter("trim_color", COLORS[uniform % 2].srgb_to_linear())
-		_paint.set_shader_parameter("complexion", profile.skin.srgb_to_linear())
-		_paint.set_shader_parameter("hair", profile.hair.srgb_to_linear())
+		_paint.set_shader_parameter(
+			"complexion", (profile.skin if id else SKIN[uniform]).srgb_to_linear()
+		)
+		_paint.set_shader_parameter("hair", (profile.hair if id else HAIR[source]).srgb_to_linear())
 
 
 # Turn the hand around the shaft without changing the racket face.
@@ -175,7 +179,7 @@ func apply(forearm_length: float, capture: Pose = null) -> void:
 
 
 func display(snapshot: Pose) -> void:
-	equip(snapshot.profile_id)
+	equip(snapshot.profile_id, -1, snapshot.classic_model)
 	# The live animation pivots stay where they were when playback started.
 	for i in snapshot.bones.size():
 		rig.set_bone_pose(i, snapshot.bones[i])

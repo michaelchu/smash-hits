@@ -36,7 +36,7 @@ func invite(request string) string {
 func TestDoublesRuleset(t *testing.T) {
 	h := newDoubles()
 	for _, request := range []string{"CREATE 0", "JOIN ABCDEF 0", "RESUME ABCDEF token 1 0"} {
-		for _, suffix := range []string{"", " 21", " 23"} {
+		for _, suffix := range []string{"", " 23", " 25"} {
 			p := &visitor{player: newPlayer()}
 			if reason := h.enter(p, request+suffix); reason != "Incompatible doubles ruleset" || p.court != nil {
 				t.Fatalf("accepted or misclassified incompatible request %q: %s", request+suffix, reason)
@@ -134,13 +134,13 @@ func TestDoublesLobby(t *testing.T) {
 	send(t, b, notice("LEVEL 2"))
 	expect(t, b, notice("WARN Only the host can change this setting"))
 	action(t, clients, 0, "READY")
-	action(t, clients, 0, "MIXED 1")
+	action(t, clients, 0, "LINEUP 1")
 	send(t, b, notice("PROFILE 7"))
 	expect(t, b, notice("WARN Choose an available athlete for this slot"))
 	action(t, clients, 1, "PROFILE 8")
 	action(t, clients, 0, "LEVEL 2")
 	current = action(t, clients, 0, "FORMAT 1")
-	if s := current[0]; s.Ready != 0 || !s.Mixed || s.Level != 2 || s.Format != 1 || s.Profiles != [4]int{2, 0, 8, 0} {
+	if s := current[0]; s.Ready != 0 || s.Lineup != mixed || s.Level != 2 || s.Format != 1 || s.Profiles != [4]int{2, 0, 8, 0} {
 		t.Fatal("mixed lobby must clear readiness and preserve legal players")
 	}
 	send(t, a, notice("START"))
@@ -158,6 +158,7 @@ func TestDoublesLobby(t *testing.T) {
 func TestSeatSwitchAndHostMigration(t *testing.T) {
 	_, clients, current := openCourt(t, 3)
 	old := current[0].Token
+	action(t, clients, 0, "LINEUP 3")
 	action(t, clients, 0, "PROFILE 3")
 	current = action(t, clients, 0, "SEAT 3")
 	if current[0].Host != 3 || current[0].Slot != 3 || current[0].Humans != 14 {
@@ -347,11 +348,17 @@ func TestProfileEligibility(t *testing.T) {
 			t.Fatal("out-of-range athlete accepted")
 		}
 		for profile, mask := range mixedSeats {
-			c.Mixed = false
+			c.Lineup = openLineup
 			if !c.suitable(seat, profile) {
 				t.Fatalf("open seat %d rejected profile %d", seat, profile)
 			}
-			c.Mixed = true
+			for lineup, flag := range map[int]byte{men: 1, women: 2} {
+				c.Lineup = lineup
+				if c.suitable(seat, profile) != (mask&flag != 0) {
+					t.Fatalf("lineup %d seat %d disagrees with roster for profile %d", lineup, seat, profile)
+				}
+			}
+			c.Lineup = mixed
 			if c.suitable(seat, profile) != (mask&(1<<seat) != 0) {
 				t.Fatalf("mixed seat %d disagrees with roster for profile %d", seat, profile)
 			}

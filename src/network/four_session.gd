@@ -12,7 +12,7 @@ var cpu := 0
 var ready_mask := 0
 var votes := 0
 var level := 1
-var mixed := false
+var division := Lockstep.Roster.Pair.MEN
 var quality := "Connecting"
 var reconnecting := false
 var swaps := PackedInt32Array([-1, -1, -1, -1])
@@ -112,8 +112,8 @@ func set_level(id: int) -> void:
 	_send_control("LEVEL %d" % id)
 
 
-func set_mixed(enabled: bool) -> void:
-	_send_control("MIXED %d" % int(enabled))
+func set_lineup(pair: Lockstep.Roster.Pair) -> void:
+	_send_control("LINEUP %d" % pair)
 
 
 func begin() -> void:
@@ -220,7 +220,7 @@ func _apply_state(state: Dictionary) -> bool:
 			"humans",
 			"cpu",
 			"level",
-			"mixed",
+			"lineup",
 			"format",
 			"seed",
 			"round",
@@ -237,6 +237,7 @@ func _apply_state(state: Dictionary) -> bool:
 		or not int(state.host) in range(4)
 		or not int(state.format) in range(Board.Format.size())
 		or not int(state.level) in range(3)
+		or not int(state.lineup) in range(Lockstep.Roster.LINEUPS.size())
 	):
 		return false
 	var ids := PackedInt32Array(state.profiles)
@@ -256,7 +257,7 @@ func _apply_state(state: Dictionary) -> bool:
 	humans = int(state.humans)
 	cpu = int(state.cpu)
 	level = int(state.level)
-	mixed = state.mixed
+	division = int(state.lineup) as Lockstep.Roster.Pair
 	mode = int(state.format) as Board.Format
 	seed_value = int(state.seed)
 	status = ""
@@ -355,12 +356,5 @@ func _step(dt: float, game: Simulation, bundle: PackedByteArray) -> bool:
 
 func create_match() -> Simulation:
 	return Simulation.new(
-		seed_value,
-		null,
-		mode,
-		level,
-		0,
-		Simulation.Kind.DOUBLES,
-		Simulation.Lineup.Pair.MIXED_MAN if mixed else Simulation.Lineup.Pair.OPEN,
-		profiles
+		seed_value, null, mode, level, 0, Simulation.Kind.DOUBLES, division, profiles
 	)

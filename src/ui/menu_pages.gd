@@ -90,11 +90,21 @@ static func branch(menu: Menu, page: StringName, focus := 0) -> void:
 			items.assign(
 				[
 					Menu.Entry.new(&"singles", "Singles", "1 vs 1"),
-					Menu.Entry.new(&"doubles", "Doubles", "Open / Mixed")
+					Menu.Entry.new(&"doubles", "Doubles", "Men’s · Mixed · Women’s · Open")
 				]
 			)
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(page, title, note, items, PackedStringArray(), focus)
+
+
+static func lineup_entry(id: StringName, division: Menu.Roster.Pair) -> Menu.Entry:
+	var hints := [
+		"Two men on each team.",
+		"One woman and one man on each team.",
+		"Two women on each team.",
+		"Choose any combination of players."
+	]
+	return Menu.Entry.new(id, "Division", Menu.Roster.LINEUPS[division], hints[division], true)
 
 
 static func setup(
@@ -110,17 +120,13 @@ static func setup(
 		note = "Keep the shuttle in play. No scoring."
 	if doubles:
 		note = "You are Player 1. Your partner is Player 3."
-		items.append(
-			Menu.Entry.new(
-				&"mixed",
-				"Lineup",
-				"Mixed" if options.mixed else "Open",
-				"Mixed pairs one woman and one man on each team.",
-				true
-			)
+		title = (
+			"Open Doubles"
+			if options.division == Menu.Roster.Pair.OPEN
+			else Menu.Roster.LINEUPS[options.division]
 		)
+		items.append(lineup_entry(&"lineup", options.division))
 		if options.mixed:
-			title = "Mixed doubles"
 			if options.play_as_woman:
 				note = "You are Player 3. Your partner is Player 1."
 			items.append(
@@ -140,9 +146,9 @@ static func setup(
 			)
 		)
 	if not roster[1] or (doubles and not roster[3]):
-		var label := "Opponents" if doubles else "Opponent"
+		var label := "CPU style"
 		if doubles and (roster[1] or roster[3]):
-			label = "Classic rival"
+			label = "Default CPU style"
 		items.append(
 			Menu.Entry.new(
 				&"style", label, Tactics.STYLES[options.style], STYLE_TIPS[options.style], true
@@ -160,14 +166,12 @@ static func setup(
 	var rival := Options.Selection.Roster.player(roster[1]).title
 	if not doubles and roster[1]:
 		note = "%s   vs   %s" % [you, rival]
-	items.append(Menu.Entry.new(&"players", "Players", you, "Choose an athlete for each position."))
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(mode, title, note, items, PackedStringArray(), selection)
-	for i in roster.size():
-		var role := "CPU"
-		if i == 0:
-			role = "Player 3" if doubles and options.mixed and options.play_as_woman else "Player 1"
-		menu.preview.append(role + "|" + Options.Selection.Roster.player(roster[i]).title)
+	var labels := PackedStringArray(["You", "Opponent"])
+	if doubles:
+		labels = PackedStringArray(["You", "Opponent 1", "Partner", "Opponent 2"])
+	menu.show_cards(roster, labels, options.pairing if doubles else Menu.Roster.Pair.OPEN)
 
 
 static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:

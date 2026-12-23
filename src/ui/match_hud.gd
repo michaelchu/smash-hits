@@ -48,6 +48,8 @@ func _draw() -> void:
 			block((size.x - width) * 0.5, 24, width, 46, PANEL)
 			center(frame.hint, size.x * 0.5, 54, 18, MINT, bold)
 		return
+	if not frame.game_over and frame.summary.is_empty():
+		_stamina()
 	if frame.local_second >= 0 and not frame.game_over:
 		for i in 2:
 			var seat := 0 if i == 0 else frame.local_second
@@ -81,6 +83,33 @@ func _draw() -> void:
 		return
 	if frame.summary.is_empty() and not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
+
+
+func _stamina() -> void:
+	if frame.local_second >= 0 or (frame.versus and frame.network_side < 0):
+		_energy_bar(24, 0, "P1  STAMINA")
+		_energy_bar(size.x - 276, maxi(1, frame.local_second), "P2  STAMINA")
+	else:
+		var seat := frame.network_seat if frame.network_seat >= 0 else maxi(0, frame.network_side)
+		_energy_bar(24, seat, "STAMINA")
+
+
+func _energy_bar(x: float, seat: int, title: String) -> void:
+	var y := size.y - 90
+	var energy := frame.energy(seat)
+	var tired := energy < frame.fatigue_threshold
+	var tint := Color("ff8975") if tired else MINT
+	block(x, y, 252, 66, PANEL)
+	label(title, x + 16, y + 26, 14, PAPER, bold)
+	if tired:
+		label("TIRED", x + 132, y + 26, 13, tint, bold)
+	var percent := "%d%%" % floori(energy * 100.0 + 0.00001)
+	label(percent, x + 236 - measure(percent, 17, bold), y + 26, 17, tint, bold)
+	block(x + 16, y + 39, 220, 10, LINE)
+	block(x + 16, y + 39, roundf(energy * 220), 10, tint)
+	var mark := x + 16 + roundf(frame.fatigue_threshold * 220)
+	block(mark - 2, y + 37, 4, 14, INK)
+	block(mark - 1, y + 36, 2, 16, PAPER)
 
 
 func _four_overlay() -> void:
@@ -224,8 +253,6 @@ func _practice() -> void:
 	block(150, 69, 1, 59, LINE)
 	center(str(frame.strokes), 87, 119, 32, PAPER, bold)
 	center(str(frame.best_rally), 213, 119, 32, MINT, bold)
-	block(24, 140, 252, 4, LINE)
-	block(24, 140, roundf(frame.near_pose.energy * 252), 4, MINT)
 
 
 func _score() -> void:
@@ -272,15 +299,6 @@ func _score() -> void:
 			str(frame.score[side]), x + 225, top + 30, 26, INK if side == serving else PAPER, bold
 		)
 	block(x + 4, y + 73, 194, 1, LINE)
-	if not frame.versus and frame.network_seat < 0 and frame.local_second < 0:
-		block(x, y + 116, 252, 4, LINE)
-		block(
-			x,
-			y + 116,
-			roundf(frame.near_pose.energy * 252),
-			4,
-			MINT if frame.near_pose.energy >= frame.fatigue_threshold else GOLD
-		)
 	var target: int = [21, 15, 11][frame.format]
 	var lead := maxi(frame.score.x, frame.score.y)
 	if not frame.game_over and lead >= target - 1:
@@ -315,19 +333,27 @@ func _pair_score(team: int, x: float, y: float) -> void:
 		x += 70
 
 
+func _division_name() -> String:
+	if frame.mixed:
+		return "MIXED DOUBLES"
+	if frame.division == Roster.Pair.OPEN:
+		return "OPEN DOUBLES"
+	return Roster.LINEUPS[frame.division].to_upper()
+
+
 func _shot() -> void:
 	var x := size.x - 256
 	if frame.ready:
 		block(x, 24, 232, 118, PANEL)
 		wordmark(x + 16, 52, 21)
 		if frame.local_second >= 0:
-			label("LOCAL DOUBLES", x + 18, 82, 15, SOFT, bold)
+			label(_division_name(), x + 18, 82, 15, SOFT, bold)
 			label(
 				"TOGETHER" if frame.local_second == 2 else "VERSUS", x + 18, 116, 18, PAPER, italic
 			)
 			return
 		if frame.network_seat >= 0:
-			label("MIXED DOUBLES" if frame.mixed else "ONLINE DOUBLES", x + 18, 82, 15, SOFT, bold)
+			label(_division_name(), x + 18, 82, 15, SOFT, bold)
 			label(
 				(Card.PLAYERS[frame.server_id] + " serves").to_upper(),
 				x + 18,
@@ -358,8 +384,8 @@ func _shot() -> void:
 				bold
 			)
 		else:
-			var mode := "DOUBLES" if frame.doubles else "SINGLES"
-			label("COURT 01      /      " + mode, x + 18, 126, 13, SOFT, bold)
+			var mode := _division_name() if frame.doubles else "COURT 01      /      SINGLES"
+			label(mode, x + 18, 126, 13, SOFT, bold)
 		return
 	if frame.strokes == 0:
 		return

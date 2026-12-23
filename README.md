@@ -1,6 +1,6 @@
 # Smash Hits
 
-A 3D badminton game built with standard Godot 4.8, typed GDScript and original Blender models. Play on Court 01 in singles, open or mixed doubles, practice, a three-event tour or two-player matches.
+A 3D badminton game built with standard Godot 4.8, typed GDScript and original Blender models. Play on Court 01 in singles, four doubles divisions, practice, a three-event tour or two-player matches.
 
 | Doubles on Court 01 | Singles replay at half speed |
 | :---: | :---: |
@@ -29,7 +29,7 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 
 | During play | Keys |
 | --- | --- |
-| Move, sprint | WASD, hold Shift |
+| Move | WASD, hold a direction to sprint automatically |
 | Aim during a swing | A / D left or right, W / S deeper or shorter |
 | Aim a serve | Hold Space or K, aim with WASD, release |
 | Receive, quick Hit or continue | Tap Space |
@@ -50,13 +50,13 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | Seek in replay, step one tick while paused | ← and → |
 | Return from replay | T or Esc |
 
-Before the first serve in a singles friendly, **F** changes format, **C** changes a Classic opponent’s style and **V** changes difficulty. The [two-player guide](docs/network.md) lists separate keys for a shared keyboard and explains how to host or join on a trusted private network.
+Before the first serve in a singles friendly, **F** changes format, **C** changes a Default opponent’s style and **V** changes difficulty. The [two-player guide](docs/network.md) lists separate keys for a shared keyboard and explains how to host or join on a trusted private network.
 
 ## Modes
 
-- **[Players](docs/players.md)** lets you choose eight named athletes or Classic. In match setup, open **Players**, choose a position and player, then **Save lineup**.
+- **[Players](docs/players.md)** lets you choose eight named athletes or Default. Click the arrows on a court card, or press **Tab**, move with the arrow keys and press **Enter** to edit. Changes save automatically.
 - **[Singles](docs/opponents.md#singles)** offers five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). Watch for a fast drop if you stay deep. On Normal and Hard, the CPU learns which corners give you trouble during the match.
-- **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Lineup → Mixed** to play as Player 3 (woman) or Player 1 (man). Your teammate covers the net when you attack from the back and defends beside you after a lift.
+- **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Men’s Doubles**, **Mixed Doubles**, **Women’s Doubles** or **Open** under **Division**. Your teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
 - **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. On Mac, [Two keyboards](docs/network.md#two-keyboards-on-mac) lets both players use WASD and identical shot keys. Singles and doubles support a shared keyboard. Singles also supports a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.

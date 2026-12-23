@@ -96,7 +96,13 @@ func _singles() -> void:
 			int(KEY_D in held) - int(KEY_A in held), int(KEY_S in held) - int(KEY_W in held)
 		)
 		var aim := move.x
-		court.simulation.step(DT, move.normalized(), aim, action, KEY_SHIFT in held)
+		court.simulation.step(
+			DT,
+			move.normalized(),
+			aim,
+			action,
+			Game.Court.Human.auto_sprint(court.simulation.human_feet, move.normalized())
+		)
 		court._present(DT)
 		if i % 2:
 			await process_frame

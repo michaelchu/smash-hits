@@ -34,6 +34,9 @@ func _init(base: Config, index: int) -> void:
 	motion.landing_recovery /= agility
 	motion.jump_height *= 1.0 + base.movement_range.z * athlete.scale_for(STAT.JUMP)
 	motion.sprint_drain *= 1.0 - stamina
+	motion.run_drain *= 1.0 - stamina
+	motion.smash_cost *= 1.0 - stamina
+	motion.drive_cost *= 1.0 - stamina
 	motion.jump_cost *= 1.0 - stamina
 	motion.lunge_cost *= 1.0 - stamina
 	recovery += stamina

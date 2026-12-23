@@ -9,6 +9,7 @@ const ORIGIN := Vector3(0, 0, 4.1)
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_stamina(check)
 	_sprint_chase(check)
 	var config := Config.new()
 	var feet := Footwork.new(config, 1, config.human_speed)
@@ -273,6 +274,30 @@ func _recovery(check: Callable) -> bool:
 		"No second stroke during follow-through"
 	)
 	return true
+
+
+func _stamina(check: Callable) -> void:
+	var config := Match.DEFAULTS.duplicate() as Config
+	var feet := Footwork.new(config, 1, config.human_speed)
+	feet.reset(ORIGIN)
+	_run(feet, Vector2.RIGHT, 45)
+	check.call(
+		feet.energy < 1.0 and feet.exertion > 0, "Sustained running costs energy without a sprint"
+	)
+	var reserve := feet.energy
+	_run(feet, Vector2.ZERO, 48)
+	check.call(feet.energy > reserve and feet.energy <= 1.0, "Resting restores energy gradually")
+	feet.reset(ORIGIN)
+	feet.strike(&"drive", ORIGIN + Vector3.UP)
+	check.call(is_equal_approx(feet.energy, 1.0 - config.drive_cost), "Drive pays once at contact")
+	_run(feet, Vector2.ZERO, 4)
+	var fresh := feet.recovery
+	feet.reset(ORIGIN)
+	feet.energy = 0.01
+	feet.strike(&"drive", ORIGIN + Vector3.UP)
+	check.call(feet.energy == 0.0, "Attack cannot spend below zero")
+	_run(feet, Vector2.ZERO, 4)
+	check.call(feet.recovery > fresh, "Fatigue prolongs recovery for the same contact")
 
 
 func _sprint_chase(check: Callable) -> void:

@@ -62,6 +62,7 @@ const INTERVAL := 1.0 / RATE
 @export_group("Footwork")
 @export var acceleration := 32.0
 @export var braking := 43.0
+@export var auto_sprint_threshold := 0.7
 @export var sprint_ratio := 1.27
 @export var sprint_acceleration_ratio := 1.20
 @export var cpu_sprint_ratio := 1.18
@@ -113,11 +114,16 @@ const INTERVAL := 1.0 / RATE
 @export var jump_queue_ratio := 0.4
 @export var smash_plant_penalty := 0.10
 @export var landing_recovery := 0.19
-@export var sprint_drain := 0.115
-@export var idle_recharge := 0.18
+@export var run_drain := 0.085
+@export var smash_cost := 0.085
+@export var drive_cost := 0.045
+@export var fatigue_recovery := 0.65
+@export var fatigue_penalty := 0.38
+@export var sprint_drain := 0.145
+@export var idle_recharge := 0.05
 @export var jump_cost := 0.16
 @export var lunge_cost := 0.08
-@export var fatigue_threshold := 0.28
+@export var fatigue_threshold := 0.38
 
 @export_group("Contact")
 @export var attack_reach_ratio := 0.65
@@ -134,7 +140,7 @@ const INTERVAL := 1.0 / RATE
 @export var safe_spread_ratio := 0.38
 @export var rescue_spread_ratio := 0.32
 @export var attack_spread_ratio := 1.12
-@export var cpu_spread_ratio := Vector3(1.15, 1.0, 0.8)
+@export var cpu_spread_ratio := Vector3(1.06, 1.0, 0.94)
 
 ## Each pair is depth (m) and time (s). Drops use a floor-level reference
 ## duration and smashes specify maximum depth and duration.
@@ -183,10 +189,10 @@ const INTERVAL := 1.0 / RATE
 @export var fast_drop := Vector2(2.4, 1.10)
 @export_range(0.5, 1.0) var half_smash_pace := 0.72
 @export var half_smash_height := 2.2
-@export var singles_awareness := Vector3(0.3, 0.65, 0.95)
-@export var singles_learning := Vector3(0.0, 0.55, 1.0)
-@export var singles_variation := Vector3(0.45, 0.23, 0.12)
-@export var cpu_jump_chance := Vector3(0.025, 0.12, 0.23)
+@export var singles_awareness := Vector3(0.54, 0.65, 0.76)
+@export var singles_learning := Vector3(0.0, 0.55, 0.85)
+@export var singles_variation := Vector3(0.30, 0.23, 0.18)
+@export var cpu_jump_chance := Vector3(0.08, 0.12, 0.17)
 @export var singles_recovery_shift := 0.85
 @export var cpu_jump_reserve := 0.35
 
@@ -194,15 +200,15 @@ const INTERVAL := 1.0 / RATE
 @export var doubles_serve_delay := 1.25
 @export var doubles_call_duration := 1.2
 ## Components correspond to Easy, Normal and Hard.
-@export var doubles_shift := Vector3(0.35, 0.7, 1.0)
-@export var doubles_defense_time := Vector3(0.56, 0.455, 0.405)
-@export var doubles_transition := Vector3(0.32, 0.20, 0.12)
+@export var doubles_shift := Vector3(0.66, 0.7, 0.80)
+@export var doubles_defense_time := Vector3(0.465, 0.455, 0.445)
+@export var doubles_transition := Vector3(0.215, 0.20, 0.17)
 @export var high_serve_hold := 0.5
 @export var flick_share := Vector2(0.14, 0.8)
 @export var flick_weights := Vector3(0.3, 0.35, 0.18)
 @export var serve_memory_weight := 0.45
-@export var doubles_short_serve := Vector3(0.65, 0.8, 0.9)
-@export var doubles_awareness := Vector3(0.35, 0.7, 0.95)
+@export var doubles_short_serve := Vector3(0.75, 0.8, 0.85)
+@export var doubles_awareness := Vector3(0.65, 0.70, 0.82)
 ## Shot multipliers for clear, drop, smash and drive, respectively.
 @export var doubles_shot_bias := Vector4(0.4, 0.9, 1.8, 1.65)
 @export var doubles_rotation_gap := 0.65
@@ -210,14 +216,14 @@ const INTERVAL := 1.0 / RATE
 
 @export_group("Opponent")
 ## Each triplet is Easy, Normal, Hard. Reaction and replanning use seconds.
-@export var cpu_smash_reaction_ratio := 0.75
+@export var cpu_smash_reaction_ratio := Vector3(0.75, 0.75, 0.6)
 @export var cpu_smash_preparation_ratio := 0.62
-@export var cpu_reaction := Vector3(0.32, 0.22, 0.145)
-@export var cpu_replan := Vector3(0.19, 0.105, 0.065)
+@export var cpu_reaction := Vector3(0.245, 0.22, 0.195)
+@export var cpu_replan := Vector3(0.125, 0.105, 0.092)
 ## Interception error in metres and aim error as a fraction of shot width.
-@export var cpu_line_error := Vector3(0.35, 0.18, 0.08)
-@export var cpu_read_error := Vector3(0.72, 0.36, 0.13)
-@export var cpu_aim_error := Vector3(0.30, 0.15, 0.06)
+@export var cpu_line_error := Vector3(0.23, 0.18, 0.14)
+@export var cpu_read_error := Vector3(0.44, 0.36, 0.30)
+@export var cpu_aim_error := Vector3(0.19, 0.15, 0.12)
 
 @export_group("Player ratings")
 ## Top speed, agility and jump height at the rating extremes.

@@ -5,8 +5,8 @@
 #import <IOKit/hidsystem/IOHIDLib.h>
 #include <unistd.h>
 
-// HID usages in wire order: A D W S left/right Shift Space J K L I O.
-static const uint32_t keys[] = {4, 7, 26, 22, 225, 229, 44, 13, 14, 15, 12, 18};
+// HID usages in wire order: A D W S (two reserved slots) Space J K L I O.
+static const uint32_t keys[] = {4, 7, 26, 22, 0, 0, 44, 13, 14, 15, 12, 18};
 static IOHIDDeviceRef seats[2];
 static pid_t parent;
 
@@ -24,7 +24,7 @@ static void removed(void *context, IOReturn result, void *sender, IOHIDDeviceRef
 static void route(IOHIDDeviceRef device, uint32_t usage, bool down) {
     unsigned index = 0;
     while (index < 12 && keys[index] != usage) index++;
-    if (index == 12) return;
+    if (!usage || index == 12) return;
 
     if (!seats[1]) {
         if (down && index == 6 && device != seats[0]) {

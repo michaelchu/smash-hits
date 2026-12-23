@@ -236,7 +236,7 @@ func _tick() -> int:
 	var move := _solo.movement()
 	var aim := _solo.aim()
 	var action := _solo.take_action()
-	var sprint := _solo.sprinting()
+	var sprint := Human.auto_sprint(_game.human_feet, move)
 	var start := Time.get_ticks_usec()
 	_game.step(DT, move, aim, action, sprint)
 	return Time.get_ticks_usec() - start

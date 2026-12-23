@@ -85,9 +85,9 @@ static func draw(c: Canvas, browser: bool, swapped: bool, partners: bool) -> voi
 		270,
 		tints
 	)
-	_row(c, "Sprint", ["Shift", "C", "N"], 312, tints)
 	for i in ACTIONS.size():
-		_row(c, LABELS[i], shot_keys(ACTIONS[i]), 354 + i * 42, tints)
+		_row(c, LABELS[i], shot_keys(ACTIONS[i]), 312 + i * 42, tints)
+	c.label("Tap to adjust your position. Hold a direction to sprint.", 80, 608, 17, Canvas.MINT)
 	c.block(80, 635, 638, 1, Canvas.LINE)
 	c.label("Tap serve for a flick. Hold for 0.5 seconds for a high serve.", 80, 665, 17)
 	c.label("Hold a shot to aim. Release when the cue turns green.", 80, 691, 17)
@@ -113,7 +113,7 @@ static func draw(c: Canvas, browser: bool, swapped: bool, partners: bool) -> voi
 		"BEFORE FIRST SERVE   /   SINGLES FRIENDLY",
 		[
 			["F / V", "Format / difficulty"],
-			["C", "Classic opponent style"],
+			["C", "Default opponent style"],
 		]
 	)
 	c.block(796, 512, 402, 1, Canvas.LINE)

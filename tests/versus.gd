@@ -32,13 +32,13 @@ func run(check: Callable, root: Window) -> bool:
 
 func _inputs(check: Callable) -> void:
 	var keys := Keyboard.new()
-	for key: Key in [KEY_D, KEY_W, KEY_C, KEY_LEFT, KEY_DOWN, KEY_Q, KEY_P, KEY_T, KEY_L]:
+	for key: Key in [KEY_D, KEY_W, KEY_C, KEY_N, KEY_LEFT, KEY_DOWN, KEY_Q, KEY_P, KEY_T, KEY_L]:
 		keys.capture(_key(key))
 	var a := keys.command(0)
 	var b := keys.command(1)
 	check.call(
 		(
-			a.sprint
+			not a.sprint
 			and not b.sprint
 			and a.movement.is_equal_approx(Vector2(1, -1).normalized())
 			and b.movement == -a.movement
@@ -202,6 +202,18 @@ func _menus(check: Callable, root: Window) -> void:
 	for tick in roundi(court.simulation.serve_remaining / DT):
 		court._physics_process(DT)
 	check.call(court.frame.live and court.frame.strokes == 1, "Player 1 starts a local match")
+	court._unhandled_input(_key(KEY_W))
+	court._unhandled_input(_key(KEY_DOWN))
+	court._physics_process(DT)
+	var near := court.simulation.human_feet
+	var far := court.simulation.cpu_feet
+	check.call(near.energy == 1 and far.energy == 1, "Small steps preserve energy")
+	for tick in 25:
+		court._physics_process(DT)
+	check.call(near.energy < 1 and far.energy < 1, "Both players sprint automatically on long runs")
+	check.call(
+		not App.Court.Human.auto_sprint(near, Vector2.DOWN), "Reversing direction stops sprinting"
+	)
 	app._input(_key(KEY_ESCAPE))
 	check.call(
 		app.menu.page == &"pause" and not court.is_physics_processing(), "Local match can pause"
@@ -226,8 +238,8 @@ func _dual(check: Callable, root: Window) -> void:
 	for side in 2:
 		var cmd := keys.command(side)
 		check.call(
-			cmd.sprint and cmd.movement == Vector2.UP and cmd.action == &"charge_smash",
-			"Both keyboards hold W, Shift and L"
+			not cmd.sprint and cmd.movement == Vector2.UP and cmd.action == &"charge_smash",
+			"Both keyboards ignore Shift while holding W and L"
 		)
 	keys.receive(0x82)
 	keys.receive(0x89)
@@ -325,16 +337,30 @@ func _doubles(check: Callable, root: Window, dual: bool, together: bool) -> void
 	if dual:
 		app._choose(&"dual", 1)
 	check.call(app.menu.page == (&"dual" if dual else &"local"), "Correct keyboard setup")
+	for label: String in ["Men’s Doubles", "Mixed Doubles", "Women’s Doubles", "Open"]:
+		check.call(app.menu.rows[1].value == label, "Local lineup " + label)
+		if label != "Open":
+			app._choose(&"first_keys", 1)
+			app._choose(&"second_keys", 1)
+			var expected := {
+				"Men’s Doubles": [2, 5], "Mixed Doubles": [2, 1], "Women’s Doubles": [1, 3]
+			}
+			check.call(
+				app.lobby.local_profiles == PackedInt32Array(expected[label]),
+				"Eligible players for " + label
+			)
+			app._choose(&"local_lineup", 1)
 	app._choose(&"first_keys", 1)
 	app._choose(&"second_keys", 1)
 	app._choose(&"swap_keys", 1)
 	check.call(
-		app.menu.rows[2].value == "Teo Park" and app.menu.rows[3].value == "Rin Vale",
+		app.menu.rows[3].value == "Teo Park" and app.menu.rows[4].value == "Rin Vale",
 		"Swap keyboards preserves distinct player choices"
 	)
 	var second := 2 if together else 1
 	check.call(
-		app.menu.preview[second] == "Player 2|Teo Park", "Court places Player 2 on the correct team"
+		app.menu.cards.roles[second] == "Player 2" and app.menu.cards.ids[second] == 2,
+		"Court places Player 2 on the correct team"
 	)
 	if dual:
 		court.dual = TestKeys.new()
@@ -351,6 +377,13 @@ func _doubles(check: Callable, root: Window, dual: bool, together: bool) -> void
 		court.frame.doubles and court.frame.local_second == second and not court.link,
 		"Local doubles starts offline"
 	)
+	court.frame.ally_pose.energy = 0.27
+	court.frame.rival_pose.energy = 0.62
+	check.call(
+		court.frame.energy(2) == 0.27 and court.frame.energy(3) == 0.62,
+		"Stamina follows the individual doubles seat"
+	)
+	court._present(0.0)
 	for id in 4:
 		var feet := game.lineup.players[id]
 		check.call(

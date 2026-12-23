@@ -3,7 +3,6 @@ extends RefCounted
 ## Stable athlete IDs. Parity selects the scoring side. XOR 2 selects
 ## a doubles partner. Every participant uses the same physical feet.
 enum Kind { SINGLES, DOUBLES, VERSUS }
-enum Pair { OPEN, MIXED_MAN, MIXED_WOMAN }
 
 const Rules := preload("res://src/simulation/rules.gd")
 const Seats := preload("res://src/simulation/seats.gd")
@@ -21,6 +20,7 @@ const Tactics := preload("res://src/controllers/tactics.gd")
 const Movement := preload("res://src/simulation/movement.gd")
 const Shots := preload("res://src/simulation/shots.gd")
 
+const Pair := Roster.Pair  # gdlint:ignore=constant-name
 const ALLY := 2
 const PARTNER_LEVEL := Tactics.Difficulty.NORMAL
 
@@ -102,7 +102,7 @@ func net_specialist(team: int) -> int:
 		var edge := Roster.player(first).front_score() - Roster.player(second).front_score()
 		if edge != 0:
 			return team if edge > 0 else team + 2
-	if pair == Pair.OPEN:
+	if pair not in [Pair.MIXED_MAN, Pair.MIXED_WOMAN]:
 		return -1
 	if team == 1:
 		return 1

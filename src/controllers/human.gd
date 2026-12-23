@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Feet := preload("res://src/simulation/footwork.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const ACTIONS := [
 	&"serve",
@@ -82,12 +83,14 @@ func aim() -> float:
 	return Input.get_axis(&"move_left", &"move_right")
 
 
-func sprinting() -> bool:
-	return Input.is_action_pressed(&"sprint")
-
-
 func command() -> Command:
 	var action := take_action()
 	if action in [&"format", &"restart", &"style", &"level"]:
 		action = &""
-	return Command.new(movement(), aim(), action, sprinting())
+	return Command.new(movement(), aim(), action)
+
+
+## Use speed along the requested direction so a tap or a reversal starts at normal pace.
+static func auto_sprint(feet: Feet, move: Vector2) -> bool:
+	var speed := Vector2(feet.velocity.x, feet.velocity.z).dot(move)
+	return feet.top_speed > 0 and speed >= feet.top_speed * feet.stats.motion.auto_sprint_threshold

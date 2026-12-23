@@ -3,6 +3,7 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const Cards := preload("res://src/ui/court_cards.gd")
 const Help := preload("res://src/ui/how_to_play.gd")
 const RoomCard := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
@@ -31,21 +32,20 @@ class Entry:
 var room: RoomCard
 var browser := OS.has_feature("web")
 var athlete_id := 0
-var slot := 0
-var team := PackedInt32Array()
-var blue_first := false
 var swapped_keys := false
 var partners := false
 var pair_labels := PackedStringArray()
 var paired_count := -1
 var page: StringName
 var trail := ""
-var preview := PackedStringArray()
+var cards := Cards.new()
+var settings_saved := true
 var heading: String
 var subtitle: String
 var rows: Array[Entry] = []
 var selected := 0
 var details := PackedStringArray()
+var _portraits: Cards.Portraits
 var _veil := GradientTexture2D.new()
 var _arrival := 0.0
 
@@ -69,6 +69,16 @@ func _ready() -> void:
 	_veil.fill_to = Vector2.RIGHT
 
 
+func show_cards(ids: PackedInt32Array, roles: PackedStringArray, division: Roster.Pair) -> void:
+	if not _portraits:
+		_portraits = Cards.Portraits.new()
+		add_child(_portraits)
+	_portraits.configure(ids, division)
+	cards.ids = ids
+	cards.roles = roles
+	cards.portraits = _portraits
+
+
 func show_page(
 	id: StringName,
 	title: String,
@@ -79,7 +89,7 @@ func show_page(
 ) -> void:
 	if page != id:
 		_arrival = 0.0
-	preview.clear()
+	cards = Cards.new()
 	page = id
 	heading = title
 	subtitle = note
@@ -133,7 +143,7 @@ func cancel_requested(event: InputEvent) -> bool:
 
 
 func handle(event: InputEvent) -> void:
-	if not visible or rows.is_empty():
+	if not visible or rows.is_empty() or (not cards.ids.is_empty() and _card_input(event)):
 		return
 	if event is InputEventMouse:
 		var at: Vector2 = event.position
@@ -193,8 +203,8 @@ func _draw() -> void:
 	else:
 		wordmark(LEFT, 69, 22)
 		label(trail, 300, 67, 15, MINT, bold)
-		if not preview.is_empty():
-			_preview()
+		if not cards.ids.is_empty():
+			cards.draw(self)
 		label(heading, LEFT, 144, 45, PAPER, italic)
 	label(subtitle, LEFT + 2, 182, 18, SOFT)
 	if page == &"players":
@@ -219,13 +229,33 @@ func _draw() -> void:
 		block(LEFT, y + 39, WIDTH, 1, Color(LINE, 0.6))
 		y += 42
 	for i in rows.size():
-		_row(rows[i], _row_y() + i * _spacing(), i == selected)
-	var tip := rows[selected].hint
+		_row(rows[i], _row_y() + i * _spacing(), i == selected and cards.seat < 0)
+	var tip := rows[selected].hint if cards.seat < 0 else ""
 	if not tip.is_empty():
 		var bottom := _row_y() + rows.size() * _spacing() + 36.0
 		label(tip, LEFT + 2, bottom, 16, MINT)
 	draw_set_transform(Vector2.ZERO)
 	block(0, size.y - 57, size.x, 57, PANEL)
+	if cards.seat >= 0:
+		var action := "Left/Right    Change player" if cards.editing else "Arrows    Choose card"
+		label(action, LEFT, size.y - 22, 16, PAPER, bold)
+		label(
+			"ENTER    Done" if cards.editing else "ENTER    Edit",
+			LEFT + 278,
+			size.y - 22,
+			16,
+			PAPER,
+			bold
+		)
+		label("TAB    Settings", LEFT + 483, size.y - 22, 16, MINT, bold)
+		label(
+			"Changes saved automatically" if settings_saved else "Saved for this session only",
+			935,
+			size.y - 22,
+			16,
+			SOFT
+		)
+		return
 	label("Up/Down    Choose" if browser else "↑  ↓    Choose", LEFT, size.y - 22, 16, PAPER, bold)
 	label("ENTER    Select", LEFT + 160, size.y - 22, 16, PAPER, bold)
 	if page != &"home":
@@ -321,23 +351,7 @@ func _chevron(x: float, y: float, side: float, color: Color) -> void:
 	draw_polyline(points, color, 2.5, true)
 
 
-func _lineup() -> void:
-	if team.size() < 2:
-		return
-	var colors := [MINT, GOLD, Color("81cdff"), Color("ff9185")]
-	var width := 228.0
-	var y := size.y - (182.0 if team.size() == 4 else 130.0)
-	for i in team.size():
-		var x := size.x - LEFT - 2 * width - 10 + (i % 2) * (width + 10)
-		var row := y + (i >> 1) * 52
-		var color: Color = colors[i ^ 2 if blue_first and i % 2 == 0 else i]
-		block(x, row, width, 46, color if i == slot else PANEL)
-		block(x, row, 4, 46, color)
-		label(Roster.player(team[i]).title, x + 15, row + 30, 18, INK if i == slot else PAPER, bold)
-
-
 func _ratings() -> void:
-	_lineup()
 	var athlete := Roster.player(athlete_id)
 	block(LEFT, 205, WIDTH, 260, Color(INK, 0.86))
 	label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
@@ -352,26 +366,21 @@ func _ratings() -> void:
 		center(str(rating), LEFT + 425, y, 16, accent, bold)
 
 
-func _preview() -> void:
-	block(682, 146, 496, 498, PANEL)
-	label("COURT LINEUP", 710, 186, 17, MINT, bold)
-	label("FAR SIDE", 1064, 186, 14, SOFT, bold)
-	block(710, 209, 440, 368, Color("10665f"))
-	var paint := Color(PAPER, 0.47)
-	for x in [710, 735, 1124, 1149]:
-		block(x, 209, 2, 368, paint)
-	for y in [209, 233, 343, 442, 551, 575]:
-		block(710, y, 440, 2, paint)
-	for y in [209, 442]:
-		block(929, y, 2, 135, paint)
-	block(701, 390, 458, 6, PAPER)
-	label("NEAR SIDE", 710, 616, 14, SOFT, bold)
-	for i in preview.size():
-		var info := preview[i].split("|")
-		var x := 930 if preview.size() == 2 else (833 if i < 2 else 1027)
-		var y := 490 if i % 2 == 0 else 289
-		var tint := GOLD if i % 2 else MINT
-		block(x - 88, y - 36, 176, 72, INK)
-		block(x - 88, y - 36, 176, 3, tint)
-		center(info[0], x, y - 6, 16, tint, bold)
-		center(info[1], x, y + 20, 18, PAPER, bold)
+func _card_input(event: InputEvent) -> bool:
+	if cards.seat < 0 and not rows[selected].adjustable and event.is_action_pressed(&"ui_right"):
+		cards.seat = 0
+		focused.emit()
+		queue_redraw()
+		return true
+	var previous := cards.seat
+	var step := cards.input(event, cancel_requested(event))
+	if step:
+		chosen.emit(&"court_player", step)
+	if previous != cards.seat:
+		focused.emit()
+	if previous >= 0 or cards.seat >= 0:
+		if event is InputEventMouseMotion:
+			return true
+		queue_redraw()
+		return cards.seat >= 0 or not event is InputEventMouseButton
+	return false

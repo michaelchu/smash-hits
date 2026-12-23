@@ -5,7 +5,7 @@ An elevated camera shows the whole court. Move early enough to get behind the sh
 ## A singles match
 
 1. Choose **Play → Single player → Singles** and set the format, style and difficulty. Tap Space for a flick or hold it for at least 0.5 seconds and release for a high serve. K serves short. When receiving, Space accepts service. Tap with A or D for quick lateral placement. To preview the landing, hold Space or K and aim with WASD inside the diagonal box. A and D move the marker left and right. W aims deeper and S shorter. The flick marker switches to the high target when the bar fills. K stays short even with W. Keep the direction until you release the serve key. Holding longer adds no power. Held aim directions have a 180 ms grace period after racket contact. Change direction or release and press again to move immediately. The high forehand serve takes 0.40 seconds to prepare and the short backhand takes 0.15 seconds. The player recovers automatically after contact.
-2. Move with WASD. Hold Shift to sprint. For a low return just out of reach, steer toward it and swing to [lunge](movement.md).
+2. Move with WASD. Hold a direction to sprint automatically. For a low return just out of reach, steer toward it and swing to [lunge](movement.md).
 3. Tap **Space** for a quick Hit, hold it to prepare a [charged return](#charging-a-return), or use a manual shot below. The shuttle must still come within reach at a legal height.
 4. A net fault or a shot falling short awards the receiver a point. A glancing tape hit stays live if it crosses. A legal landing on the receiving side awards the hitter a point. The winner serves next after a brief pause. When a game ends, press Space to continue. R restarts the match.
 
@@ -69,7 +69,7 @@ Open **How to play** from the title or pause menu for the keyboard layouts and r
 
 **Already near the net?** Press Space for Hit or J for a clear or lift. When a short serve, low drop, net shot, block or slice has crossed into your forecourt, both keys swing on press. There's no need to wait for release or hold W. From a stop, your player can take one step toward a shuttle just out of reach. You still need to press before it falls below 10 cm. Use K for a deliberate touch with the usual release controls.
 
-**Approaching from farther back** — Hold W toward the shuttle, adding A or D for a diagonal. Tap Space for an automatic return, J to lift a low shuttle or K for a net reply. Once a soft shot or low forecourt return (including a short serve) crosses the net, pressing Space while running toward it outside the circle commits the run immediately. For an earlier tap or a manual pickup, release within 140 ms. The player continues toward the shuttle for up to 600 ms and lunges when close enough. You can change your aim after tapping. The guide lights up when it predicts a reachable pickup. Shift is optional and helps cover more ground before the tap. A late start can still cost the point.
+**Approaching from farther back** — Hold W toward the shuttle, adding A or D for a diagonal. Tap Space for an automatic return, J to lift a low shuttle or K for a net reply. Once a soft shot or low forecourt return (including a short serve) crosses the net, pressing Space while running toward it outside the circle commits the run immediately. For an earlier tap or a manual pickup, release within 140 ms. The player continues toward the shuttle for up to 600 ms and lunges when close enough. You can change your aim after tapping. The guide lights up when it predicts a reachable pickup. A late start can still cost the point.
 
 **Defending the line** — Press Space against a smash, half smash, jump smash or kill. Defense starts immediately and lasts up to 310 ms outside the circle. Holding Space can’t charge this reply. For a wide shot, move toward the line and keep A or D pressed as you defend. Against drives, release Space within 90 ms to keep the lunge available. A drive return can connect up to 235 ms after release, or 310 ms with a lunge. Orange on the return guide means a defensive reply is ready.
 
@@ -93,7 +93,7 @@ Choose **Settings → Return guide** from the main menu or pause menu. The game 
 
 ## Longer sessions and two-player play
 
-Choose a [player profile](players.md) for individual movement, shot strengths and endurance. Classic keeps the original handling. The [World tour](progression.md) has three knockout events per season. In [doubles](doubles.md) your partner covers the space you leave open in both open and mixed lineups. Both use the same shot physics, footwork and line rules as singles, with the doubles boundaries and service rotation applied in doubles. [Multiplayer](network.md) pairs two people in singles on one keyboard or a trusted local network.
+Choose a [player profile](players.md) for individual movement, shot strengths and endurance. Default keeps the original handling. The [World tour](progression.md) has three knockout events per season. In [doubles](doubles.md) your partner covers the space you leave open in all four divisions. They use the same shot physics, footwork and line rules as singles, with the doubles boundaries and service rotation applied in doubles. [Multiplayer](network.md) pairs two people in singles on one keyboard or a trusted local network.
 
 ## Current limits
 

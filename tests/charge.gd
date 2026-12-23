@@ -75,7 +75,7 @@ func _backcourt(check: Callable, court: Court) -> void:
 	court.start(game)
 	court.view.guide.enabled = false
 	var planted := game.human
-	_keys._keys([KEY_SPACE, KEY_A, KEY_S, KEY_SHIFT], true)
+	_keys._keys([KEY_SPACE, KEY_A, KEY_S], true)
 	for tick in 24:
 		court._physics_process(DT)
 	var first := court.frame.charge_target
@@ -129,7 +129,7 @@ func _backcourt(check: Callable, court: Court) -> void:
 	)
 	court._physics_process(DT)
 	check.call(game.human.x > planted.x, "Movement resumes after the strike")
-	_keys._keys([KEY_SHIFT, KEY_D], false)
+	_keys._keys([KEY_D], false)
 	for tick in 180:
 		court._physics_process(DT)
 		if game.waiting:
@@ -277,9 +277,11 @@ func _assisted_jump(check: Callable, court: Court) -> void:
 				feet.stroke == &"jump_smash"
 				and feet.jump_height > 0.98 * feet.stats.motion.jump_height
 				and not feet.jump_pending
-				and is_equal_approx(feet.energy, 1.0 - game.config.jump_cost)
+				and is_equal_approx(
+					feet.energy, 1.0 - game.config.jump_cost - game.config.smash_cost
+				)
 			),
-			"The automatic jump meets the shuttle near the apex and pays for one jump"
+			"Apex contact costs one jump and one smash"
 		)
 		check.call(
 			not court.frame.jump_available and not court.frame.jump_queued,
@@ -381,7 +383,7 @@ func _jump_aim(check: Callable, court: Court, key: Key) -> void:
 			"A jump keeps diagonal aim on release"
 		)
 		if charged:
-			_keys._keys([KEY_W, KEY_D, KEY_SHIFT], true)
+			_keys._keys([KEY_W, KEY_D], true)
 			for tick in 60:
 				court._physics_process(DT)
 				if feet.airborne():
@@ -395,7 +397,7 @@ func _jump_aim(check: Callable, court: Court, key: Key) -> void:
 				),
 				"Steering a queued charge cannot run out of the circle"
 			)
-			_keys._keys([KEY_W, KEY_D, KEY_SHIFT], false)
+			_keys._keys([KEY_W, KEY_D], false)
 			_keys._keys([KEY_A], true)
 			court._physics_process(DT)
 			_keys._keys([KEY_A], false)

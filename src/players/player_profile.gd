@@ -4,7 +4,7 @@ extends Resource
 enum Stat { SPEED, AGILITY, POWER, STAMINA, ACCURACY, DEFENSE, NET, JUMP }
 const LABELS := ["Speed", "Agility", "Power", "Stamina", "Accuracy", "Defense", "Net play", "Jump"]
 
-@export var title := "Classic"
+@export var title := "Default"
 @export var country := ""
 @export var woman := false
 @export var left := false

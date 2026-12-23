@@ -24,17 +24,16 @@ const RALLY := {
 	377 + SERVE_TICKS: [KEY_D, KEY_W],
 	414 + SERVE_TICKS: [KEY_W],
 	439 + SERVE_TICKS: [],
-	578 + SERVE_TICKS: [KEY_D, KEY_W, KEY_SHIFT],
-	635 + SERVE_TICKS: [KEY_W, KEY_SHIFT],
-	640 + SERVE_TICKS: [KEY_W, KEY_SHIFT, KEY_K],
+	578 + SERVE_TICKS: [KEY_D, KEY_W],
+	635 + SERVE_TICKS: [KEY_W],
+	640 + SERVE_TICKS: [KEY_W, KEY_K],
 	641 + SERVE_TICKS: [KEY_A],
 	642 + SERVE_TICKS: [],
 	656 + SERVE_TICKS: [KEY_A, KEY_S],
 	715 + SERVE_TICKS: [KEY_S],
 	719 + SERVE_TICKS: [],
 	737 + SERVE_TICKS: [KEY_A, KEY_S],
-	800 + SERVE_TICKS: [KEY_S],
-	805 + SERVE_TICKS: [],
+	768 + SERVE_TICKS: [],
 	922 + SERVE_TICKS: [KEY_L],
 	923 + SERVE_TICKS: [KEY_D],
 	924 + SERVE_TICKS: [],
@@ -444,7 +443,7 @@ func _four_views(check: Callable, court: Court) -> void:
 		room.side = id
 		room.humans = 15
 		room.active_humans = 15
-		room.mixed = true
+		room.division = Game.Lineup.Pair.MIXED_MAN
 		room.profiles = PackedInt32Array([2, 1, 3, 5])
 		var game := room.create_match()
 		court.start(game, null, room)

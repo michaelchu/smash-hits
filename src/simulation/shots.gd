@@ -291,7 +291,11 @@ static func resolve(
 	var late := 1.0 - smoothstep(minimum_height, minimum_height + 0.45, point.y)
 	var tired := 1.0 - smoothstep(0.0, config.fatigue_threshold, feet.energy)
 	var penalty := (
-		0.22 * stretched + 0.19 * rushed + 0.25 * late + 0.14 * feet.recovery + 0.2 * tired
+		0.22 * stretched
+		+ 0.19 * rushed
+		+ 0.25 * late
+		+ 0.14 * feet.recovery
+		+ config.fatigue_penalty * tired
 	)
 	penalty += config.smash_plant_penalty * smoothstep(2.0, 6.5, feet.plant_speed)
 	# Preparation improves precision on a balanced return. A late or

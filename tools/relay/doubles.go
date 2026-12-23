@@ -20,7 +20,7 @@ import (
 const (
 	doublesCapacity = 64
 	// Match Lockstep.RULESET and the last index of CommandCodec.FOUR_ACTIONS.
-	doublesRuleset   = "22"
+	doublesRuleset   = "24"
 	maxDoublesAction = 16
 	reconnectTime    = 30 * time.Second
 	historySize      = 40 * 120
@@ -67,7 +67,7 @@ type court struct {
 	Votes    int    `json:"votes"`
 	Format   int    `json:"format"`
 	Level    int    `json:"level"`
-	Mixed    bool   `json:"mixed"`
+	Lineup   int    `json:"lineup"`
 	Round    int    `json:"round"`
 	Seed     uint32 `json:"seed"`
 	Lead     int    `json:"lead"`
@@ -232,6 +232,14 @@ func (c *court) rematch() bool {
 	return true
 }
 
+// Keep in sync with Roster.Pair. The zero value is the default room lineup.
+const (
+	men = iota
+	mixed
+	women
+	openLineup
+)
+
 // Named players are unique. Classic is unassigned and fits either mixed role.
 func (c *court) suitable(id, profile int) bool {
 	if profile < 0 || profile >= len(mixedSeats) {
@@ -245,7 +253,17 @@ func (c *court) suitable(id, profile int) bool {
 			return false
 		}
 	}
-	return !c.Mixed || mixedSeats[profile]&(1<<id) != 0
+	// Mixed uses seats 0 and 3 for men, 1 and 2 for women.
+	switch c.Lineup {
+	case men:
+		return mixedSeats[profile]&1 != 0
+	case women:
+		return mixedSeats[profile]&2 != 0
+	case mixed:
+		return mixedSeats[profile]&(1<<id) != 0
+	default:
+		return c.Lineup == openLineup
+	}
 }
 
 func (c *court) reconcile() {
@@ -469,11 +487,11 @@ func (c *court) command(p *visitor, raw string) string {
 			} else {
 				c.Format = n
 			}
-		case "MIXED":
-			if !valid || n > 1 {
+		case "LINEUP":
+			if !valid || n > openLineup {
 				return "Invalid lineup"
 			}
-			c.Mixed = n == 1
+			c.Lineup = n
 			c.reconcile()
 		default:
 			return "Unknown room command"

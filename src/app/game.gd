@@ -35,8 +35,8 @@ var _saved := false
 
 func _ready() -> void:
 	options.restore(settings_path)
-	lobby.profiles = options.lineup(&"multiplayer")
-	lobby.athlete = lobby.profiles[0]
+	lobby.selection = options.selection
+	lobby.athlete = options.lineup(&"multiplayer")[0]
 	court.set_sound(options.sound)
 	add_child(court)
 	add_child(menu)
@@ -53,7 +53,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if _on_title:
-		_portrait.animate(dt, menu.page != &"four" and menu.preview.is_empty())
+		_portrait.animate(dt, menu.page != &"four" and menu.cards.ids.is_empty())
 
 
 func _notification(what: int) -> void:
@@ -108,7 +108,7 @@ func _pair_page() -> void:
 	menu.pair_labels.clear()
 	for device in 2:
 		var player := device ^ int(lobby.swapped)
-		var name := Options.Selection.Roster.player(lobby.profiles[player]).title
+		var name := Options.Selection.Roster.player(lobby.local_profiles[player]).title
 		var position := "Near" if player == 0 or menu.partners else "Far"
 		menu.pair_labels.append("Player %d   /   %s   /   %s" % [player + 1, name, position])
 	menu.show_page(&"pairing", "Two keyboards", message, rows, details)
@@ -251,43 +251,55 @@ func _setup(page: StringName, selection: int) -> void:
 	Pages.setup(menu, options, selection, page, _free)
 
 
+func _save_options() -> void:
+	menu.settings_saved = options.save(settings_path) == OK
+	if not menu.settings_saved:
+		push_warning("Settings are available only for this session.")
+
+
 func _profiles(id: StringName, direction: int) -> void:
 	var pick := options.selection
-	var focus := menu.selected
 	if id == &"players":
-		pick.begin(menu.page, options.roster_key(menu.page))
+		pick.origin = menu.page
+		pick.draft = pick.players(menu.page)
 		if pick.origin == &"tour":
 			pick.draft[0] = career.athlete
-		focus = 1 if pick.draft.size() > 1 else 0
 	elif id in [&"back", &"confirm_players"]:
 		if id == &"confirm_players":
 			if pick.origin == &"tour":
 				career.select_player(pick.draft[0])
-			pick.saved[pick.key] = pick.draft.duplicate()
-			if pick.origin == &"multiplayer":
-				lobby.profiles = pick.draft.duplicate()
-				lobby.athlete = lobby.profiles[0]
-			if options.save(settings_path) != OK:
-				push_warning("Lineup will be available only this session.")
+			pick.saved[pick.origin] = pick.draft.duplicate()
+			_save_options()
 		_portrait.select_player(false)
-		match pick.origin:
-			&"multiplayer":
-				lobby.show()
-			&"training":
-				_show_training()
-			&"tour":
-				_show_tour()
-			_:
-				_setup(pick.origin, 0)
+		if pick.origin == &"training":
+			_show_training()
+		else:
+			_show_tour()
 		return
 	else:
-		pick.cycle(id == &"slot", direction)
-	var blue := (
-		pick.origin == &"doubles"
-		and pick.slot == (0 if options.mixed and options.play_as_woman else 2)
-	)
-	_portrait.select_player(blue, pick.draft[pick.slot], pick.slot if pick.slot % 2 else -1)
-	Card.show(menu, pick, focus)
+		pick.draft[0] = Options.Selection.next_profile(pick.origin, pick.draft, 0, direction)
+	_portrait.select_player(false, pick.draft[0])
+	Card.show(menu, pick.draft[0], 0 if id == &"players" else menu.selected)
+
+
+func _change_card(direction: int) -> void:
+	var seat := menu.cards.seat
+	var editing := menu.cards.editing
+	if menu.page in [&"local", &"dual"]:
+		lobby.change_local(lobby.local_index(seat), direction)
+	else:
+		var key := options.roster_key(menu.page)
+		var ids := options.lineup(menu.page)
+		ids[seat] = Options.Selection.next_profile(key, ids, seat, direction)
+		options.selection.saved[key] = ids
+		var row := menu.rows[menu.selected].id
+		_setup(menu.page, 0)
+		for i in menu.rows.size():
+			if menu.rows[i].id == row:
+				menu.selected = i
+	_save_options()
+	menu.cards.seat = seat
+	menu.cards.editing = editing
 
 
 func _choose(id: StringName, direction: int) -> void:
@@ -331,20 +343,16 @@ func _choose(id: StringName, direction: int) -> void:
 		&"singles", &"doubles":
 			_free = menu.page == &"free"
 			_setup(id, 0)
-		&"format", &"style", &"difficulty", &"mixed", &"play_as_woman":
+		&"format", &"style", &"difficulty", &"lineup", &"play_as_woman":
 			options.change(id, direction)
 			_setup(menu.page, menu.selected)
 		&"start", &"practice_rally":
 			var kind := (
 				Simulation.Kind.DOUBLES if menu.page == &"doubles" else Simulation.Kind.SINGLES
 			)
-			var pairing := Simulation.Lineup.Pair.OPEN
-			if kind == Simulation.Kind.DOUBLES and options.mixed:
-				pairing = (
-					Simulation.Lineup.Pair.MIXED_WOMAN
-					if options.play_as_woman
-					else Simulation.Lineup.Pair.MIXED_MAN
-				)
+			var pairing := (
+				options.pairing if kind == Simulation.Kind.DOUBLES else Simulation.Lineup.Pair.OPEN
+			)
 			var game := Simulation.new(
 				11,
 				null,
@@ -362,6 +370,19 @@ func _choose(id: StringName, direction: int) -> void:
 				[&"local_singles", &"together", &"versus"].find(id) as Lobby.LocalMode
 			)
 			lobby.choose(&"local", 1)
+		&"court_player":
+			_change_card(direction)
+		&"online_player":
+			var ids := options.lineup(&"multiplayer")
+			ids[0] = Options.Selection.next_profile(
+				&"multiplayer", PackedInt32Array([ids[0]]), 0, direction
+			)
+			if ids[1] == ids[0]:
+				ids[1] = 0
+			lobby.athlete = ids[0]
+			options.selection.saved[&"multiplayer"] = ids
+			_save_options()
+			lobby.show(menu.selected)
 		&"online_singles", &"lan":
 			lobby.choose(id, direction)
 		&"multiplayer":
@@ -371,7 +392,10 @@ func _choose(id: StringName, direction: int) -> void:
 			lobby.choose(id, direction)
 		&"dual", &"local", &"devices", &"pair_format":
 			lobby.choose(id, direction)
-		&"swap_keys", &"first_keys", &"second_keys":
+		&"first_keys", &"second_keys":
+			lobby.choose(id, direction)
+			_save_options()
+		&"local_lineup", &"swap_keys":
 			lobby.choose(id, direction)
 		&"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
 			lobby.choose(id, direction)
@@ -384,13 +408,9 @@ func _choose(id: StringName, direction: int) -> void:
 		&"start_local":
 			var together := lobby.local_mode == Lobby.LocalMode.TOGETHER
 			var doubles := lobby.local_mode != Lobby.LocalMode.SINGLES
-			var ids := lobby.profiles.duplicate()
-			if together:
-				ids.insert(1, 0)
+			var ids := lobby.court_roster()
 			var kind := Simulation.Kind.DOUBLES if doubles else Simulation.Kind.VERSUS
-			var game := Simulation.new(
-				11, null, lobby.format, 1, 0, kind, Simulation.Lineup.Pair.OPEN, ids
-			)
+			var game := Simulation.new(11, null, lobby.format, 1, 0, kind, lobby.local_pair(), ids)
 			if doubles:
 				game.setup_local_doubles(together)
 			_launch(game, &"dual" if court.dual else &"local")
@@ -479,8 +499,7 @@ func _apply_settings() -> void:
 func _toggle(id: StringName) -> void:
 	options.change(id, 1)
 	_apply_settings()
-	if options.save(settings_path) != OK:
-		push_warning("Settings are available only for this session.")
+	_save_options()
 
 
 func _show_training(selection := 0) -> void:

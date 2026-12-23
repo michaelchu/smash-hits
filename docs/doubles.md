@@ -19,11 +19,20 @@ The server taps **Space** for a flick, holds it for 0.5 seconds and releases for
 
 `Match.step_four(dt, inputs)` consumes commands in stable ID order. An empty command represents an idle human and a null slot activates that athlete's seeded CPU. Both teams use the room difficulty. Takeover preserves physical state and player ratings, clears pending swings and gives the CPU its own movement speed. The session returns control between points. A serve input from any player can advance to the next game. A completed match waits for the room's rematch decision.
 
-## Mixed doubles
+## Doubles divisions
 
-In **Play → Single player → Doubles**, change **Lineup** from **Open** to **Mixed**. Each team has one woman and one man. **Play as** selects Player 3 (woman) or Player 1 (man). Your partner takes the other kit. The opponents are Player 2 (woman) and Player 4 (man). The choice lasts for this session and applies to all three scoring formats.
+The **Division** selector works in single-player matches, free rallies, local doubles and online rooms. Both teams follow the selected rule, including CPU players and Default models. Scoring and movement rules stay the same.
 
-With Classic players in mixed play, Players 2 and 3 have priority on net shots and drops, and Players 1 and 4 on clears and lifts, only when both partners can intercept at the same time and are nearly the same distance away. For named [players](players.md), the greater relative advantage in net play and agility breaks these ties at the front, and the other partner gets priority at the back. Either player can rotate, cover an open lane or make a legal interception. The designated receiver still takes the serve. Individual energy and recovery follow each player's actions. Kit choice does not change physical attributes.
+1. **Men’s Doubles** starts each team with two men and is the default.
+2. **Mixed Doubles** pairs one man and one woman on each team.
+3. **Women’s Doubles** starts each team with two women.
+4. **Open** allows any combination of players.
+
+### Mixed doubles
+
+In **Play → Single player → Doubles**, select **Mixed Doubles** under **Division**. **Play as** selects Player 3 (woman) or Player 1 (man). Your partner takes the other kit. The opponents are Player 2 (woman) and Player 4 (man). The choice lasts for this session and applies to all three scoring formats.
+
+With Default players in mixed play, Players 2 and 3 have priority on net shots and drops, and Players 1 and 4 on clears and lifts, only when both partners can intercept at the same time and are nearly the same distance away. For named [players](players.md), the greater relative advantage in net play and agility breaks these ties at the front, and the other partner gets priority at the back. Either player can rotate, cover an open lane or make a legal interception. The designated receiver still takes the serve. Individual energy and recovery follow each player's actions. Kit choice does not change physical attributes.
 
 ## Serving
 

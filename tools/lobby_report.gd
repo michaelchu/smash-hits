@@ -15,9 +15,7 @@ func _run() -> void:
 	var host := _create()
 	var guest := _create()
 	for app: App in [host, guest]:
-		app._choose(&"players", 1)
-		app._choose(&"athlete", 1 if app == host else -1)
-		app._choose(&"confirm_players", 1)
+		app._choose(&"online_player", 1 if app == host else -1)
 	host.lobby.port = 0
 	host._choose(&"host", 1)
 	host._choose(&"listen", 1)

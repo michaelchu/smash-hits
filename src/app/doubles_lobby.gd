@@ -39,13 +39,13 @@ func choose(room: Room, action: StringName, direction: int) -> void:
 		&"format":
 			room.set_format(posmod(room.mode + direction, Pages.FORMATS.size()))
 		&"lineup":
-			room.set_mixed(not room.mixed)
+			room.set_lineup(Selection.Roster.cycle(room.division, direction))
 		&"difficulty":
 			room.set_level(posmod(room.level + direction, LEVELS.size()))
 
 
 func _next_profile(room: Room, direction: int) -> int:
-	var page := Selection.mode(&"doubles", room.mixed, false)
+	var page: StringName = Selection.Roster.KEYS[room.division]
 	return Selection.next_profile(page, room.profiles, room.side, direction)
 
 
@@ -67,7 +67,7 @@ func refresh(room: Room, focus := -1) -> void:
 		room.humans,
 		room.cpu,
 		room.ready_mask,
-		room.mixed,
+		room.division,
 		room.mode,
 		room.level,
 		room.status,
@@ -84,11 +84,11 @@ func refresh(room: Room, focus := -1) -> void:
 	card.humans = room.humans
 	card.cpu = room.cpu
 	card.ready = room.ready_mask
-	card.mixed = room.mixed
+	card.division = room.division
 	card.profiles = room.profiles.duplicate()
 	card.summary = (
-		"%s doubles    /    %s    /    %s CPU"
-		% ["Mixed" if room.mixed else "Open", Pages.FORMATS[room.mode], LEVELS[room.level]]
+		"%s    /    %s    /    %s CPU"
+		% [Selection.Roster.LINEUPS[room.division], Pages.FORMATS[room.mode], LEVELS[room.level]]
 	)
 	card.notice = _notice(room)
 	_menu.room = card
@@ -143,15 +143,7 @@ func _rows(room: Room) -> Array[Menu.Entry]:
 		)
 	]
 	if host:
-		items.append(
-			Menu.Entry.new(
-				&"lineup",
-				"Lineup",
-				"Mixed" if room.mixed else "Open",
-				"Mixed pairs one woman and one man on each team.",
-				true
-			)
-		)
+		items.append(Pages.lineup_entry(&"lineup", room.division))
 		items.append(
 			Menu.Entry.new(
 				&"format", "Format", Pages.FORMATS[room.mode], Pages.FORMAT_TIPS[room.mode], true

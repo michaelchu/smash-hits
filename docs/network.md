@@ -23,7 +23,7 @@ Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each devi
 | Three players | Join any three seats. The CPU covers the fourth. |
 | Four players | Take all seats. Select an occupied seat to request a swap. The other player selects your seat to accept. |
 
-Choose a **Player** before readying up. Each named athlete can appear once. Classic can be repeated. The host can change the format, CPU difficulty and lineup. In mixed doubles, Players 1 and 4 are men and Players 2 and 3 are women. Moving seats or changing lineup can reset an incompatible profile to Classic. Hosts can reserve an empty seat for the CPU in **Choose seat** or reopen it to a friend.
+Choose a **Player** before readying up. Each named athlete can appear once. Default can be repeated. The host can change the format, CPU difficulty and division. The host chooses Men’s Doubles (default), Mixed Doubles, Women’s Doubles or Open. In mixed doubles, Players 1 and 4 are men and Players 2 and 3 are women. Moving seats or changing division can reset an incompatible profile to Default. Hosts can reserve an empty seat for the CPU in **Choose seat** or reopen it to a friend.
 
 Everyone selects **Ready up**, including the host. Team or settings changes clear readiness. Once everyone is ready the host selects **Start match**. At least two humans must join. Any open seats fill with CPU players.
 
@@ -44,7 +44,7 @@ The [Go relay](../tools/relay/doubles.go) accepts up to 64 doubles rooms. Setup 
 
 Choose **Play → Local multiplayer**. Select **Doubles together** for two humans on the near team against two CPUs. Select **Doubles versus** for a human and CPU on each side. Player 1 starts near and serves first. The HUD marks both humans as P1 and P2.
 
-Use the left and right controls on each keyboard row to pick an athlete. **Swap controls** exchanges the two assignments. These choices last for the session and start with the saved Multiplayer lineup. When pairing separate keyboards, press Space on Keyboard 1 first, then Keyboard 2. Check both assignments before starting.
+Edit any [court card](players.md) or use the arrows on a keyboard row to choose a human athlete. Local picks save separately for singles and each doubles division. Together and Versus share those picks, keeping Player 2 on the correct team. **Swap controls** exchanges the two keyboard assignments for the session. When pairing separate keyboards, press Space on Keyboard 1 first, then Keyboard 2. Check both assignments before starting.
 
 Directions follow the screen. When playing together both players aim deep toward the top. Against each other, the far player aims deep toward the bottom. Only the designated player can serve or return service. CPU servers start automatically. After service either partner may return the shuttle. Pause for replay or restart.
 
@@ -52,7 +52,7 @@ Directions follow the screen. When playing together both players aim deep toward
 
 Connect the Bluetooth keyboard to the Mac first. Choose **Play → Local multiplayer**, choose a mode, switch **Controls** to **Two keyboards**, select the format and choose **Pair keyboards**. Press **Space** on each keyboard in the order shown. When both players show **Ready**, click **Start match** or press **Enter**. Press Space again to serve.
 
-Both players use **WASD** to move and aim, **Shift** to sprint, **Space** to serve or hit, **K** to serve short and **J K L I O** for clear, drop, smash, drive and slice. Directions follow the screen, so near players approach the net with W and far players with S. Use Esc for pause, restart and replay.
+Both players use **WASD** to move and aim, **Space** to serve or hit, **K** to serve short and **J K L I O** for clear, drop, smash, drive and slice. Directions follow the screen, so near players approach the net with W and far players with S. Use Esc for pause, restart and replay.
 
 If macOS asks, allow the requesting app under **System Settings → Privacy & Security → Input Monitoring**. Reopen the game if prompted and try pairing again. If a paired keyboard disconnects, reconnect it and select **Try again**. Pair both keyboards, then select **Resume match**. Restart keeps the same assignments.
 
@@ -63,7 +63,6 @@ Choose **Play → Local multiplayer → Singles**, select a format and start the
 | Action | Player 1, near | Player 2, far |
 | --- | --- | --- |
 | Move and aim | WASD | Arrow keys |
-| Sprint | C | N |
 | Aim deeper or shorter | W, S | ↓, ↑ |
 | Tap to flick, hold 0.5 s for high, Hit during rallies | Space | Enter |
 | Short serve | G | K |
@@ -88,7 +87,7 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 22, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 24, so both peers need the updated build.
 
 A LAN host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 

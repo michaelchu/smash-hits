@@ -75,14 +75,20 @@ func _seats(count: int) -> bool:
 		peers[2].switch_seat(1)
 		if not _wait(func() -> bool: return guest.side == 2):
 			return false
-		host.set_mixed(true)
-		if not _wait(func() -> bool: return guest.mixed):
+		host.set_lineup(Match.Lineup.Pair.MIXED_MAN)
+		if not _wait(func() -> bool: return guest.division == Match.Lineup.Pair.MIXED_MAN):
 			return false
 	return true
 
 
 func _arrange(count: int) -> bool:
 	var host := peers[0]
+	var guest := peers[1]
+	if count == 3:
+		for pair: Match.Lineup.Pair in [Match.Lineup.Pair.OPEN, Match.Lineup.Pair.WOMEN]:
+			host.set_lineup(pair)
+			if not _wait(func() -> bool: return guest.division == pair):
+				return false
 	if not _seats(count):
 		return false
 	for peer in peers:

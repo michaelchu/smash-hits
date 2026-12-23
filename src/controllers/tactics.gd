@@ -169,7 +169,7 @@ func observe(
 		_receiving = true
 		_reaction = _config.cpu_reaction[difficulty] * _rng.randf_range(0.9, 1.1)
 		if defending:
-			_reaction *= _config.cpu_smash_reaction_ratio
+			_reaction *= _config.cpu_smash_reaction_ratio[difficulty]
 		_replan = 0.0
 		# One consistent read error per shot, so repeated samples don't
 		# average it away or send a player zigzagging.

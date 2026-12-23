@@ -15,6 +15,7 @@ var attempts: int
 var targets: int
 var summary: String
 var doubles := false
+var division := Simulation.Lineup.Pair.OPEN
 var mixed := false
 var human_blue := false
 var dual := false
@@ -122,8 +123,16 @@ class DoublesPlan:
 			targets[id] = lineup.cover_target(id)
 
 
-func energy(side: int) -> float:
-	return near_pose.energy if side == 0 else far_pose.energy
+func energy(seat: int) -> float:
+	match seat:
+		0:
+			return near_pose.energy
+		1:
+			return far_pose.energy
+		2:
+			return ally_pose.energy
+		_:
+			return rival_pose.energy
 
 
 func hint_side() -> int:
@@ -215,7 +224,8 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	return_queued = (local_seat >= 0 or live) and observer.queue_age >= 0.0
 	swing_pending = observer.swing != &"" and (local_seat >= 0 or game.feedback.is_empty())
 	doubles = game.kind == Simulation.Kind.DOUBLES
-	mixed = game.lineup.pair != Simulation.Lineup.Pair.OPEN
+	division = game.lineup.pair
+	mixed = division in [Simulation.Lineup.Pair.MIXED_MAN, Simulation.Lineup.Pair.MIXED_WOMAN]
 	human_blue = game.lineup.pair == Simulation.Lineup.Pair.MIXED_WOMAN
 	versus = game.kind == Simulation.Kind.VERSUS
 	server_id = game.server_id
@@ -232,6 +242,9 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 			rival_pose = Pose.new()
 		ally_pose.sync(game.lineup.players[2], ready and server_id == 2)
 		rival_pose.sync(game.lineup.players[3], ready and server_id == 3)
+		var poses: Array[Pose] = [near_pose, far_pose, ally_pose, rival_pose]
+		for seat in 4:
+			poses[seat].classic_model = Simulation.Lineup.Roster.classic_model(division, seat)
 	_service_pose(game)
 	if live:
 		var feet := game.lineup.players[assigned]

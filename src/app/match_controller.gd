@@ -197,10 +197,12 @@ func _physics_process(delta: float) -> void:
 		restart()
 		return
 	var previous := simulation.board.winner
+	var move := controls.movement()
+	var sprint := Human.auto_sprint(simulation.human_feet, move)
 	if training:
-		training.step(delta, controls.movement(), controls.aim(), action, controls.sprinting())
+		training.step(delta, move, controls.aim(), action, sprint)
 	elif not (competition and previous != -1 and simulation.pause == 0):
-		simulation.step(delta, controls.movement(), controls.aim(), action, controls.sprinting())
+		simulation.step(delta, move, controls.aim(), action, sprint)
 	_present(delta)
 	if previous < 0 and simulation.board.winner >= 0:
 		match_finished.emit(simulation.board.winner)
@@ -228,6 +230,7 @@ func _network_command() -> Command:
 	if link.online and Seats.team_of(link.side) == 1:
 		sample.movement = -sample.movement
 		sample.aim = -sample.aim
+	sample.sprint = Human.auto_sprint(simulation.lineup.players[link.side], sample.movement)
 	return sample
 
 
@@ -244,6 +247,9 @@ func _paired_tick(dt: float) -> void:
 		):
 			restart()
 			return
+		one.sprint = Human.auto_sprint(simulation.human_feet, one.movement)
+		var second := simulation.local_second if simulation.local_second >= 0 else 1
+		two.sprint = Human.auto_sprint(simulation.lineup.players[second], two.movement)
 		simulation.step_pair(dt, one, two)
 		_present(dt)
 		return

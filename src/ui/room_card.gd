@@ -12,16 +12,19 @@ var host := 0
 var humans := 0
 var cpu := 0
 var ready := 0
-var mixed := false
+var division := Roster.Pair.MEN
 var profiles := PackedInt32Array()
 var summary := ""
 var notice := ""
 
 
-static func role(id: int, restricted: bool) -> String:
-	if not restricted:
+static func role(id: int, division: Roster.Pair) -> String:
+	if division == Roster.Pair.OPEN:
 		return PLAYERS[id]
-	return PLAYERS[id] + ("   /   Woman" if id in [1, 2] else "   /   Man")
+	var woman := (
+		division == Roster.Pair.WOMEN or (division == Roster.Pair.MIXED_MAN and id in [1, 2])
+	)
+	return PLAYERS[id] + ("   /   Woman" if woman else "   /   Man")
 
 
 func draw(ui: Canvas) -> void:
@@ -45,7 +48,7 @@ func _seat(ui: Canvas, id: int, x: float, y: float) -> void:
 	var tint: Color = COLORS[id]
 	ui.block(x, y, 273, 92, Canvas.NAVY)
 	ui.block(x, y, 4, 92, tint)
-	ui.label(role(id, mixed), x + 16, y + 24, 14, tint, ui.bold)
+	ui.label(role(id, division), x + 16, y + 24, 14, tint, ui.bold)
 	if human:
 		var state := "Ready" if ready & (1 << id) else "Choosing"
 		ui.label(state, x + 181, y + 24, 14, Canvas.MINT if ready & (1 << id) else Canvas.SOFT)

@@ -4,8 +4,8 @@ extends RefCounted
 const Command := preload("res://src/simulation/player_command.gd")
 const Human := preload("res://src/controllers/human.gd")
 const KEYS := [
-	[KEY_A, KEY_D, KEY_W, KEY_S, KEY_C],
-	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_N],
+	[KEY_A, KEY_D, KEY_W, KEY_S],
+	[KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN],
 ]
 const ACTIONS := [
 	{
@@ -55,4 +55,4 @@ func command(side: int) -> Command:
 	var move := Vector2(_axis(keys[0], keys[1]), _axis(keys[2], keys[3]))
 	var aim := move.x
 	var action := _buttons[side].take_action()
-	return Command.new(move, aim, action, _held.get(keys[4], false))
+	return Command.new(move, aim, action)

@@ -7,7 +7,13 @@ const OPTIONS := [&"sound", &"guide"]
 const FILE := "user://settings.cfg"
 
 var selection := Selection.new()
-var mixed := false
+var division := Selection.Roster.Pair.MEN
+var mixed: bool:
+	get:
+		return division == Selection.Roster.Pair.MIXED_MAN
+var pairing: Selection.Roster.Pair:
+	get:
+		return Selection.Roster.Pair.MIXED_WOMAN if mixed and play_as_woman else division
 var play_as_woman := false
 var format := Board.Format.CLASSIC
 var style := Tactics.Style.ALL_ROUNDER
@@ -40,7 +46,7 @@ func save(path: String) -> Error:
 
 
 func roster_key(page: StringName) -> StringName:
-	return Selection.mode(page, mixed, play_as_woman)
+	return Selection.Roster.KEYS[pairing] if page == &"doubles" else page
 
 
 func lineup(page: StringName) -> PackedInt32Array:
@@ -49,8 +55,8 @@ func lineup(page: StringName) -> PackedInt32Array:
 
 func change(id: StringName, amount: int) -> void:
 	match id:
-		&"mixed":
-			mixed = not mixed
+		&"lineup":
+			division = Selection.Roster.cycle(division, amount)
 		&"play_as_woman":
 			play_as_woman = not play_as_woman
 		&"format":

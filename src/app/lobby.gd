@@ -16,8 +16,12 @@ const Four := preload("res://src/app/doubles_lobby.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
 var local_mode := LocalMode.SINGLES
+var division := Selection.Roster.Pair.MEN
 var swapped := false
-var profiles := PackedInt32Array([0, 0])
+var selection := Selection.new()
+var local_profiles: PackedInt32Array:
+	get:
+		return local_roster().slice(0, 2)
 var menu: Menu
 var doubles: Four
 var athlete := 0
@@ -49,7 +53,7 @@ func show(focus := 0) -> void:
 		items.append(Menu.Entry.new(&"lan", "LAN", "Singles"))
 	items.append(
 		Menu.Entry.new(
-			&"players", "Players", _player_name(), "Choose your online athlete and local Player 2."
+			&"online_player", "Your player", _player_name(), "Choose your online athlete.", true
 		)
 	)
 	items.append(Menu.Entry.new(&"back", "Back"))
@@ -63,6 +67,45 @@ func show(focus := 0) -> void:
 	)
 
 
+func local_pair() -> Selection.Roster.Pair:
+	return Selection.Roster.Pair.OPEN if local_mode == LocalMode.SINGLES else division
+
+
+func local_key() -> StringName:
+	return &"local_singles" if local_mode == LocalMode.SINGLES else Selection.LOCAL[division]
+
+
+func local_roster() -> PackedInt32Array:
+	var key := local_key()
+	if selection.saved.has(key):
+		return selection.players(key)
+	var ids := selection.players(&"multiplayer")
+	ids.resize(Selection.count(key))
+	for i in 2:
+		if not Selection.allowed(key, i, ids[i]):
+			ids[i] = 0
+	return ids
+
+
+func local_index(seat: int) -> int:
+	return 3 - seat if local_mode == LocalMode.TOGETHER and seat in [1, 2] else seat
+
+
+func court_roster() -> PackedInt32Array:
+	var ids := local_roster()
+	var seats := PackedInt32Array()
+	for seat in ids.size():
+		seats.append(ids[local_index(seat)])
+	return seats
+
+
+func change_local(player: int, direction: int) -> void:
+	var ids := local_roster()
+	ids[player] = Selection.next_profile(local_key(), ids, player, direction)
+	selection.saved[local_key()] = ids
+	_keyboard(menu.selected, menu.page == &"dual")
+
+
 func choose(action: StringName, direction: int) -> void:
 	if (
 		menu.browser
@@ -72,17 +115,16 @@ func choose(action: StringName, direction: int) -> void:
 	match action:
 		&"local", &"dual":
 			_keyboard(0, action == &"dual")
+		&"local_lineup":
+			division = Selection.Roster.cycle(division, direction)
+			_keyboard(menu.selected, menu.page == &"dual")
 		&"devices":
 			_keyboard(menu.selected, menu.page != &"dual")
-		&"swap_keys", &"first_keys", &"second_keys":
-			if action == &"swap_keys":
-				swapped = not swapped
-			else:
-				var player := int(action == &"second_keys") ^ int(swapped)
-				profiles[player] = Selection.next_profile(
-					&"multiplayer", profiles, player, direction
-				)
+		&"swap_keys":
+			swapped = not swapped
 			_keyboard(menu.selected, menu.page == &"dual")
+		&"first_keys", &"second_keys":
+			change_local(int(action == &"second_keys") ^ int(swapped), direction)
 		&"lan", &"online_singles":
 			_four = false
 			code = ""
@@ -292,10 +334,13 @@ func _keyboard(index: int, dual := false) -> void:
 			&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true
 		),
 	]
+	if local_mode != LocalMode.SINGLES:
+		items.insert(1, Pages.lineup_entry(&"local_lineup", division))
+	var ids := local_profiles
 	for device in 2:
 		var player := device ^ int(swapped)
 		var input := "Keyboard %d" % (device + 1) if dual else ("WASD" if device == 0 else "Arrows")
-		var name := Selection.Roster.player(profiles[player]).title
+		var name := Selection.Roster.player(ids[player]).title
 		var title := "%s   /   Player %d" % [input, player + 1]
 		var hint := "Choose the athlete for Player %d." % (player + 1)
 		items.append(
@@ -329,12 +374,11 @@ func _keyboard(index: int, dual := false) -> void:
 		index
 	)
 	menu.trail = "PLAY   /   LOCAL MULTIPLAYER"
-	var second := "Player 2|" + Selection.Roster.player(profiles[1]).title
-	menu.preview.append("Player 1|" + Selection.Roster.player(profiles[0]).title)
-	menu.preview.append("CPU|Classic" if menu.partners else second)
+	var labels := PackedStringArray(["Player 1", "Player 2"])
 	if local_mode != LocalMode.SINGLES:
-		menu.preview.append(second if menu.partners else "CPU|Classic")
-		menu.preview.append("CPU|Classic")
+		labels.insert(1 if menu.partners else 2, "CPU")
+		labels.append("CPU")
+	menu.show_cards(court_roster(), labels, local_pair())
 
 
 func _host(index: int) -> void:
