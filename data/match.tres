@@ -4,6 +4,16 @@
 
 [resource]
 script = ExtResource("1")
+floor_restitution = 0.18
+floor_retention = 0.38
+max_bounce_speed = 1.5
+min_bounce_speed = 0.24
+max_skid_speed = 2.2
+skid_braking = 5.5
+skirt_rest_angle = 1.31
+skirt_spin_gain = 1.5
+skirt_acceleration = 95.0
+min_rock_speed = 0.65
 swing_window = 0.125
 hit_window = 0.175
 charge_threshold = 0.09

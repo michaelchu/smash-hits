@@ -17,6 +17,14 @@ func run(check: Callable, root: Window) -> bool:
 	for tick in 12:
 		shuttle.sync(cork, direction * 5.0, 1.0 / 120.0)
 	check.call(-shuttle.basis.y.dot(direction) > 0.998, "Nose tracks a descending diagonal")
+	var skirt := Vector3(1, 0.27, 0).normalized()
+	shuttle.sync(Vector3.ZERO, Vector3.ZERO, 1.0 / 120, skirt)
+	var rest := shuttle.position
+	check.call(
+		shuttle.basis.y.is_equal_approx(skirt) and rest.y > 0.047, "Resting pose clears the court"
+	)
+	shuttle.sync(Vector3.UP * 0.02, Vector3.DOWN, 1.0 / 120, skirt)
+	check.call(is_equal_approx(shuttle.position.y - rest.y, 0.02), "A small hop remains visible")
 	shuttle.sync(cork, Vector3.ZERO, 1.0 / 60.0)
 	check.call(shuttle.basis == Basis.IDENTITY, "Serve resets rotation")
 	shuttle.free()

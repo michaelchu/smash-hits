@@ -24,8 +24,17 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func sync(cork: Vector3, velocity: Vector3, delta: float) -> void:
-	position = cork
+func place(cork: Vector3) -> void:
+	# The simulation tracks a point. Keep the enlarged cork above the mat.
+	# Fade the visual offset out above the bounce, preserving small hops.
+	position = cork + Vector3.UP * 0.051 * (1.0 - smoothstep(0.12, 0.5, cork.y))
+
+
+func sync(cork: Vector3, velocity: Vector3, delta: float, skirt := Vector3.ZERO) -> void:
+	place(cork)
+	if skirt != Vector3.ZERO:
+		quaternion = Quaternion(Vector3.UP, skirt.normalized())
+		return
 	if velocity.is_zero_approx():
 		quaternion = Quaternion.IDENTITY
 		return

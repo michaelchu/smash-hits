@@ -34,6 +34,8 @@ var rival_pose: Pose
 var human: Vector3
 var cpu: Vector3
 var bird: Vector3
+var point_contact: Vector3
+var skirt: Vector3
 var attitude := Quaternion.IDENTITY
 var velocity: Vector3
 var near_pose := Pose.new()
@@ -159,6 +161,8 @@ func capture(game: Simulation, message: String) -> void:
 	human = game.human
 	cpu = game.cpu
 	bird = game.bird
+	point_contact = game.point_contact
+	skirt = game.landing.skirt if game.landing else Vector3.ZERO
 	velocity = game.velocity
 	server = game.server
 	receiver = game.receiver

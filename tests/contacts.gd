@@ -50,10 +50,15 @@ func run(check: Callable, _root: Window) -> bool:
 			),
 			"Fast low crossing stopped on side %d" % side
 		)
-		for tick in 90:
+		for tick in 118:
 			fault.step(1.0 / 120.0, Vector2.ZERO, 0.0, &"clear")
 		check.call(
-			fault.bird.y == 0.0 and fault.bird.z * side > 0.0 and fault.score[receiver] == 1,
+			(
+				fault.landing.settled
+				and fault.bird.y == 0.0
+				and fault.bird.z * side > 0.0
+				and fault.score[receiver] == 1
+			),
 			"Dead shuttle falls back without a second point from side %d" % side
 		)
 		check.call(
@@ -95,6 +100,7 @@ func run(check: Callable, _root: Window) -> bool:
 			"Landing on striker's side loses the point"
 		)
 
+	_landing(check)
 	# Isolate exact thresholds from gravitational drop.
 	config.gravity = 0.0
 	for x: float in [0.0, 1.5, -2.2]:
@@ -104,6 +110,62 @@ func run(check: Callable, _root: Window) -> bool:
 		trace.trace(Vector3(x, y, 0.1), Vector3.FORWARD * 60, 0.01)
 		check.call(trace.clearance() == config.cork_radius, "Lower edge clears at x=%.1f" % x)
 	return _rackets(check)
+
+
+func _landing(check: Callable) -> void:
+	var resting := Vector3.ZERO
+	for hz: int in [60, 120]:
+		var game := Match.new()
+		game.waiting = false
+		game.receiver = Match.CPU
+		game.bird = Vector3(2.56, 0.01, -4)
+		game.velocity = Vector3(5, -7, -1)
+		var dt := 1.0 / hz
+		game.step(dt, Vector2.ZERO, 0, &"")
+		var first := game.point_contact
+		check.call(
+			first.y == 0 and game.velocity.y > 0 and game.bird.y > 0,
+			"The remainder of the landing tick starts the bounce"
+		)
+		var peak := game.bird.y
+		var sliding := false
+		var above := true
+		for tick in int(0.8 * hz):
+			game.step(dt, Vector2.ZERO, 0, &"serve")
+			peak = maxf(peak, game.bird.y)
+			above = above and game.bird.y >= 0
+			sliding = sliding or (game.bird.y == 0 and game.velocity.x > 0)
+		check.call(
+			above and peak > 0.05 and peak < 0.12 and sliding, "Damped hop and skid at %d Hz" % hz
+		)
+		check.call(
+			game.landing.settled and game.velocity == Vector3.ZERO and game.landing.skirt.y < 0.3,
+			"Feathers settle on their side"
+		)
+		check.call(
+			(
+				first == game.point_contact
+				and first.x < game.config.half_width
+				and game.bird.x > game.config.half_width
+				and game.score == [1, 0]
+				and game.outcome == Rules.Outcome.DOWN
+			),
+			"A skid out of bounds cannot change the first call"
+		)
+		if hz == 120:
+			check.call(
+				resting.is_equal_approx(game.bird), "Identical final position at both tick rates"
+			)
+		resting = game.bird
+		game.step(dt, Vector2.ZERO, 0, &"")
+		check.call(game.bird == resting, "No creeping at rest")
+		game.restart()
+		check.call(
+			not game.landing and game.velocity == Vector3.ZERO and game.bird.y > 0,
+			"Restart clears the landing"
+		)
+	var soft := Match.Landing.new(Config.new(), Vector3.ZERO, Vector3(0.5, -0.4, 0))
+	check.call(soft.velocity.y == 0.0 and soft.velocity.x > 0, "Soft contacts slide without jitter")
 
 
 func _cross(side: int, x: float, y: float) -> Match:

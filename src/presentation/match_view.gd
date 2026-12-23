@@ -76,7 +76,8 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 			frame.velocity,
 			delta,
 			frame.near_pose,
-			frame.far_pose
+			frame.far_pose,
+			frame.skirt
 		)
 		frame.attitude = _actors._shuttle.quaternion
 		if frame.doubles:
@@ -114,9 +115,9 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 					Rules.Outcome.SERVICE
 				]
 			)
-			and is_zero_approx(frame.bird.y)
+			and is_zero_approx(frame.point_contact.y)
 		):
-			_hud.review_point = camera.unproject_position(frame.bird)
+			_hud.review_point = camera.unproject_position(frame.point_contact)
 		elif _hud.show_contact:
 			_hud.review_point = camera.unproject_position(frame.hitter_pose().contact)
 	_hud.sync(frame)

@@ -120,7 +120,7 @@ func _trajectory(check: Callable, hz: int, action: StringName, expected: Vector4
 	check.call(absf(net - expected.y) < 0.002, label + " crossing")
 	var x := -0.9 if action == &"serve" else 0.0
 	check.call(
-		game.score == [1, 0] and game.bird.distance_to(Vector3(x, 0, -expected.z)) < 0.001,
+		game.score == [1, 0] and game.point_contact.distance_to(Vector3(x, 0, -expected.z)) < 0.001,
 		label + " touchdown"
 	)
 	check.call(absf(float(ticks) / hz - expected.w) <= 1.0 / hz + 0.0001, label + " duration")

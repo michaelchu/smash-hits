@@ -6,6 +6,7 @@ const Doubles := preload("res://src/simulation/doubles.gd")
 const Kind := Lineup.Kind  # gdlint:ignore=constant-name
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Config := preload("res://src/simulation/config.gd")
+const Landing := preload("res://src/simulation/shuttle_landing.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Contacts := preload("res://src/simulation/contacts.gd")
 const Shots := preload("res://src/simulation/shots.gd")
@@ -59,6 +60,7 @@ var pause: float
 var feedback: String
 var outcome := Rules.Outcome.LIVE
 var point_contact := Vector3.ZERO
+var landing: Landing
 var clipped_tape := false
 
 var difficulty: int:
@@ -107,6 +109,7 @@ func restart() -> void:
 
 
 func reset_point() -> void:
+	landing = null
 	lineup.reset_point(board)
 	_serve_wait = 0.0
 	hitter = -1
@@ -147,6 +150,7 @@ func _serve(short: bool, aim: float) -> void:
 func hit(
 	player: int, x: float, depth: float, duration: float, kind: StringName = &"clear", pace := 1.0
 ) -> void:
+	landing = null
 	serving = kind == &"serve"
 	var feet := lineup.players[player]
 	hitter = player
@@ -202,8 +206,11 @@ func _finish(result: Rules.Outcome) -> void:
 	if result == Rules.Outcome.NET:
 		var rebound := Vector3(velocity.x, minf(velocity.y, 0.0), -velocity.z)
 		velocity = (rebound * config.net_retention).limit_length(config.max_rebound_speed)
-	else:
+	elif bird.y > 0.0:
+		# A high serve or wrong receiver fault can end play above the floor.
 		velocity = Vector3.ZERO
+	landing = Landing.new(config, bird, velocity)
+	velocity = landing.velocity
 	waiting = true
 	pause = 1.0
 	match result:
@@ -238,15 +245,19 @@ func _finish(result: Rules.Outcome) -> void:
 
 func _after_point(dt: float) -> void:
 	lineup.stop(dt)
+	if landing and not landing.settled:
+		landing.advance(dt, _contacts)
+		bird = landing.position
+		velocity = landing.velocity
 	pause -= dt
 	if pause <= TIME_EPSILON:
+		# A fault high above the floor can outlast the usual announcement.
+		if landing and not landing.settled and config.gravity > 0.0:
+			pause = MAX_INTERVAL
+			return
 		pause = 0.0
 		if not board.game_over:
 			reset_point()
-	elif outcome == Rules.Outcome.NET and bird.y > 0.0:
-		_contacts.trace(bird, velocity, dt)
-		bird = _contacts.end.position
-		velocity = _contacts.end.velocity if bird.y > 0.0 else Vector3.ZERO
 
 
 func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint := false) -> void:

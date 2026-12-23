@@ -73,7 +73,7 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Player profiles use ruleset 9, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 10, so both peers need the updated build.
 
 A LAN host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 

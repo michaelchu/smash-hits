@@ -32,6 +32,7 @@ Change settings in [match.tres](../data/match.tres) in the Inspector. The defaul
 - Tape height rises from 1.524 m at the centre to 1.55 m over the doubles sidelines. The visual and collision models use the same parabolic approximation. Dimensions and a 13 mm cork radius follow [BWF Laws, §§1–2](https://www.badminton.no/contentassets/c0b5fd676d9a4a10bd7a14c673a7bad0/section-4.1---laws-of-badminton---26-april-2025-v5.0-1--1.pdf).
 - The cork centre below the tape loses the point. The dead shuttle falls back during the announcement. A centre from tape level up to one cork radius above it can clip the cord and continue. A closer clip removes more speed and more downward velocity. The retention factors are tunable approximations. A low shot beyond a post does not strike an invisible net.
 - Touchdown is measured at Y = 0. A landing on the hitter's side loses the point. The simulation holds the decisive position in `point_contact` until reset. See [singles service and line calls](rules.md).
+- After the point, [shuttle landing](../src/simulation/shuttle_landing.gd) applies a damped cork rebound to the incoming normal speed and reduces tangential speed. The flight integrator handles each hop. Below the bounce threshold, constant braking stops the skid. The skirt tips toward its trailing side and rocks briefly on its rim. The coefficients in `data/match.tres` are visual approximations. No secondary contact can score or trigger a return. Replay marks the first touchdown.
 
 ## Reference flights
 

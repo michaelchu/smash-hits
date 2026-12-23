@@ -21,6 +21,19 @@ extends Resource
 @export_range(0.0, 1.0) var net_retention := 0.05
 @export_range(0.0, 5.0) var max_rebound_speed := 1.2
 
+@export_group("Dead shuttle")
+@export_range(0.0, 0.6) var floor_restitution := 0.18
+@export_range(0.0, 1.0) var floor_retention := 0.38
+@export var max_bounce_speed := 1.5
+@export var min_bounce_speed := 0.24
+@export var max_skid_speed := 2.2
+@export_range(0.1, 20.0) var skid_braking := 5.5
+## Skirt tilt from upright in radians, angular speed per m/s and rad/s².
+@export var skirt_rest_angle := 1.31
+@export var skirt_spin_gain := 1.5
+@export var skirt_acceleration := 95.0
+@export var min_rock_speed := 0.65
+
 @export_group("Players")
 @export var human_speed := 5.6
 @export var cpu_speed := 3.8

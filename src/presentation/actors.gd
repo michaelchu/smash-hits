@@ -29,12 +29,13 @@ func sync(
 	velocity: Vector3,
 	delta: float,
 	human_pose: Pose = null,
-	cpu_pose: Pose = null
+	cpu_pose: Pose = null,
+	skirt := Vector3.ZERO
 ) -> void:
 	_human.sync(human, bird, velocity, delta, human_pose)
 	_cpu.sync(cpu, bird, velocity, delta, cpu_pose)
-	_shuttle.sync(bird, velocity, delta)
-	_marker.position = Vector3(bird.x, 0.04, bird.z)
+	_shuttle.sync(bird, velocity, delta, skirt)
+	_shadow(bird, skirt)
 
 
 func display(frame: Frame) -> void:
@@ -47,9 +48,20 @@ func display(frame: Frame) -> void:
 		_ally.kit.display(frame.ally_pose)
 		_rival.position = frame.rival
 		_rival.kit.display(frame.rival_pose)
-	_shuttle.position = frame.bird
+	_shuttle.place(frame.bird)
 	_shuttle.quaternion = frame.attitude
-	_marker.position = Vector3(frame.bird.x, 0.04, frame.bird.z)
+	_shadow(frame.bird, frame.skirt)
+
+
+func _shadow(bird: Vector3, skirt: Vector3) -> void:
+	_marker.visible = skirt == Vector3.ZERO
+	_marker.position = Vector3(bird.x, 0.04, bird.z)
+	(_shuttle.material_override as StandardMaterial3D).no_depth_test = _marker.visible
+	_shuttle.cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _marker.visible
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	)
 
 
 func partners(enable: bool, human_blue := false) -> void:

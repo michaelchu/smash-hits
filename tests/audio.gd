@@ -12,6 +12,10 @@ const DT := 1.0 / 120.0
 class ImpactLog:
 	extends "res://src/presentation/audio/court_audio.gd"
 	var events: Array[StringName] = []
+	var landings := PackedVector3Array()
+
+	func floor_hit(point: Vector3) -> void:
+		landings.append(point)
 
 	func impact(kind: StringName, _speed: float, _point: Vector3) -> void:
 		events.append(kind)
@@ -114,6 +118,9 @@ func _impact_events(check: Callable) -> bool:
 		"Every missed practice feed has one impact"
 	)
 
+	check.call(
+		audio.landings.size() == Training.TOTAL, "Exactly one floor tap per feed despite rebounds"
+	)
 	audio.reset()
 	audio.events.clear()
 	game = Match.new(11, null, Match.Board.Format.QUICK, 1, 0, Match.Kind.VERSUS)

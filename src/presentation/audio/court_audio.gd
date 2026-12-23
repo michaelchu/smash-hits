@@ -6,6 +6,7 @@ const Rules := preload("res://src/simulation/rules.gd")
 var _strokes := 0
 var _live := false
 var _tape := false
+var _landed := false
 var _strides := Vector2.ZERO
 
 
@@ -14,6 +15,7 @@ func reset() -> void:
 	_strokes = 0
 	_live = false
 	_tape = false
+	_landed = false
 	_strides = Vector2.ZERO
 
 
@@ -25,11 +27,13 @@ func sync(frame: Frame, dt: float) -> void:
 		impact(pose.stroke, frame.speed / 3.6, pose.contact)
 	if frame.clipped and not _tape:
 		net(frame.bird)
+	var landed := frame.skirt != Vector3.ZERO
+	if landed and not _landed:
+		floor_hit(frame.point_contact if frame.point_contact.y == 0.0 else frame.bird)
+	_landed = landed
 	if _live and not frame.live and frame.outcome != Rules.Outcome.LIVE:
 		if frame.outcome == Rules.Outcome.NET:
 			net(frame.bird)
-		elif frame.bird.y == 0:
-			floor_hit(frame.bird)
 		point_won(frame.server == 0, frame.game_over, frame.winner != -1, frame.strokes)
 	if frame.live:
 		for i in 2:

@@ -221,6 +221,9 @@ func _angles(check: Callable, court: Court) -> void:
 		)
 		court._show_replay(replay.seek(12.0))
 		check.call(
+			not court.view._actors._marker.visible, "Grounded shuttle hides its tracking dot"
+		)
+		check.call(
 			court.view._hud.review_point.is_equal_approx(
 				camera.unproject_position(court.simulation.point_contact)
 			),
