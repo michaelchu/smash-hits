@@ -1,7 +1,7 @@
 extends RefCounted
 
-## No socket is created until a player chooses Host or Connect. Addresses
-## stay in memory. There is no matchmaking service or background discovery.
+## Room codes and LAN addresses stay in memory. Opening the setup menus
+## never creates a socket. Only an explicit create or join action does.
 const Menu := preload("res://src/ui/menu.gd")
 const Pages := preload("res://src/ui/menu_pages.gd")
 const Session := preload("res://src/network/session.gd")
@@ -13,6 +13,7 @@ var link: Session
 var format := Board.Format.QUICK
 var address := Session.LOCAL
 var port := Session.PORT
+var code := ""
 var _local := PackedStringArray()
 var _replace := true
 
@@ -23,34 +24,51 @@ func _init(overlay: Menu) -> void:
 
 func show() -> void:
 	close()
+	code = ""
 	var items: Array[Menu.Entry] = [
-		Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on one keyboard.")
+		Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on one keyboard."),
+		Menu.Entry.new(
+			&"create_room", "Create room", "Online", "Get a private code to share with a friend."
+		),
+		Menu.Entry.new(&"join_room", "Join room", "Online", "Enter a friend’s six-character code."),
 	]
 	if not menu.browser:
 		items.append(
-			Menu.Entry.new(&"host", "Host a match", "", "Invite a player on your private network.")
+			Menu.Entry.new(
+				&"host", "Host a match", "LAN", "Invite a player on your private network."
+			)
 		)
 		items.append(
 			Menu.Entry.new(
-				&"join", "Join a match", "", "Connect using the host’s local IPv4 address."
+				&"join", "Join a match", "LAN", "Connect using the host’s local IPv4 address."
 			)
 		)
-	var hint := (
-		"Choose both players." if menu.browser else "You choose your online player and local P2."
-	)
 	items.append(
-		Menu.Entry.new(&"players", "Players", Session.Lockstep.Roster.player(athlete).title, hint)
+		Menu.Entry.new(
+			&"players", "Players", _player_name(), "Choose your online player and local P2."
+		)
 	)
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(&"multiplayer", "Multiplayer", "Two-player singles", items)
 
 
 func choose(action: StringName, direction: int) -> void:
-	if menu.browser and action not in [&"local", &"pair_format", &"cancel"]:
+	if menu.browser and action in [&"host", &"bind", &"join", &"address", &"listen", &"connect"]:
 		return
 	match action:
 		&"local":
 			_keyboard(0)
+		&"create_room":
+			_create_room(0)
+		&"join_room":
+			_join_room()
+		&"code":
+			if direction == 0:
+				_join_room()
+			else:
+				_open_room(false)
+		&"open_room", &"enter_room":
+			_open_room(action == &"open_room")
 		&"host":
 			_local = PackedStringArray([Session.LOCAL])
 			for ip in IP.get_local_addresses():
@@ -65,7 +83,9 @@ func choose(action: StringName, direction: int) -> void:
 			format = posmod(format + direction, Board.Format.size()) as Board.Format
 			if menu.page == &"local":
 				_keyboard(menu.selected)
-			else:
+			elif menu.page == &"create_room":
+				_create_room(menu.selected)
+			elif menu.page == &"host":
 				_host(menu.selected)
 		&"join":
 			address = Session.LOCAL
@@ -95,6 +115,77 @@ func choose(action: StringName, direction: int) -> void:
 			)
 		&"cancel":
 			show()
+
+
+func _player_name() -> String:
+	return Session.Lockstep.Roster.player(athlete).title
+
+
+func _create_room(index: int) -> void:
+	(
+		menu
+		. show_page(
+			&"create_room",
+			"Create room",
+			"Online singles     /     " + _player_name(),
+			[
+				Menu.Entry.new(
+					&"open_room", "Create room", "", "Share your code after the room opens."
+				),
+				Menu.Entry.new(
+					&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true
+				),
+				Menu.Entry.new(&"cancel", "Back"),
+			],
+			PackedStringArray(),
+			index
+		)
+	)
+
+
+func _join_room(hint := "Type the six-character code and press Enter.") -> void:
+	var field := Menu.Entry.new(&"code", "Room code", code, hint)
+	field.editable = true
+	menu.show_page(
+		&"join_room",
+		"Join room",
+		"Online singles     /     " + _player_name(),
+		[field, Menu.Entry.new(&"enter_room", "Connect"), Menu.Entry.new(&"cancel", "Back")]
+	)
+
+
+static func _room_url() -> String:
+	if not OS.has_feature("web"):
+		return "wss://goldspanlabs-smash-hits.fly.dev/rooms"
+	var location := JavaScriptBridge.get_interface("location")
+	var host := String(location.host)
+	return ("wss://" if location.protocol == "https:" else "ws://") + host + "/rooms"
+
+
+func _open_room(create: bool) -> void:
+	if not create and not Session.valid_code(code):
+		_join_room("Enter all six characters to join the room.")
+		return
+	close()
+	link = Session.new()
+	if link.open_room(_room_url(), "" if create else code, format, athlete) != OK:
+		problem(link.status)
+		return
+	refresh_room()
+
+
+func refresh_room() -> void:
+	var invitation := link.side == 0 and not link.room_code.is_empty()
+	var title := "Room " + link.room_code if invitation else "Online singles"
+	if menu.heading == title and menu.subtitle == link.status:
+		return
+	var details := PackedStringArray()
+	if invitation:
+		details.append("Share this code with your friend to start.")
+		details.append("Format|" + Pages.FORMATS[format])
+	menu.show_page(
+		&"connecting", title, link.status, [Menu.Entry.new(&"cancel", "Cancel")], details
+	)
 
 
 func _keyboard(index: int) -> void:
@@ -160,14 +251,16 @@ func _join(index: int) -> void:
 	)
 
 
-func type_address(event: InputEvent) -> bool:
+func type_field(event: InputEvent) -> bool:
 	if (
-		menu.page != &"join"
+		menu.page not in [&"join", &"join_room"]
 		or menu.selected != 0
 		or event is not InputEventKey
 		or not event.pressed
 	):
 		return false
+	if menu.page == &"join_room":
+		return _type_code(event)
 	if event.keycode == KEY_BACKSPACE:
 		address = address.left(maxi(0, address.length() - 1))
 	elif event.unicode == 46 or (event.unicode >= 48 and event.unicode <= 57):
@@ -178,6 +271,25 @@ func type_address(event: InputEvent) -> bool:
 		return false
 	_replace = false
 	_join(0)
+	return true
+
+
+func _type_code(event: InputEventKey) -> bool:
+	if event.keycode == KEY_BACKSPACE:
+		code = code.left(maxi(0, code.length() - 1))
+	else:
+		if event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
+			return false
+		var point := event.unicode if event.unicode else event.keycode
+		if point < 32 or point > 126:
+			return false
+		var character := String.chr(point).to_upper()
+		if character not in Session.ALPHABET:
+			_join_room("Use letters and digits except I, O, 1 and 0.")
+			return true
+		if not event.echo:
+			code = (code + character).left(6)
+	_join_room()
 	return true
 
 

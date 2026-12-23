@@ -32,7 +32,7 @@ static func home(menu: Menu, selection: int) -> void:
 		Menu.Entry.new(&"doubles", "Play doubles", "Open / Mixed"),
 		Menu.Entry.new(&"training", "Training", "4 drills"),
 		Menu.Entry.new(&"tour", "World tour"),
-		Menu.Entry.new(&"multiplayer", "Multiplayer", "Local" if menu.browser else ""),
+		Menu.Entry.new(&"multiplayer", "Multiplayer", "Online / Local"),
 		Menu.Entry.new(&"settings", "Settings"),
 		Menu.Entry.new(&"help", "How to play"),
 	]

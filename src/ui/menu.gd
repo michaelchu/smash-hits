@@ -189,8 +189,9 @@ func _draw() -> void:
 	label("Up/Down    Choose" if browser else "↑  ↓    Choose", LEFT, size.y - 22, 16, PAPER, bold)
 	label("ENTER    Select", LEFT + 160, size.y - 22, 16, PAPER, bold)
 	if page != &"home":
+		var allow_p := browser and rows[selected].id != &"code"
 		label(
-			"P / ESC    Back" if browser else "ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold
+			"P / ESC    Back" if allow_p else "ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold
 		)
 	if rows[selected].adjustable:
 		label(

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## A stream of fixed-size records, ordered by TCP. Both peers play the
+## A stream of fixed-size records, ordered by TCP or WebSocket. Both peers play the
 ## decoded input, including the sender, so analogue rounding is identical.
 const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
@@ -10,6 +10,8 @@ const RULESET := 9
 const Roster := preload("res://src/players/roster.gd")
 const RATE := 120
 const LEAD := 6
+# Budget 100 ms for delivery through the relay, including browser frame batching.
+const ONLINE_LEAD := 12
 const CHECK_PERIOD := 240
 const SIZE := 20
 const MAGIC := 0x4853  # SH
@@ -36,6 +38,7 @@ const ACTIONS := [
 ]
 # A peer can run one input lead ahead, plus its own queued lead.
 const CAPACITY := 2 * (LEAD + 1)
+const ONLINE_CAPACITY := 2 * (ONLINE_LEAD + 1)
 
 var frame := 0
 var near: Command
@@ -43,16 +46,20 @@ var far: Command
 var desync_frame := -1
 var wants_input: bool:
 	get:
-		return desync_frame < 0 and _local.size() == LEAD
+		return desync_frame < 0 and _local.size() == _lead
 
 var _side: int
+var _lead: int
+var _capacity: int
 var _local: Array[PackedByteArray] = []
 var _remote: Array[PackedByteArray] = []
 
 
-func _init(side: int) -> void:
+func _init(side: int, online := false) -> void:
+	_lead = ONLINE_LEAD if online else LEAD
+	_capacity = ONLINE_CAPACITY if online else CAPACITY
 	_side = side
-	for i in LEAD:
+	for i in _lead:
 		var neutral := _record(INPUT, i)
 		_local.append(neutral)
 		_remote.append(neutral)
@@ -69,7 +76,9 @@ static func _record(kind: int, value: int) -> PackedByteArray:
 	return bytes
 
 
-static func hello(seed_value: int, mode: int, near_id := 0, far_id := 0) -> PackedByteArray:
+static func hello(
+	seed_value: int, mode: int, near_id := 0, far_id := 0, online := false
+) -> PackedByteArray:
 	if not Roster.valid(near_id) or not Roster.valid(far_id):
 		return PackedByteArray()
 	if seed_value < 0 or seed_value > 0x7fffffff or mode < 0 or mode >= Board.Format.size():
@@ -77,7 +86,7 @@ static func hello(seed_value: int, mode: int, near_id := 0, far_id := 0) -> Pack
 	var bytes := _record(HELLO, seed_value)
 	bytes.encode_u32(8, RULESET)
 	bytes[12] = mode
-	bytes[13] = LEAD
+	bytes[13] = ONLINE_LEAD if online else LEAD
 	bytes.encode_u16(14, RATE)
 	bytes.encode_u16(16, CHECK_PERIOD)
 	bytes[18] = near_id
@@ -85,21 +94,21 @@ static func hello(seed_value: int, mode: int, near_id := 0, far_id := 0) -> Pack
 	return bytes
 
 
-static func valid_hello(bytes: PackedByteArray) -> bool:
+static func valid_hello(bytes: PackedByteArray, online := false) -> bool:
 	return (
 		bytes.size() == SIZE
-		and bytes == hello(bytes.decode_u32(4), bytes[12], bytes[18], bytes[19])
+		and bytes == hello(bytes.decode_u32(4), bytes[12], bytes[18], bytes[19], online)
 	)
 
 
 func submit(command: Command, game: Simulation = null) -> PackedByteArray:
-	if not wants_input or command == null or frame + LEAD > 0xffffffff:
+	if not wants_input or command == null or frame + _lead > 0xffffffff:
 		return PackedByteArray()
 	var move := command.movement
 	var action := ACTIONS.find(command.action)
 	if action < 0 or not move.is_finite() or not is_finite(command.aim):
 		return PackedByteArray()
-	var bytes := _record(INPUT, frame + LEAD)
+	var bytes := _record(INPUT, frame + _lead)
 	move = move.limit_length()
 	bytes.encode_s16(8, roundi(move.x * SCALE))
 	bytes.encode_s16(10, roundi(move.y * SCALE))
@@ -113,7 +122,7 @@ func submit(command: Command, game: Simulation = null) -> PackedByteArray:
 
 
 func receive(bytes: PackedByteArray) -> bool:
-	if bytes.size() != SIZE or _remote.size() >= CAPACITY or desync_frame >= 0:
+	if bytes.size() != SIZE or _remote.size() >= _capacity or desync_frame >= 0:
 		return false
 	if bytes.decode_u16(0) != MAGIC or bytes[2] != PROTOCOL or bytes[3] != INPUT:
 		return false
@@ -129,7 +138,7 @@ func receive(bytes: PackedByteArray) -> bool:
 		or x * x + y * y > (SCALE + 1) * (SCALE + 1)
 	):
 		return false
-	if bytes.decode_u32(16) != 0 and (index <= LEAD or (index - LEAD) % CHECK_PERIOD != 0):
+	if bytes.decode_u32(16) != 0 and (index <= _lead or (index - _lead) % CHECK_PERIOD != 0):
 		return false
 	_remote.append(bytes.duplicate())
 	return true
@@ -141,7 +150,7 @@ func consume() -> bool:
 	var local: PackedByteArray = _local.pop_front()
 	var remote: PackedByteArray = _remote.pop_front()
 	if local.decode_u32(16) != remote.decode_u32(16):
-		desync_frame = frame - LEAD
+		desync_frame = frame - _lead
 		return false
 	near = _decode(local if _side == 0 else remote)
 	far = _decode(remote if _side == 0 else local)
@@ -152,7 +161,7 @@ func consume() -> bool:
 ## Only close a proven gap in the received stream. Continue held input
 ## for this fresh command frame and never replay the preceding button edge.
 func catch_up_input() -> Command:
-	if not wants_input or _remote.size() <= LEAD + 2:
+	if not wants_input or _remote.size() <= _lead + 2:
 		return null
 	var held := _decode(_local.back())
 	held.action = &"hold" if held.action == &"hold" or Command.CHARGES.has(held.action) else &""

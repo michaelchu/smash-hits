@@ -191,6 +191,7 @@ func run(check: Callable, root: Window) -> bool:
 		"Rematch preserves chosen format"
 	)
 	_versus(check, court)
+	_online(check, court)
 	court.free()
 	return true
 
@@ -334,6 +335,37 @@ func _versus(check: Callable, court: Court) -> void:
 	check.call(
 		court.frame.ready and court.frame.score == Vector2i.ZERO, "Gold can restart a shared match"
 	)
+
+
+func _online(check: Callable, court: Court) -> void:
+	var link := Session.new()
+	link.online = true
+	link.side = 1
+	link.mode = Game.Board.Format.QUICK
+	var game := court.network_match(link)
+	court.start(game, null, link)
+	var camera := court.view.camera
+	check.call(camera.position.z < 0, "Guest watches from the Gold baseline")
+	_keys([KEY_D, KEY_W], true)
+	var input := court._network_command()
+	_keys([KEY_D, KEY_W], false)
+	check.call(
+		input.aim == -1 and input.movement.x < 0 and input.movement.y > 0,
+		"Guest moves and aims relative to camera"
+	)
+	for i in 11:
+		game.board.award(1)
+	court._network_step(DT)
+	check.call(
+		game.board.winner == 1 and court.frame.hint.contains("Request rematch"),
+		"Online result waits for rematch votes"
+	)
+	link.offered = true
+	check.call(court._waiting_hint().contains("accept"), "Opponent vote invites acceptance")
+	link.voted = true
+	check.call(court._waiting_hint().contains("Waiting"), "Local vote waits for opponent")
+	court.start(Game.new())
+	check.call(camera.position.z > 0, "Leaving online restores normal camera")
 
 
 func _tap(court: Node, key: Key) -> void:

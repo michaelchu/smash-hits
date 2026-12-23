@@ -1,9 +1,16 @@
-# The remote builder needs only the exported site and its server config.
+# The remote builder needs only the exported site and its two services.
 **
 !tools/
 tools/**
 !tools/web/
 tools/web/**
+!tools/relay/
+tools/relay/**
+!tools/relay/go.mod
+!tools/relay/go.sum
+!tools/relay/main.go
+!tools/relay/LICENSE.gorilla-websocket
+!tools/web/start.sh
 !tools/web/Dockerfile
 !tools/web/Caddyfile
 !build/

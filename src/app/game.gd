@@ -72,24 +72,14 @@ func _physics_process(dt: float) -> void:
 	if link.ended:
 		lobby.problem(link.status)
 	elif link.ready:
-		_launch(
-			Simulation.new(
-				link.seed_value,
-				null,
-				link.mode,
-				1,
-				0,
-				Simulation.Kind.VERSUS,
-				Simulation.Lineup.Pair.OPEN,
-				link.profiles
-			),
-			&"network"
-		)
+		_launch(court.network_match(link), &"network")
+	elif link.online:
+		lobby.refresh_room()
 
 
 func _input(event: InputEvent) -> void:
 	if menu.visible:
-		if not lobby.type_address(event):
+		if not lobby.type_field(event):
 			menu.handle(event)
 		get_viewport().set_input_as_handled()
 		return
@@ -271,6 +261,8 @@ func _choose(id: StringName, direction: int) -> void:
 			_launch(game, menu.page)
 		&"multiplayer":
 			lobby.show()
+		&"create_room", &"join_room", &"code", &"open_room", &"enter_room":
+			lobby.choose(id, direction)
 		&"local", &"pair_format", &"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
 			lobby.choose(id, direction)
 		&"start_local":
@@ -321,7 +313,7 @@ func _back() -> void:
 			return
 		&"pause", &"leave":
 			_resume()
-		&"local", &"host", &"join", &"connecting", &"disconnected":
+		&"local", &"host", &"join", &"connecting", &"disconnected", &"create_room", &"join_room":
 			lobby.show()
 		&"standings", &"bracket":
 			_show_tour()

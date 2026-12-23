@@ -51,7 +51,7 @@ A caller driving the match at 60 Hz gets two bounded intervals. A net or racket 
 
 [Training](training.md) sets up a feed, scales practice time and evaluates the resulting shot. The [tour](progression.md) supplies a fixture and records its winner through the match-finished signal. It has no authority over individual points. Display preferences and season results use separate files under `user://`.
 
-[Network play](network.md) passes both sides through the same command decoder. The host supplies a seed and format. Both peers stop at a missing frame and can catch up once it arrives. A state mismatch ends the session. Only visible flight and public movement inform the delayed shot prompt.
+[Network play](network.md) passes both sides through the same command decoder. The host supplies a seed and format. Online singles uses a same-origin WebSocket relay for room membership, ordered records and rematch votes. The relay never simulates a point. The guest camera and input axes turn together, keeping the simulation in host coordinates. LAN peers continue to use TCP and a shared camera orientation. Both peers stop at a missing frame and can catch up once it arrives. A state mismatch ends the session. Only visible flight and public movement inform the delayed shot prompt.
 
 The [Mac build](packaging.md) stages only the game, assets and project data, then verifies the exported pack independently of the checkout. The editor cache, tests, Blender sources and save files stay outside the app.
 

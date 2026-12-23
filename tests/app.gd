@@ -351,17 +351,20 @@ func _browser(root: Window, check: Callable) -> void:
 	app._choose(&"multiplayer", 1)
 	check.call(
 		(
-			app.menu.rows.size() == 3
+			app.menu.rows.size() == 5
 			and app.menu.rows[0].id == &"local"
-			and app.menu.rows[1].id == &"players"
-			and app.menu.rows[2].id == &"back"
+			and app.menu.rows[1].id == &"create_room"
+			and app.menu.rows[2].id == &"join_room"
+			and app.menu.rows[3].id == &"players"
+			and app.menu.rows[4].id == &"back"
 		),
-		"Web multiplayer offers local play and profiles without TCP"
+		"Web multiplayer offers private rooms, local play and profiles without LAN actions"
 	)
 	app._choose(&"host", 1)
 	check.call(
-		app.menu.page == &"multiplayer" and app.lobby.link == null, "Web cannot start hosting"
+		app.menu.page == &"multiplayer" and app.lobby.link == null, "Web cannot start LAN hosting"
 	)
+	_private_rooms(app, check)
 	_press(KEY_ENTER)
 	check.call(
 		"Deep, short|W  S     /     Down  Up" in app.menu.details,
@@ -405,3 +408,79 @@ func _browser(root: Window, check: Callable) -> void:
 		"P resumes and R resets web play"
 	)
 	app.free()
+
+
+func _private_rooms(app: Game, check: Callable) -> void:
+	app._choose(&"players", 1)
+	_press(KEY_RIGHT)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	var name := Game.Menu.Roster.player(app.lobby.athlete).title
+	check.call(
+		(
+			app.menu.page == &"create_room"
+			and app.lobby.athlete != 0
+			and app.menu.subtitle.contains(name)
+			and not app.lobby.link
+		),
+		"Online setup uses the saved multiplayer athlete before opening a socket"
+	)
+	var previous := app.lobby.format
+	_press(KEY_DOWN)
+	_press(KEY_RIGHT)
+	check.call(
+		app.menu.page == &"create_room" and app.lobby.format != previous and not app.lobby.link,
+		"Changing the room format stays in online setup"
+	)
+	_press(KEY_ESCAPE)
+	_press(KEY_DOWN)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
+	check.call(
+		app.menu.page == &"join_room" and not app.lobby.link and app.menu.selected == 0,
+		"An empty join code cannot create a room"
+	)
+	_press(KEY_P)
+	for letter in "1a0bI2O34z":
+		var key := InputEventKey.new()
+		key.unicode = letter.unicode_at(0)
+		key.keycode = letter.to_upper().unicode_at(0) as Key
+		key.physical_keycode = key.keycode
+		key.pressed = true
+		app._input(key)
+	check.call(
+		app.lobby.code == "PAB234" and app.menu.rows[0].value == "PAB234",
+		"Codes allow P, normalize case, omit ambiguous symbols and stop at six characters"
+	)
+	_press(KEY_BACKSPACE)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	check.call(
+		app.menu.selected == 0 and app.lobby.code == "PAB23" and not app.lobby.link,
+		"Incomplete room codes return focus to the input without sending"
+	)
+	_press(KEY_ESCAPE)
+	check.call(app.lobby.code.is_empty(), "Leaving the join screen clears its code")
+	var link := Game.Lobby.Session.new()
+	app.lobby.link = link
+	link.room_code = "PAB234"
+	link.status = "Waiting for a player"
+	app.lobby.refresh_room()
+	check.call(
+		app.menu.page == &"connecting" and app.menu.heading.contains(link.room_code),
+		"The waiting screen shows the private invite code"
+	)
+	_press(KEY_P)
+	check.call(
+		app.menu.page == &"multiplayer" and link.ended and not app.lobby.link,
+		"Cancelling a room closes the session"
+	)
+	app.lobby.problem("Room expired")
+	check.call(
+		app.menu.page == &"disconnected" and app.menu.subtitle == "Room expired",
+		"Room errors reach players"
+	)
+	_press(KEY_ENTER)

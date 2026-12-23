@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## One host and one guest. Construction is offline. A user action must
-## explicitly start host() or join(), then call poll() on each physics tick.
+## explicitly call host(), join() or open_room(), then call poll() on each physics tick.
 const Lockstep := preload("res://src/network/lockstep.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
@@ -9,12 +9,22 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 const PORT := 28427
 const LOCAL := "127.0.0.1"
 const TIMEOUT := 8.0
+const WAIT_FOR_GUEST := 305.0
+const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 var side: int
 var port: int
 var seed_value: int
 var mode: Board.Format
 var profiles := PackedInt32Array([0, 0])
+var online := false
+var room_code := ""
+var voted := false
+var offered := false
+var round_id := 0
+var input_delay: float:
+	get:
+		return float(Lockstep.ONLINE_LEAD if online else Lockstep.LEAD) / Lockstep.RATE
 var ready := false
 var stalled := false
 var ended := false
@@ -32,6 +42,9 @@ var far: Command:
 	get:
 		return _queue.far if _queue else null
 
+var _web: WebSocketPeer
+var _paired := false
+var _awaiting_hello := false
 var _listener: TCPServer
 var _peer: StreamPeerTCP
 var _connected := false
@@ -106,12 +119,61 @@ func join(address := LOCAL, host_port := PORT, athlete := 0) -> Error:
 	return OK
 
 
+static func valid_code(code: String) -> bool:
+	if code.length() != 6:
+		return false
+	for letter in code:
+		if not ALPHABET.contains(letter):
+			return false
+	return true
+
+
+## The relay assigns the creator a code. The game never accepts a URL from
+## another player. Joining requires only the six characters, not their IP.
+func open_room(url: String, code: String, format_id: int, athlete: int) -> Error:
+	close()
+	if not code.is_empty() and not valid_code(code):
+		return _finish("Enter a six-character room code", ERR_INVALID_PARAMETER)
+	if Lockstep.hello(0, format_id, athlete).is_empty():
+		return _finish("Invalid match settings", ERR_INVALID_PARAMETER)
+	_web = WebSocketPeer.new()
+	_web.max_queued_packets = 64
+	var error := _web.connect_to_url(url)
+	if error != OK:
+		return _finish("Could not connect to the room server", error)
+	online = true
+	room_code = code
+	side = 0 if code.is_empty() else 1
+	profiles = PackedInt32Array([0, 0])
+	profiles[side] = athlete
+	seed_value = randi() & 0x7fffffff
+	mode = format_id as Board.Format
+	ended = false
+	status = "Creating room" if side == 0 else "Joining room"
+	return OK
+
+
+func request_rematch() -> void:
+	if online and ready and not voted:
+		voted = _text("REMATCH")
+
+
 func close() -> void:
 	_finish("Disconnected")
 	_queue = null
+	online = false
+	room_code = ""
+	voted = false
+	offered = false
+	round_id = 0
 
 
 func _finish(message: String, error := ERR_CONNECTION_ERROR) -> Error:
+	if _web:
+		_web.close()
+		_web = null
+	_paired = false
+	_awaiting_hello = false
 	if _listener:
 		_listener.stop()
 		_listener = null
@@ -130,6 +192,13 @@ func _finish(message: String, error := ERR_CONNECTION_ERROR) -> Error:
 
 func poll(dt: float) -> void:
 	_frame_at_poll = frame
+	if _web:
+		_poll_room(maxf(dt, 0.0))
+	else:
+		_poll_lan(dt)
+
+
+func _poll_lan(dt: float) -> void:
 	if _listener:
 		_accept_connection()
 	if not _peer:
@@ -165,15 +234,102 @@ func poll(dt: float) -> void:
 		_finish("Connection timed out")
 
 
+func _poll_room(dt: float) -> void:
+	_web.poll()
+	_silence += dt
+	var state := _web.get_ready_state()
+	if state == WebSocketPeer.STATE_CLOSED:
+		var reason := _web.get_close_reason()
+		_finish(reason.left(90) if not reason.is_empty() else "Room connection closed")
+		return
+	if state == WebSocketPeer.STATE_OPEN:
+		if not _connected:
+			_connected = true
+			if not _text("CREATE" if side == 0 else "JOIN " + room_code):
+				return
+		for i in mini(_web.get_available_packet_count(), Lockstep.ONLINE_CAPACITY + 4):
+			var packet := _web.get_packet()
+			if _web.was_string_packet():
+				if not _control(packet.get_string_from_utf8()):
+					return
+			elif not _paired:
+				_finish("Unexpected match input")
+				return
+			elif not _receive(packet):
+				return
+			# Stale inputs from the previous round cannot extend the handshake.
+			if not _awaiting_hello or packet.size() != Lockstep.SIZE:
+				_silence = 0
+	var waiting := side == 0 and not room_code.is_empty() and not _paired
+	if _silence >= (WAIT_FOR_GUEST if waiting else TIMEOUT):
+		_finish("Room expired" if waiting else "Connection timed out")
+
+
+func _text(message: String) -> bool:
+	if _web.send_text(message) == OK:
+		return true
+	_finish("Room connection closed")
+	return false
+
+
+func _control(message: String) -> bool:
+	if message.begins_with("ERROR "):
+		_finish(message.substr(6, 90))
+		return false
+	if side == 0 and room_code.is_empty() and message.begins_with("ROOM "):
+		var code := message.substr(5)
+		if valid_code(code):
+			room_code = code
+			status = "Waiting for a player"
+			return true
+	if message == "START" and not _paired and not room_code.is_empty():
+		_paired = true
+		status = "Checking match settings"
+		return side == 1 or _send(Lockstep.hello(seed_value, mode, profiles[0], 0, true))
+	if message == "OFFER" and ready and not offered:
+		offered = true
+		return true
+	if message == "AGAIN" and ready and voted:
+		round_id += 1
+		seed_value = (seed_value + 1) & 0x7fffffff
+		_queue = Lockstep.new(side, true)
+		_frame_at_poll = 0
+		voted = false
+		offered = false
+		stalled = false
+		_awaiting_hello = true
+		return _send(_round_hello())
+	_finish("Invalid room response")
+	return false
+
+
+func _round_hello() -> PackedByteArray:
+	return Lockstep.hello(seed_value, mode, profiles[0], profiles[1], online)
+
+
 func _receive(bytes: PackedByteArray) -> bool:
+	# Each player keeps sending commands until AGAIN. A fresh hello from each
+	# side separates late commands from the new round on the ordered stream.
+	if _awaiting_hello:
+		if bytes.size() == Lockstep.SIZE and bytes[3] == Lockstep.INPUT:
+			return true
+		if bytes != _round_hello():
+			_finish("Incompatible rematch settings")
+			return false
+		_awaiting_hello = false
+		return true
 	if ready:
 		if _queue.receive(bytes):
 			return true
 		_finish("Invalid or out-of-order input")
 		return false
+	return _handshake(bytes)
+
+
+func _handshake(bytes: PackedByteArray) -> bool:
 	if (
-		not Lockstep.valid_hello(bytes)
-		or (side == 0 and bytes != Lockstep.hello(seed_value, mode, profiles[0], bytes[19]))
+		not Lockstep.valid_hello(bytes, online)
+		or (side == 0 and bytes != Lockstep.hello(seed_value, mode, profiles[0], bytes[19], online))
 		or (side == 1 and bytes[19] != 0)
 	):
 		_finish("Incompatible match settings or game version")
@@ -182,17 +338,25 @@ func _receive(bytes: PackedByteArray) -> bool:
 		seed_value = bytes.decode_u32(4)
 		mode = bytes[12] as Board.Format
 		profiles[0] = bytes[18]
-		if not _send(Lockstep.hello(seed_value, mode, profiles[0], profiles[1])):
+		if not _send(_round_hello()):
 			return false
 	else:
 		profiles[1] = bytes[19]
-	_queue = Lockstep.new(side)
+	_queue = Lockstep.new(side, online)
 	ready = true
 	status = "Connected"
 	return true
 
 
 func _send(bytes: PackedByteArray) -> bool:
+	if _web:
+		if _web.get_current_outbound_buffered_amount() > Lockstep.ONLINE_CAPACITY * Lockstep.SIZE:
+			_finish("Connection too slow")
+			return false
+		if _web.put_packet(bytes) != OK:
+			_finish("Room connection closed")
+			return false
+		return true
 	if _out.size() + bytes.size() > Lockstep.CAPACITY * Lockstep.SIZE:
 		_finish("Connection too slow")
 		return false

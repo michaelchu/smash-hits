@@ -6,14 +6,12 @@ signal disconnected(message: String)
 const ChargeForecast := preload("res://src/presentation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Session := preload("res://src/network/session.gd")
-const Lockstep := preload("res://src/network/lockstep.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const Contacts := preload("res://src/simulation/contacts.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Movement := preload("res://src/simulation/movement.gd")
 const Shots := preload("res://src/simulation/shots.gd")
 const STROKES := [&"clear", &"drop", &"drive", &"slice", &"smash"]
-const INPUT_DELAY := float(Lockstep.LEAD) / Lockstep.RATE
 
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
@@ -58,6 +56,19 @@ func restart() -> void:
 	start(simulation, training)
 
 
+func network_match(connection: Session) -> Simulation:
+	return Simulation.new(
+		connection.seed_value,
+		null,
+		connection.mode,
+		1,
+		0,
+		Simulation.Kind.VERSUS,
+		Simulation.Lineup.Pair.OPEN,
+		connection.profiles
+	)
+
+
 func start(game: Simulation, practice: Training = null, connection: Session = null) -> void:
 	link = connection
 	keyboard.clear()
@@ -68,11 +79,11 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	simulation = game
 	_charge_forecast = ChargeForecast.new(game.config)
 	_forecast = Contacts.new(Flight.new(game.config))
-	view.guide.configure(game.config, INPUT_DELAY if link else 0.0)
+	view.guide.configure(game.config, link.input_delay if link else 0.0)
 	replay.clear()
 	sound.reset()
 	controls.clear()
-	view.camera.select(Camera.Angle.END)
+	view.camera.select(Camera.Angle.END, link != null and link.online and link.side == 1)
 	view._hud.replay_progress = -1.0
 	_present(0.0)
 
@@ -106,6 +117,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"replay") and not link:
 		start_replay()
+		return
+	if _online_result():
+		if not network_blocked and event.is_action_pressed(&"serve"):
+			link.request_rematch()
 		return
 	controls.capture(event)
 
@@ -187,23 +202,46 @@ func _physics_process(delta: float) -> void:
 		match_finished.emit(simulation.board.winner)
 
 
+func _online_result() -> bool:
+	return link != null and link.online and simulation.board.winner >= 0 and simulation.pause == 0
+
+
+func _network_command() -> Command:
+	if network_blocked or _online_result():
+		return Command.new()
+	var sample := controls.command()
+	# The guest camera turns 180 degrees. Both peers simulate in host coordinates.
+	if link.online and link.side == 1:
+		sample.movement = -sample.movement
+		sample.aim = -sample.aim
+	return sample
+
+
+func _network_step(dt: float) -> void:
+	# Keep exchanging frames, but never let a delayed serve restart a finished match.
+	if not _online_result():
+		simulation.step_pair(dt, link.near, link.far)
+	_present(dt)
+
+
 func _paired_tick(dt: float) -> void:
 	if not link:
 		simulation.step_pair(dt, keyboard.command(0), keyboard.command(1))
 		_present(dt)
 		return
+	var previous_round := link.round_id
 	link.poll(dt)
-	var command: Command
-	if link.wants_input:
-		command = Command.new() if network_blocked else controls.command()
+	if link.round_id != previous_round:
+		var blocked := network_blocked
+		start(network_match(link), null, link)
+		network_blocked = blocked
+	var command := _network_command() if link.wants_input else null
 	if link.advance(command, simulation):
 		_wait = 0.0
 		view._hud.stalled = false
-		simulation.step_pair(dt, link.near, link.far)
-		_present(dt)
+		_network_step(dt)
 		if link.catch_up(simulation):
-			simulation.step_pair(dt, link.near, link.far)
-			_present(dt)
+			_network_step(dt)
 	elif link.stalled:
 		_wait += dt
 		if _wait >= 0.15:
@@ -256,7 +294,7 @@ func _capture_charge() -> void:
 		frame.charge_key = "%c" % keys.find_key(feet.charge_shot)
 	frame.charge = feet.charge_ratio
 	frame.charge_target = _charge_forecast.predict(simulation, side)
-	var lead := INPUT_DELAY if link else 0.0
+	var lead := link.input_delay if link else 0.0
 	var window := maxf(
 		simulation.config.charge_window,
 		feet.hit_window(simulation.incoming_stroke(), simulation.bird)
@@ -284,8 +322,18 @@ func _hint() -> String:
 	return _return_hint()
 
 
+func _rematch_hint() -> String:
+	if link.voted:
+		return "Rematch requested    •    Waiting for opponent"
+	if link.offered:
+		return "Opponent wants a rematch    •    SPACE to accept"
+	return "SPACE    Request rematch"
+
+
 func _waiting_hint() -> String:
 	if simulation.board.game_over and simulation.pause == 0:
+		if _online_result():
+			return _rematch_hint()
 		if competition and simulation.board.winner >= 0:
 			return "SPACE    Return to tour"
 		var shared := simulation.kind == Simulation.Kind.VERSUS and not link
@@ -361,7 +409,7 @@ func _stroke_hint(side: int) -> String:
 	var point := simulation.bird
 	var velocity := simulation.velocity
 	var config := player.stats.motion
-	var lead := INPUT_DELAY if link else 0.0
+	var lead := link.input_delay if link else 0.0
 	if player.stroke_age + lead < config.swing_cooldown:
 		return ""
 	if link:

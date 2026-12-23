@@ -8,7 +8,7 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 ## Start a rally
 
-For the [browser build](docs/web.md), click **Play now** and press **Enter** twice for singles. Browser multiplayer uses a shared keyboard.
+[Play Smash Hits](https://goldspanlabs-smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. To invite a friend, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
 
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
@@ -50,7 +50,7 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 - **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Lineup → Mixed** to play as the woman in blue or the man in mint. Your teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
-- **[Multiplayer](docs/network.md)** supports two-player singles. Play on one keyboard or connect two copies of the same build. Network play uses an unencrypted connection with no account authentication.
+- **[Multiplayer](docs/network.md)** supports two-player singles. Share a keyboard, invite a friend to an online room, or use a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
 
 ## Develop on macOS
 

@@ -8,6 +8,20 @@ const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
 
+class RoomProbe:
+	extends Session
+	var notices := PackedStringArray()
+	var records: Array[PackedByteArray] = []
+
+	func _text(message: String) -> bool:
+		notices.append(message)
+		return true
+
+	func _send(bytes: PackedByteArray) -> bool:
+		records.append(bytes)
+		return true
+
+
 func run(check: Callable, _root: Window) -> bool:
 	var offline := Session.new()
 	check.call(
@@ -35,11 +49,75 @@ func run(check: Callable, _root: Window) -> bool:
 			not Session.valid_address(address), "Reject wildcard, public or ambiguous addresses"
 		)
 	_records(check)
+	_rooms(check)
 	check.call(_delayed(), "A stall preserves each queued press and both court sides exactly once")
 	for action: StringName in [&"smash", &"serve", &"charge_smash", &"hold", &"release"]:
 		check.call(_catch_up(action), "Catch-up preserves holds and consumes edges for %s" % action)
 	check.call(_comparison(), "Divergent simulation state stops both streams at a shared frame")
 	return true
+
+
+func _rooms(check: Callable) -> void:
+	check.call(Session.valid_code("Z2AG9W"), "Allow six-character room codes")
+	for code: String in ["123456", "OABCDE", "AB", "AAAAAAA", "ABC 34", "abc234"]:
+		check.call(not Session.valid_code(code), "Reject malformed or ambiguous room codes")
+	var hello := Lockstep.hello(42, Board.Format.QUICK, 0, 3, true)
+	check.call(
+		Lockstep.valid_hello(hello, true) and not Lockstep.valid_hello(hello),
+		"Both players must agree on the larger online lead"
+	)
+	var peer := RoomProbe.new()
+	peer.online = true
+	peer.seed_value = 42
+	peer.mode = Board.Format.QUICK
+	peer.request_rematch()
+	check.call(peer.notices.is_empty(), "No vote before handshake")
+	check.call(
+		(
+			peer._control("ROOM ABC234")
+			and peer._control("START")
+			and peer._receive(hello)
+			and peer.ready
+			and peer.room_code == "ABC234"
+			and is_equal_approx(peer.input_delay, 0.1)
+		),
+		"Host enters the room and accepts guest profile with the right delay"
+	)
+	var other := Lockstep.new(1, true)
+	for index in Lockstep.ONLINE_LEAD:
+		check.call(peer.advance(Command.new()), "Cover one lead of in-flight records")
+	check.call(not peer.advance(Command.new()) and peer.stalled, "Stop at a missing record")
+	check.call(
+		peer._control("OFFER") and peer.offered and peer.round_id == 0, "A vote only invites"
+	)
+	peer.request_rematch()
+	peer.request_rematch()
+	check.call(
+		peer.notices == PackedStringArray(["REMATCH"]) and peer.voted,
+		"Duplicate rematch taps send only one vote"
+	)
+	check.call(
+		(
+			peer._control("AGAIN")
+			and peer.round_id == 1
+			and peer.frame == 0
+			and peer.ready
+			and not peer.stalled
+			and not peer.voted
+			and not peer.offered
+		),
+		"Both votes start a fresh input queue"
+	)
+	var first := other.submit(Command.new())
+	check.call(
+		(
+			peer._receive(first)
+			and peer._receive(Lockstep.hello(43, Board.Format.QUICK, 0, 3, true))
+			and peer._receive(first)
+		),
+		"Discard old-round traffic up to the new hello"
+	)
+	check.call(not peer._control("AGAIN") and peer.ended, "Reject a rematch without consent")
 
 
 func _records(check: Callable) -> void:
