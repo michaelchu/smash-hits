@@ -4,7 +4,7 @@ An elevated camera shows the whole court. Move early enough to get behind the sh
 
 ## A singles match
 
-1. Choose **Play singles** and set the format, style and difficulty. Space serves high or accepts the opponent’s service. When serving, K starts short. Hold A or D as you serve to aim within the diagonal box.
+1. Choose **Play singles** and set the format, style and difficulty. Space serves high or accepts the opponent’s service. When serving, K starts short. Hold A or D when you tap to aim within the diagonal box. The high forehand serve takes 0.40 seconds to prepare and the short backhand takes 0.15 seconds. The player recovers automatically after contact.
 2. Move with WASD. Hold Shift to sprint. For a low return just out of reach, steer toward it and swing to [lunge](movement.md).
 3. Tap **Space** for a quick Hit, hold it to prepare a [charged return](#charging-a-return), or use a manual shot below. The shuttle must still come within reach at a legal height.
 4. A net fault or a shot falling short awards the receiver a point. A glancing tape hit stays live if it crosses. A legal landing on the receiving side awards the hitter a point. The winner serves next after a brief pause. When a game ends, press Space to continue. R restarts the match.

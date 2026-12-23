@@ -18,6 +18,8 @@ func run(check: Callable, root: Window) -> bool:
 	var game := Game.new(Keys.RALLY_SEED)
 	court.start(game)
 	keys._tap(court, KEY_SPACE)
+	for tick in roundi(game.serve_remaining / DT):
+		court._physics_process(DT)
 	check.call(
 		not guide.visible and court.frame.hint == "Recover to centre",
 		"A singles serve suggests recovery without showing an incoming target"
@@ -71,6 +73,8 @@ func run(check: Callable, root: Window) -> bool:
 		"Stable spot counts down to a playable early tap at the actual feet"
 	)
 	keys._tap(court, KEY_SPACE)
+	for tick in roundi(game.serve_remaining / DT):
+		court._physics_process(DT)
 	check.call(
 		guide.phase == Guide.Phase.ARMED and game.feedback.is_empty(),
 		"An early press is acknowledged without a miss message"
@@ -116,6 +120,8 @@ func run(check: Callable, root: Window) -> bool:
 	game.reset_point()
 	court.start(game)
 	keys._tap(court, KEY_SPACE)
+	for tick in roundi(game.serve_remaining / DT):
+		court._physics_process(DT)
 	check.call(
 		game.lineup.assigned == 2 and not guide.visible and court.frame.hint == "Partner receives",
 		"Never direct a player into the partner's service return"

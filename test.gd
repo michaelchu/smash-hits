@@ -42,6 +42,7 @@ func _run() -> void:
 		"res://tests/return_guide.gd",
 		"res://tests/shuttle_view.gd",
 		"res://tests/athlete.gd",
+		"res://tests/service.gd",
 		"res://tests/replay.gd",
 		"res://tests/training.gd",
 		"res://tests/progression.gd",

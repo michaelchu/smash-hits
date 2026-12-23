@@ -144,7 +144,7 @@ func _swing_endpoints(check: Callable) -> bool:
 	# after the 160 ms window has expired. No second stroke may launch.
 	var game := Match.new(11, null, Match.Board.Format.QUICK, 1, 0, Match.Kind.VERSUS)
 	var idle := Command.new()
-	game.step_pair(DT, Command.new(Vector2.ZERO, -1, &"serve"), idle)
+	game.step_pair(game.config.service_windup.x + DT, Command.new(Vector2.ZERO, -1, &"serve"), idle)
 	game.step_pair(6 * DT, idle, Command.new(Vector2.LEFT))
 	game.step_pair(183 * DT, idle, idle)
 	var drop := Command.new(Vector2(-1, -1), 1, &"drop")

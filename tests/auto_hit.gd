@@ -70,12 +70,12 @@ func _cpu_drop(check: Callable, court: Court) -> void:
 	court.start(Game.new(Keys.RALLY_SEED))
 	var keys := Keys.new()
 	var held := []
-	for tick in 675:
-		if tick <= 635 and Keys.RALLY.has(tick):
+	for tick in 675 + Keys.SERVE_TICKS:
+		if tick <= 635 + Keys.SERVE_TICKS and Keys.RALLY.has(tick):
 			keys._keys(held, false)
 			held = Keys.RALLY[tick]
 			keys._keys(held, true)
-		if tick == 625:
+		if tick == 625 + Keys.SERVE_TICKS:
 			check.call(
 				court.simulation.cpu_feet.stroke == &"drop" and court.frame.auto_shot == &"clear",
 				"The guide predicts a defensive return while sprinting toward a CPU drop"

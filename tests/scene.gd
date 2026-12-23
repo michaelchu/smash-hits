@@ -4,6 +4,7 @@ const Court := preload("res://src/app/match_controller.gd")
 const Game := preload("res://src/simulation/match.gd")
 const Session := preload("res://src/network/session.gd")
 const DT := 1.0 / 120.0
+const SERVE_TICKS := 48
 const RALLY_SEED := 178
 # A complete point against the live singles AI. Each row replaces the held keys.
 # Clear right, recover for a forecourt touch on the left, then meet
@@ -11,35 +12,35 @@ const RALLY_SEED := 178
 const RALLY := {
 	0: [KEY_SPACE],
 	1: [],
-	131: [KEY_A, KEY_W],
-	146: [KEY_A],
-	149: [],
-	185: [KEY_A, KEY_S],
-	238: [KEY_S],
-	250: [],
-	361: [KEY_J],
-	362: [KEY_D],
-	363: [],
-	377: [KEY_D, KEY_W],
-	414: [KEY_W],
-	439: [],
-	578: [KEY_D, KEY_W, KEY_SHIFT],
-	635: [KEY_W, KEY_SHIFT],
-	640: [KEY_W, KEY_SHIFT, KEY_K],
-	641: [KEY_A],
-	642: [],
-	656: [KEY_A, KEY_S],
-	715: [KEY_S],
-	719: [],
-	737: [KEY_A, KEY_S],
-	800: [KEY_S],
-	805: [],
-	922: [KEY_L],
-	923: [KEY_D],
-	924: [],
-	938: [KEY_D, KEY_W],
-	984: [KEY_D],
-	988: [],
+	131 + SERVE_TICKS: [KEY_A, KEY_W],
+	146 + SERVE_TICKS: [KEY_A],
+	149 + SERVE_TICKS: [],
+	185 + SERVE_TICKS: [KEY_A, KEY_S],
+	238 + SERVE_TICKS: [KEY_S],
+	250 + SERVE_TICKS: [],
+	361 + SERVE_TICKS: [KEY_J],
+	362 + SERVE_TICKS: [KEY_D],
+	363 + SERVE_TICKS: [],
+	377 + SERVE_TICKS: [KEY_D, KEY_W],
+	414 + SERVE_TICKS: [KEY_W],
+	439 + SERVE_TICKS: [],
+	578 + SERVE_TICKS: [KEY_D, KEY_W, KEY_SHIFT],
+	635 + SERVE_TICKS: [KEY_W, KEY_SHIFT],
+	640 + SERVE_TICKS: [KEY_W, KEY_SHIFT, KEY_K],
+	641 + SERVE_TICKS: [KEY_A],
+	642 + SERVE_TICKS: [],
+	656 + SERVE_TICKS: [KEY_A, KEY_S],
+	715 + SERVE_TICKS: [KEY_S],
+	719 + SERVE_TICKS: [],
+	737 + SERVE_TICKS: [KEY_A, KEY_S],
+	800 + SERVE_TICKS: [KEY_S],
+	805 + SERVE_TICKS: [],
+	922 + SERVE_TICKS: [KEY_L],
+	923 + SERVE_TICKS: [KEY_D],
+	924 + SERVE_TICKS: [],
+	938 + SERVE_TICKS: [KEY_D, KEY_W],
+	984 + SERVE_TICKS: [KEY_D],
+	988 + SERVE_TICKS: [],
 }
 
 
@@ -122,7 +123,7 @@ func run(check: Callable, root: Window) -> bool:
 	var held := []
 	var contacts := 0
 	var max_error := 0.0
-	for tick in 1040:
+	for tick in 1040 + SERVE_TICKS:
 		if RALLY.has(tick):
 			_keys(held, false)
 			held = RALLY[tick]
@@ -138,7 +139,7 @@ func run(check: Callable, root: Window) -> bool:
 			var grip := rig.global_transform * rig.get_bone_global_pose(bone)
 			var centre: Vector3 = grip * (Vector3.UP * actor.kit.GRIP_TO_CENTRE)
 			max_error = maxf(max_error, centre.distance_to(pose.contact))
-		if tick in [362, 641, 923]:
+		if tick - SERVE_TICKS in [362, 641, 923]:
 			check.call(
 				not court.simulation.waiting and court.simulation.receiver == 1,
 				"Player returns shuttle at tick %d" % tick
@@ -164,6 +165,8 @@ func run(check: Callable, root: Window) -> bool:
 	_tap(court, KEY_F)
 	check.call(court.simulation.board.target == 11, "Keyboard selects Quick play")
 	_tap(court, KEY_K)
+	for tick in roundi(court.simulation.serve_remaining / DT):
+		court._physics_process(DT)
 	check.call(court.simulation.serving and court.simulation.launch_speed < 20.0, "K serves short")
 	_tap(court, KEY_R)
 	for point in 10:
@@ -237,7 +240,7 @@ func _versus(check: Callable, court: Court) -> void:
 	var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS)
 	court.start(game)
 	_tap(court, KEY_SPACE)
-	for tick in 175:
+	for tick in 175 + SERVE_TICKS:
 		court._physics_process(DT)
 	check.call(
 		court.frame.hint_side() == 1 and court.frame.hint.contains("L   Smash"),
@@ -295,7 +298,7 @@ func _versus(check: Callable, court: Court) -> void:
 	game.board.restart(1)
 	game.reset_point()
 	_tap(court, KEY_ENTER)
-	for tick in 169:
+	for tick in 169 + SERVE_TICKS:
 		court._physics_process(DT)
 	check.call(
 		(

@@ -154,13 +154,18 @@ func _review(check: Callable, court: Controller, keys: Keyboard) -> void:
 	keys._tap(court, KEY_P)
 	keys._tap(court, KEY_LEFT)
 	check.call(
+		court.replay.current().near_pose.serving and not court.replay.contact_frame(),
+		"Replay opens on the preparation"
+	)
+	court._show_replay(court.replay.seek(court.simulation.config.service_windup.x - DT))
+	check.call(
 		(
 			court.replay.contact_frame()
 			and court.view._hud.review_point.is_equal_approx(
 				camera.unproject_position(court.replay.current().near_pose.contact)
 			)
 		),
-		"First frame marks the high serve on the racket"
+		"Launch frame marks the high serve on the racket"
 	)
 	keys._tap(court, KEY_RIGHT)
 	check.call(not court.view._hud.review_point.is_finite(), "The next tick clears the contact cue")

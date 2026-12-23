@@ -52,6 +52,8 @@ extends Resource
 @export var teammate_spacing := 0.65
 @export var start_depth := 4.1
 @export var serve_offset := Vector3(0.48, 1.03, -0.32)
+@export var low_serve_offset := Vector3(-0.245, 1.03, -0.46)
+@export var service_windup := Vector2(0.4, 0.15)
 @export var service_stance := 0.68
 
 @export_group("Footwork")

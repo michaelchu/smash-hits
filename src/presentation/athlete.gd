@@ -14,6 +14,7 @@ const ANKLE := 0.092
 const RUN_SPEED := 5.6
 
 var kit: Kit
+var _service := preload("res://src/presentation/service_motion.gd").new()
 var _steps := CourtSteps.new()
 var _stroke := StrokeMotion.new()
 var _shuffle := 0.0
@@ -80,7 +81,8 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	var weight := (1.0 - smoothstep(0.14, 0.37, pose.stroke_age)) if pose.stroke != &"" else 0.0
 	_stroke.read(pose, shuttle if weight <= 0 else _strike, court * flight, _hand, weight, _delta)
 	_steps.read(pose, speed, reach, shuttle, court * flight, _hand, _stroke, _delta)
-	kit.hips.basis = Basis(Vector3.UP, _steps.hips)
+	_service.read(pose, _hand, shuttle, _strike)
+	kit.hips.basis = Basis(Vector3.UP, lerpf(_steps.hips, _service.pelvis, _service.weight))
 	var stride := kit.hips.basis.inverse() * speed
 	# A lateral change of direction begins with the new leading shoe.
 	_shuffle = (
@@ -193,8 +195,7 @@ func _torso(
 	turn = lerpf(turn, _hand * rear_turn * uncoil, _stroke.backhand)
 	lean.x -= _hand * 0.12 * _stroke.rear
 	hips.x -= _hand * 0.064 * _stroke.backhand
-	if pose.serving:
-		turn = -_hand * 0.34
+
 	# Sink into the legs, show the chest sideways, then fold over the shot.
 	hips.y -= 0.145 * _load + 0.105 * _landing
 	hips.z += 0.055 * _load - 0.085 * _drive
@@ -202,6 +203,11 @@ func _torso(
 	lean.x += _hand * (0.14 * _wind - 0.17 * _drive - 0.22 * _air * (1.0 - _wind))
 	turn = lerpf(turn, -_hand * 1.0, _wind)
 	turn = lerpf(turn, _hand * 1.05, _drive)
+	if _service.weight > 0:
+		turn = lerpf(turn, _service.turn, _service.weight)
+		hips = hips.lerp(_service.shift, _service.weight)
+		lean = lean.lerp(Vector3(0, 0, -0.10), _service.weight)
+		intent *= 1.0 - _service.weight
 	var body := Basis(Vector3.FORWARD, lean.x) * Basis(Vector3.RIGHT, lean.z)
 	body *= Basis(Vector3.UP, turn)
 	# Pivot the leading shoulder towards the contact only as far as needed to
@@ -295,6 +301,14 @@ func _leg(
 	var kick := Vector3(side * 0.17, ANKLE + up + lerpf(0.16, 0.34, rear), lerpf(-0.27, 0.49, rear))
 	foot = foot.lerp(kick, _air)
 	foot.z += side * _hand * (0.19 * _load - 0.17 * _landing)
+	if _service.weight > 0.0:
+		var plant_phase := clampf(2.0 * _service.high - (0.0 if side == _hand else 1.0), 0, 1)
+		var stagger_z := lerpf(-0.13, 0.23, plant_phase)
+		var planted := Vector3(
+			side * 0.19, ANKLE + 0.055 * sin(plant_phase * PI), side * _hand * stagger_z
+		)
+		foot = foot.lerp(planted, _service.weight)
+		lift *= 1.0 - _service.weight
 	var previous := kit.shoes[i].position - travel
 	# Stance holds the shoe in world space. Release it during swing, takeoff or lunge.
 	var locked := (
@@ -359,9 +373,6 @@ func _arm(
 		wrist = wrist.lerp(shoulder + chest * Vector3(-side * 0.15, -0.10, -0.43), carry)
 		axis = axis.lerp(chest * Vector3(side * 0.32, 0.87, -0.37).normalized(), carry)
 		pole = pole.lerp(chest * Vector3(side * 0.63, -0.75, -0.25), carry)
-		if pose.serving:
-			wrist = Vector3(side * 0.612, 1.159, -0.063)
-			axis = Vector3(side * 0.12, -0.81, -0.58).normalized()
 		var prepared := shuttle + Vector3(side * 0.095, 0.073, 0.169) * (1.0 - carry)
 		var target := (wrist + axis * Kit.GRIP_TO_CENTRE).lerp(prepared, approach)
 		if weight > 0.0:
@@ -384,7 +395,10 @@ func _arm(
 		pole = pole.lerp(Vector3(-side * 0.62, -0.9, -0.4), reverse)
 		var grip := _grip(shoulder, target)
 		wrist = wrist.lerp(grip, maxf(weight, approach)).lerp(cocked, _wind).lerp(tucked, load)
-		var impact := pose.stroke_age <= _delta
+		if _service.weight > 0:
+			wrist = wrist.lerp(_service.grip, _service.weight)
+			target = target.lerp(_service.grip + _service.rod * Kit.GRIP_TO_CENTRE, _service.weight)
+		var impact := pose.stroke_age <= _delta or _service.weight == 1.0
 		if _delta > 0.0 and not impact:
 			wrist = kit.racket.position.move_toward(wrist, 12.0 * _delta)
 		wrist = shoulder + (wrist - shoulder).limit_length(ARM + FOREARM - 0.003)
@@ -397,7 +411,8 @@ func _arm(
 				rod = kit.racket.basis.y.slerp(rod, 25.0 * _delta / angle)
 		var face := _stroke.racket_basis(rod, kit.racket.basis, weight, _delta, impact)
 		kit.racket.transform = Transform3D(face, wrist)
-		kit.wrap_handle(i, _stroke.roll, _stroke.thumb)
+		var thumb := _service.thumb * _service.weight
+		kit.wrap_handle(i, lerpf(_stroke.roll, 1.88, thumb), maxf(_stroke.thumb, thumb))
 	else:
 		var balance := shoulder + kit.hips.basis * Vector3(side * 0.42, -0.08, 0.31)
 		var other_shot := 1.0 - smoothstep(0.0, 0.25, _stroke.rear)
@@ -416,9 +431,8 @@ func _arm(
 		var guide := shoulder + Vector3(side * 0.10, 0.48, -0.35)
 		wrist = wrist.lerp(guide, _wind)
 		wrist = wrist.lerp(shoulder + Vector3(-side * 0.16, -0.34, -0.29), _drive)
-		if pose.serving:
-			wrist = shuttle + Vector3.UP * 0.095
-		if _delta > 0.0:
+		wrist = wrist.lerp(_service.free, _service.weight)
+		if _delta > 0.0 and not pose.serving:
 			var previous := kit.forearms[i].transform * (Vector3.DOWN * FOREARM)
 			wrist = previous.move_toward(wrist, lerpf(7.5, 12.0, rear) * _delta)
 		wrist = shoulder + (wrist - shoulder).limit_length(ARM + FOREARM - 0.003)

@@ -67,7 +67,9 @@ func _recover(check: Callable, court: Court) -> void:
 	_keys._keys([KEY_A], true)
 	_keys._tap(court, KEY_SPACE)
 	_keys._keys([KEY_A], false)
-	check.call(game.velocity.x < 0 and game.serving, "Serve uses the lateral keys immediately")
+	for tick in roundi(game.serve_remaining / DT):
+		court._physics_process(DT)
+	check.call(game.velocity.x < 0 and game.serving, "Serve retains lateral aim after release")
 	game.receiver = 0
 	game.bird = Vector3(0, 6, 2)
 	game.velocity = Vector3.ZERO

@@ -10,7 +10,7 @@ func run(check: Callable, _root: Window) -> bool:
 	game.step(DT, Vector2.ZERO, 0, &"serve")
 	check.call(not game.waiting and game.receiver == 1, "Human serves")
 	# Quadratic-drag reference at t=0.5 s. See docs/physics.md.
-	for tick in 29:
+	for tick in 29 + roundi(game.config.service_windup.x / DT):
 		game.step(DT, Vector2.ZERO, 0, &"")
 	check.call(
 		game.bird.distance_to(Vector3(0.001432, 4.566901, -1.495423)) < 0.001,
@@ -63,7 +63,7 @@ func run(check: Callable, _root: Window) -> bool:
 	check.call(identical, "Same seed and commands reproduce rallies")
 	a.restart()
 	a.step(DT, Vector2.ONE, 0, &"serve")
-	for tick in 72:
+	for tick in 72 + roundi(a.config.service_windup.x / DT):
 		a.step(DT, Vector2.ONE, 0, &"")
 	check.call(a.human.is_equal_approx(Vector3(3.4, 0, 7.3)), "Movement stays bounded")
 	return true

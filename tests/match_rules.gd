@@ -40,6 +40,7 @@ func _services(check: Callable) -> void:
 					if server == Match.HUMAN:
 						game.cpu.x = -target_sign * 3.2
 					game.step(DT, Vector2.ZERO, aim, action)
+					game.step(game.serve_remaining, Vector2.ZERO, 0, &"")
 					check.call(game.serving and game.velocity.y > 0, "Upward service " + label)
 					for tick in 250:
 						game.step(DT, Vector2.ZERO, 0, &"")
@@ -62,7 +63,7 @@ func _services(check: Callable) -> void:
 
 	var high := Match.new()
 	high.bird.y = Rules.MAX_SERVE_HEIGHT - 0.02
-	high.step(DT, Vector2.ZERO, 0, &"serve")
+	high.step(high.config.service_windup.x, Vector2.ZERO, 0, &"serve")
 	check.call(
 		high.waiting and high.outcome == Rules.Outcome.SERVICE and high.score == [0, 1],
 		"The entire shuttle must be below the service limit"
@@ -108,7 +109,7 @@ func _match(check: Callable) -> void:
 		for point in 21:
 			game.cpu.x = -game.board.service_sign(Match.CPU) * 3.2
 			game.step(DT, Vector2.ZERO, 0, &"serve")
-			for tick in 360:
+			for tick in 360 + roundi(config.service_windup.x / DT):
 				game.step(DT, Vector2.ZERO, 0, &"")
 			reliable = reliable and game.score == [point + 1, 0] and game.waiting
 		check.call(

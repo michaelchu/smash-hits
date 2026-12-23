@@ -51,6 +51,9 @@ var score: Array[int]:
 var server: int:
 	get:
 		return board.server
+var serve_remaining := 0.0
+var serve_short := false
+var serve_aim := 0.0
 var serving := false
 var receiver: int
 var strokes := 0
@@ -110,6 +113,9 @@ func restart() -> void:
 
 func reset_point() -> void:
 	landing = null
+	serve_remaining = 0.0
+	serve_short = false
+	serve_aim = 0.0
 	lineup.reset_point(board)
 	_serve_wait = 0.0
 	hitter = -1
@@ -121,10 +127,7 @@ func reset_point() -> void:
 	serving = false
 	strokes = 0
 	launch_speed = 0.0
-	var offset := config.serve_offset
-	if server == CPU:
-		offset.z *= -1.0
-	bird = lineup.players[server_id].position + offset
+	bird = service_point(config.serve_offset)
 	velocity = Vector3.ZERO
 	outcome = Rules.Outcome.LIVE
 	point_contact = Vector3.ZERO
@@ -137,7 +140,33 @@ func reachable(body: Vector3) -> bool:
 	return feet.stroke_age >= config.swing_cooldown and Movement.reachable(body, relative, config)
 
 
+func service_point(offset: Vector3) -> Vector3:
+	var feet := lineup.players[server_id]
+	var facing := 1.0 if server == HUMAN else -1.0
+	var left := feet.stats.left if feet.stats.id else server == CPU
+	return feet.position + offset * Vector3(-facing if left else facing, 1, facing)
+
+
+func _serve_duration() -> float:
+	var times := config.service_windup
+	return maxf(MAX_INTERVAL, times.y if serve_short else times.x)
+
+
+func serve_progress() -> float:
+	return 1.0 - serve_remaining / _serve_duration() if serve_remaining > 0.0 else 0.0
+
+
 func _serve(short: bool, aim: float) -> void:
+	# Commit the choice once. No movement, flight or second press during preparation.
+	waiting = false
+	serve_short = short
+	serve_aim = aim
+	serve_remaining = _serve_duration()
+	if short:
+		bird = service_point(config.low_serve_offset)
+
+
+func _launch_serve(short: bool, aim: float) -> void:
 	var path := config.short_serve if short else config.serve
 	var side := board.service_sign(1 - server)
 	var wide := clampf(aim, -1.0, 1.0) * side
@@ -376,6 +405,12 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 		if waiting:
 			return
 		new_press = false
+	if serve_remaining > 0.0:
+		serve_remaining -= dt
+		if serve_remaining <= TIME_EPSILON:
+			serve_remaining = 0.0
+			_launch_serve(serve_short, serve_aim)
+		return
 	_feedback_time -= dt
 	lineup.prepare(dt, receiver, bird, velocity, cpu_enabled, inputs, new_press, incoming_stroke())
 	var swing := human_feet.swing if receiver == HUMAN else &""

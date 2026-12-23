@@ -316,6 +316,7 @@ func _four_players(check: Callable) -> void:
 		check.call(game.waiting and game.server_id == id, "Only seat %d owns this serve" % id)
 		inputs[id].action = &"charge_drop" if id >= 2 else &"serve"
 		game.step_four(DT, inputs)
+		game.step_four(game.serve_remaining, _players())
 		check.call(game.hitter == id and game.serving, "Each slot serves by athlete ID")
 		var wrong := game.lineup.assigned ^ 2
 		inputs = _players()
@@ -442,6 +443,7 @@ func _takeover(check: Callable) -> void:
 	game.step_four(game.config.doubles_serve_delay - DT, inputs)
 	check.call(game.waiting, "AI takeover waits before serving")
 	game.step_four(DT, inputs)
+	game.step_four(game.serve_remaining, inputs)
 	check.call(game.hitter == 0 and game.serving, "AI can serve from the host seat")
 	inputs[1].action = &"serve"
 	game.step_four(DT, inputs)

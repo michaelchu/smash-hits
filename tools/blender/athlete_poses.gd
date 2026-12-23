@@ -30,12 +30,19 @@ func _poses(colour: Color, side: int) -> Array:
 	var player := Athlete.new(colour)
 	root.add_child(player)
 	var frames := []
+	var config := preload("res://data/match.tres")
+	var high: Vector3 = config.serve_offset
+	var low: Vector3 = config.low_serve_offset
 	# Label, frame, stroke, seconds after contact, target, jump, recovery.
 	for key: Array in [
 		["Ready", 1, &"", 0, Vector3(0, 1.8, -7), 0, 0],
-		["Hold", 16, &"", 0, Vector3(0.48, 1.1, -0.32), 0, 0],
-		["Serve", 24, &"serve", 0, Vector3(0.48, 1.1, -0.32), 0, 0],
-		["Drive up", 29, &"serve", 0.16, Vector3(0.48, 1.1, -0.32), 0, 0],
+		["Hold", 5, &"", 0, low, 0, 0],
+		["Short serve", 9, &"serve", 0, low, 0, 0],
+		["Short follow", 12, &"serve", 0.14, low, 0, 0],
+		["Hold", 16, &"", 0, low, 0, 0],
+		["Release", 20, &"", 0, high + Vector3.UP * 0.24, 0, 0],
+		["High serve", 24, &"serve", 0, high, 0, 0],
+		["Drive up", 29, &"serve", 0.16, high, 0, 0],
 		["Split", 45, &"", 0, Vector3(0, 1.8, -6), 0.045, 0],
 		["Backhand", 57, &"drive", 0, Vector3(-0.69, 1.35, -0.52), 0, 0],
 		["Recover", 70, &"", 0, Vector3(0, 1.8, -7), 0, 0.85],
@@ -61,7 +68,9 @@ func _poses(colour: Color, side: int) -> Array:
 		pose.contact.x *= side
 		pose.jump_height = key[5]
 		pose.recovery = key[6]
-		pose.serving = key[0] == "Hold"
+		pose.serving = key[0] in ["Hold", "Release"]
+		pose.preparation = 0.45 if key[0] == "Release" else 0.0
+		pose.short_serve = key[0] in ["Short serve", "Short follow"]
 		if key[0] == "Retreat" or key[0] == "Push back":
 			pose.velocity = Vector3.BACK * 4.0
 		elif key[0] == "Net approach":

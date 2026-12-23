@@ -32,9 +32,13 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | `src/simulation/return_target.gd` | Forecast the return circle, opening and landing at launch and after a tape deflection. |
 | `src/presentation/return_guide.gd` | Draw the circle and timing cue from copied match state. |
 
+## Service timing
+
+The initial tap commits serve type and aim. The match counts down preparation in simulation time with movement and flight paused. During this interval the simulation stores the launch point and the view records the held shuttle, release and drop for replay. The launch tick starts the rally, emits the stroke and establishes the receiver forecast. Both ends mirror the service position using the server’s playing hand.
+
 ## A physics tick
 
-The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick tap, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming except during committed pickups and lunges, which carry the original approach. Network peers derive depth from the same decoded movement under ruleset 12.
+The controller calls `step(dt, movement, aim, action, sprint)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick tap, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming except during committed pickups and lunges, which carry the original approach. Network peers derive depth from the same decoded movement under ruleset 13.
 
 On a low soft return in the forecourt, Space and J open a pickup window on key-down. The release has no pending charge to trigger. Otherwise Space starts automatic preparation. Manual keys send a shot-specific preparation command so both peers forecast the same shot and minimum contact height. Held samples steer the aim and release opens a single contact window. A grounded charged release freezes aim. Once a jump smash is scheduled, the latest nonzero direction sets both aim axes until contact, including during flight. The simulation suppresses movement and sprint while aiming. The [landing forecast](../src/presentation/charge_forecast.gd) brakes a private copy of the player's motion, predicts the first legal contact, and resolves the same shot and drag model as play. Only the local HUD reads this prediction. It cannot hit or steer a shuttle. An action represents a single request, such as a smash. Only the simulation decides whether contact succeeds.
 

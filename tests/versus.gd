@@ -130,7 +130,7 @@ func _duel(check: Callable) -> void:
 	check.call(game.score == [0, 1] and game.server == 1, "Unreturned Gold clear transfers service")
 	game.step_pair(DT, serve, idle)
 	check.call(game.waiting, "Mint cannot serve on Gold's turn")
-	game.step_pair(DT, idle, Command.new(Vector2.ZERO, 0, &"drop"))
+	game.step_pair(game.config.service_windup.y, idle, Command.new(Vector2.ZERO, 0, &"drop"))
 	check.call(
 		game.serving and game.hitter == 1 and game.launch_speed < 20,
 		"Gold can choose short service"
@@ -172,6 +172,8 @@ func _menus(check: Callable, root: Window) -> void:
 	)
 	court._unhandled_input(_key(KEY_SPACE))
 	court._physics_process(DT)
+	for tick in roundi(court.simulation.serve_remaining / DT):
+		court._physics_process(DT)
 	check.call(court.frame.live and court.frame.strokes == 1, "Mint starts a local match")
 	app._input(_key(KEY_ESCAPE))
 	check.call(

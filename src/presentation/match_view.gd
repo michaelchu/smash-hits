@@ -79,6 +79,8 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 			frame.far_pose,
 			frame.skirt
 		)
+		if frame.held_axis != Vector3.ZERO:
+			_actors._shuttle.quaternion = Quaternion(Vector3.UP, frame.held_axis.normalized())
 		frame.attitude = _actors._shuttle.quaternion
 		if frame.doubles:
 			_actors._ally.sync(frame.ally, frame.bird, frame.velocity, delta, frame.ally_pose)

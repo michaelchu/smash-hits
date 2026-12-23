@@ -6,7 +6,7 @@ const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const PROTOCOL := 1
-const RULESET := 12
+const RULESET := 13
 const Roster := preload("res://src/players/roster.gd")
 const RATE := 120
 const LEAD := 6
@@ -191,6 +191,9 @@ static func _state_tag(game: Simulation) -> int:
 		game.receiver,
 		game.waiting,
 		game.serving,
+		game.serve_remaining,
+		game.serve_aim,
+		game.serve_short,
 		game.pause,
 		game.hitter,
 		game.strokes,

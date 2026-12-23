@@ -387,6 +387,8 @@ func _capture_tactics() -> void:
 
 
 func _hint() -> String:
+	if simulation.serve_remaining > 0:
+		return ""
 	if simulation.waiting:
 		return _waiting_hint()
 	if link is Four:

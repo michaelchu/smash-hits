@@ -38,6 +38,7 @@ var return_landing := Vector3.ZERO
 var return_opens := INF
 var bird: Vector3
 var point_contact: Vector3
+var held_axis: Vector3
 var skirt: Vector3
 var attitude := Quaternion.IDENTITY
 var velocity: Vector3
@@ -154,7 +155,7 @@ func position_of(id: int) -> Vector3:
 func capture(game: Simulation, message: String) -> void:
 	var board := game.board
 	outcome = game.outcome
-	live = not game.waiting
+	live = not game.waiting and game.serve_remaining <= 0.0
 	# The controller only fills a forecast on live, locally controlled shots.
 	# Clear the last forecast when the replay buffer reuses this frame.
 	jump_available = false
@@ -173,6 +174,7 @@ func capture(game: Simulation, message: String) -> void:
 	return_opens = game.lineup.target.opens
 	bird = game.bird
 	point_contact = game.point_contact
+	held_axis = Vector3.ZERO
 	skirt = game.landing.skirt if game.landing else Vector3.ZERO
 	velocity = game.velocity
 	server = game.server
@@ -197,6 +199,7 @@ func capture(game: Simulation, message: String) -> void:
 			rival_pose = Pose.new()
 		ally_pose.sync(game.lineup.players[2], ready and server_id == 2)
 		rival_pose.sync(game.lineup.players[3], ready and server_id == 3)
+	_service_pose(game)
 	if live:
 		var feet := game.lineup.players[assigned]
 		var ai := game.lineup.controllers[assigned]
@@ -218,3 +221,24 @@ func capture(game: Simulation, message: String) -> void:
 	result = game.feedback if game_over else ""
 	strokes = game.strokes
 	speed = roundi(game.launch_speed * 3.6)
+
+
+func _service_pose(game: Simulation) -> void:
+	var server_pose: Pose = [near_pose, far_pose, ally_pose, rival_pose][server_id]
+	server_pose.short_serve = game.serve_short
+	if ready or game.serve_remaining > 0.0:
+		server_pose.serving = true
+		server_pose.preparation = game.serve_progress()
+		var held := game.service_point(game.config.low_serve_offset)
+		var t := server_pose.preparation
+		if ready or game.serve_short:
+			bird = held
+		else:
+			# Move the held shuttle across, then release it for the underarm swing.
+			var release := bird + Vector3.UP * 0.24
+			bird = held.lerp(release, smoothstep(0, 0.45, t))
+			bird.y -= 0.24 * pow(maxf(0.0, (t - 0.45) / 0.55), 2)
+		held_axis = Vector3.UP.lerp(
+			Vector3(0, 0.88, -0.48 if server == 0 else 0.48),
+			1.0 if ready or game.serve_short else 1.0 - smoothstep(0, 0.45, t)
+		)

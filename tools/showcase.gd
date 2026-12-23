@@ -84,7 +84,7 @@ func _singles() -> void:
 	var held := []
 	var buttons := Game.Court.Human.Buttons.new()
 	var shots := {KEY_SPACE: &"serve", KEY_J: &"clear", KEY_K: &"drop", KEY_L: &"smash"}
-	for i in 1092:
+	for i in 1092 + Keyboard.SERVE_TICKS:
 		if Keyboard.RALLY.has(i):
 			var next: Array = Keyboard.RALLY[i]
 			for key: Key in shots:

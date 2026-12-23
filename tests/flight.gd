@@ -123,5 +123,8 @@ func _trajectory(check: Callable, hz: int, action: StringName, expected: Vector4
 		game.score == [1, 0] and game.point_contact.distance_to(Vector3(x, 0, -expected.z)) < 0.001,
 		label + " touchdown"
 	)
-	check.call(absf(float(ticks) / hz - expected.w) <= 1.0 / hz + 0.0001, label + " duration")
+	var preparation := settings.service_windup.x if action == &"serve" else 0.0
+	check.call(
+		absf(float(ticks) / hz - preparation - expected.w) <= 1.0 / hz + 0.0001, label + " duration"
+	)
 	return true

@@ -14,6 +14,8 @@ var jump_height := 0.0
 var jump_progress := 0.0
 var takeoff_in := INF
 var serving := false
+var short_serve := false
+var preparation := 0.0
 var energy := 1.0
 var quality := 1.0
 # Captured once after animation. Replay can then seek without restarting a
@@ -33,5 +35,7 @@ func sync(feet: Footwork, preparing_serve: bool) -> void:
 	jump_progress = feet.jump_progress
 	takeoff_in = INF
 	serving = preparing_serve
+	short_serve = false
+	preparation = 0.0
 	energy = feet.energy
 	quality = feet.quality
