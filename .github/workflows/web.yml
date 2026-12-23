@@ -1,5 +1,7 @@
 name: Browser game
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -20,6 +22,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check GDScript formatting and lint
+        run: |
+          python3 -m venv "$RUNNER_TEMP/gdtools"
+          source "$RUNNER_TEMP/gdtools/bin/activate"
+          python -m pip install gdtoolkit==4.8.0
+          gdformat --check .
+          gdlint .
+      - name: Check relay formatting and vet
+        run: |
+          unformatted=$(gofmt -l tools/relay)
+          if [[ -n "$unformatted" ]]; then
+            echo "$unformatted"
+            exit 1
+          fi
+          go -C tools/relay vet ./...
       - name: Install verified Godot 4.8 and the single-threaded web template
         working-directory: ${{ runner.temp }}
         run: |
@@ -55,17 +72,39 @@ jobs:
           name: smash-hits-web
           path: build/web/
           if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: fly-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: smash-hits-web
+          path: build/web/
       - name: Install verified Fly CLI
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
         run: |
           curl -fsSL --retry 3 https://github.com/superfly/flyctl/releases/download/v0.5.40/flyctl_0.5.40_Linux_x86_64.tar.gz -o "$RUNNER_TEMP/flyctl.tgz"
           echo "9738fb8f0ae7cdbea7beb06dbe0a5b5d0fb75162b47efee5156710a288a684d7  $RUNNER_TEMP/flyctl.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/flyctl.tgz" -C "$RUNNER_TEMP" flyctl
       - name: Publish to Fly.io
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
         env:
+          GH_TOKEN: ${{ github.token }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "Skipping superseded commit $GITHUB_SHA"
+            exit 0
+          fi
           "$RUNNER_TEMP/flyctl" config validate --strict
           "$RUNNER_TEMP/flyctl" deploy --remote-only --ha=false
+          curl --retry 4 --retry-all-errors --fail --silent --show-error https://smash-hits.fly.dev/healthz
           curl --retry 4 --retry-all-errors --fail --silent --show-error https://smash-hits.fly.dev/ | grep -q 'Smash Hits'

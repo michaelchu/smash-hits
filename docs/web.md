@@ -50,7 +50,9 @@ fly status
 
 Check https://smash-hits.fly.dev/ after deployment. Keep the address stable for browser saves. The [Docker build](../tools/web/Dockerfile) packages Caddy and the Go relay together. Caddy serves the export and proxies /rooms, /doubles and /healthz to the loopback listener. Keep one Machine per app until rooms have shared routing. Restarting or redeploying ends active matches. Keep credentials out of the build and browser files.
 
-The [browser workflow](../.github/workflows/web.yml) runs tests and builds a downloadable artifact on pushes to main. For optional publishing from Actions, store an app-scoped token from `fly tokens create deploy` as the repository secret `FLY_API_TOKEN`. Run **Browser game** on main with **Publish to Fly.io** checked. Ordinary pushes only build and test.
+The [browser workflow](../.github/workflows/web.yml) checks GDScript formatting and lint, Go formatting and vet, game tests, the web export and multiplayer on pull requests targeting `main` and pushes to `main`. It uploads the tested browser build. Successful pushes deploy that artifact and relay to [Smash Hits](https://smash-hits.fly.dev/) automatically. Deployments run one at a time and skip superseded commits. Manual runs only publish when **Publish to Fly.io** is checked on `main`.
+
+Renew the repository secret `FLY_API_TOKEN` before its one-year expiry with `fly tokens create deploy --app smash-hits --expiry 8760h | gh secret set FLY_API_TOKEN --repo goldspanlabs/smash-hits`.
 
 ## Playtest
 
