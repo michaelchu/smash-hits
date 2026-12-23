@@ -5,6 +5,7 @@ extends RefCounted
 enum Kind { SINGLES, DOUBLES, VERSUS }
 enum Pair { OPEN, MIXED_MAN, MIXED_WOMAN }
 
+const Seats := preload("res://src/simulation/seats.gd")
 const ReturnTarget := preload("res://src/simulation/return_target.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Config := preload("res://src/simulation/config.gd")
@@ -66,7 +67,7 @@ func _init(
 		var index := Roster.slot(ids, id)
 		var stats := Footwork.Modifiers.new(config, index)
 		var speed := stats.motion.human_speed if controlled else stats.motion.cpu_speed
-		players.append(Footwork.new(config, 1.0 if id % 2 == 0 else -1.0, speed, stats))
+		players.append(Footwork.new(config, 1.0 if Seats.team_of(id) == 0 else -1.0, speed, stats))
 		players[id].human_controlled = controlled
 		_commands.append(Command.new())
 		if id == 0 and not _coverage:
@@ -136,7 +137,7 @@ func reset_point(board: Board) -> void:
 	for id in players.size():
 		if controllers[id]:
 			controllers[id].reset_point()
-		var side := 1 if id % 2 == 0 else -1
+		var side := 1 if Seats.team_of(id) == 0 else -1
 		var x := board.service_sign(id) * _config.service_stance
 		var start := Vector3(x, 0, side * _config.start_depth)
 		if board is Doubles:
@@ -205,7 +206,7 @@ func cover_target(id: int) -> Vector3:
 func next_shot(
 	team: int, bird: Vector3, velocity: Vector3, board: Board, serving: bool, hitter: int
 ) -> void:
-	var possession_changed := assigned % 2 != team
+	var possession_changed := Seats.team_of(assigned) != team
 	assigned = team
 	if board is Doubles:
 		var stroke := players[hitter].stroke
@@ -214,11 +215,13 @@ func next_shot(
 		if specialist >= 0 and stroke in [&"net", &"drop", &"slice", &"fast_drop", &"block"]:
 			preferred = specialist
 		elif specialist >= 0 and stroke in [&"lift", &"clear", &"attack_clear"]:
-			preferred = specialist ^ 2
+			preferred = Seats.partner_of(specialist)
 		elif stroke in [&"lift", &"clear"]:
-			preferred ^= 2
+			preferred = Seats.partner_of(preferred)
 		elif _strategy.target_phase[team] != Strategy.Phase.ATTACKING:
-			preferred = _strategy.left[team] if bird.x < 0.0 else _strategy.left[team] ^ 2
+			preferred = (
+				_strategy.left[team] if bird.x < 0.0 else Seats.partner_of(_strategy.left[team])
+			)
 		_serving = serving
 		_handoff = false
 		_review = _config.cpu_reaction[controllers[ALLY].difficulty]
@@ -234,7 +237,7 @@ func next_shot(
 	# A tape clip can move the target partway through the same flight.
 	target.plan(bird, velocity, players[assigned].position, players[hitter])
 	for id in players.size():
-		players[id].return_center = target.center if id % 2 == team else Vector3.INF
+		players[id].return_center = target.center if Seats.team_of(id) == team else Vector3.INF
 
 
 ## Let the partner fill in when the human hasn't covered a reachable lane.
@@ -245,7 +248,7 @@ func _coordinate(dt: float, team: int, bird: Vector3, velocity: Vector3) -> void
 		_review -= dt
 		var id := team if _is_manual(team) else team + 2
 		var human := players[id]
-		var partner := players[id ^ 2]
+		var partner := players[Seats.partner_of(id)]
 		if (
 			assigned != id
 			and human.swing != &""
@@ -268,7 +271,7 @@ func _coordinate(dt: float, team: int, bird: Vector3, velocity: Vector3) -> void
 
 func _review_assignment(bird: Vector3, velocity: Vector3) -> void:
 	var original := _coverage.forecast
-	var other := assigned ^ 2
+	var other := Seats.partner_of(assigned)
 	var runner := players[other]
 	var offset := original.slide(Vector3.UP) - runner.position
 	# Let a human visibly running into the lane claim it, without
@@ -280,7 +283,7 @@ func _review_assignment(bird: Vector3, velocity: Vector3) -> void:
 		>= players[assigned].position.distance_to(original.slide(Vector3.UP))
 	):
 		return
-	if _coverage.chaser(assigned % 2, players, bird, velocity, assigned) == other:
+	if _coverage.chaser(Seats.team_of(assigned), players, bird, velocity, assigned) == other:
 		assigned = other
 		_handoff = true
 	else:
@@ -303,9 +306,9 @@ func _call(inputs: Array[Command], team: int, dt: float, new_press: bool) -> voi
 		call_id = id
 		call_action = sample.action
 		call_time = _config.doubles_call_duration
-		assigned = id if sample.action == &"mine" else id ^ 2
-		if assigned == id and not _is_manual(id ^ 2):
-			players[id ^ 2].cancel_swing()
+		assigned = id if sample.action == &"mine" else Seats.partner_of(id)
+		if assigned == id and not _is_manual(Seats.partner_of(id)):
+			players[Seats.partner_of(id)].cancel_swing()
 		break
 
 
@@ -331,7 +334,7 @@ func prepare(
 		command.sprint = sample.sprint
 		command.aim = sample.aim
 		command.action = sample.action if new_press else &""
-		if id % 2 == team:
+		if Seats.team_of(id) == team:
 			_control(players[id], command, bird, incoming, new_press)
 			_time_jump(players[id], dt)
 			_aim(players[id], command, id)
@@ -408,7 +411,7 @@ func _aim(feet: Footwork, command: Command, id: int) -> void:
 		# Releasing the direction keys keeps the last jump target.
 		if not jumping or command.aim != 0.0 or command.movement.y != 0.0:
 			feet.swing_aim = command.aim
-			feet.swing_depth = signf(command.movement.y) * (-1 if id % 2 == 0 else 1)
+			feet.swing_depth = signf(command.movement.y) * (-1 if Seats.team_of(id) == 0 else 1)
 		command.movement = Vector2.ZERO
 		command.sprint = false
 
@@ -423,17 +426,17 @@ func _observe(
 	var ai := controllers[id]
 	var receiving := id == assigned if _coverage else id == team
 	var own := players[id].position
-	var other := players[1 - id % 2].position
+	var other := players[Seats.opponent_of(Seats.team_of(id))].position
 	# The tactical model reads a far-side court. Mirror only longitudinal
 	# coordinates for a near-side partner. X is still screen right.
-	var mirror := Vector3(1, 1, -1) if id % 2 == 0 else Vector3.ONE
+	var mirror := Vector3(1, 1, -1) if Seats.team_of(id) == 0 else Vector3.ONE
 	ai.observe(dt, receiving, bird * mirror, velocity * mirror, own * mirror, other * mirror)
 	out.movement = Vector2(ai.direction.x, ai.direction.y * mirror.z)
 	out.sprint = ai.sprint
 	out.action = ai.action if receiving and ai.wants_swing else &""
 	out.aim = ai.aim
 	if _coverage:
-		var partner := players[id ^ 2].position
+		var partner := players[Seats.partner_of(id)].position
 		if not receiving:
 			var goal := _strategy.goals[id]
 			ai.cover(goal * mirror)

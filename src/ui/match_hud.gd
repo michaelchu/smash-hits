@@ -1,5 +1,6 @@
 extends "res://src/ui/canvas.gd"
 
+const Seats := preload("res://src/simulation/seats.gd")
 const Card := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Training := preload("res://src/progression/training.gd")
@@ -100,7 +101,7 @@ func _four_overlay() -> void:
 	draw_colored_polygon(triangle, tint)
 	triangle.append(triangle[0])
 	draw_polyline(triangle, INK, 2, true)
-	if frame.call_id >= 0 and frame.call_id % 2 == frame.network_side:
+	if frame.call_id >= 0 and Seats.team_of(frame.call_id) == frame.network_side:
 		var text := "Mine!" if frame.call_action == &"mine" else "Yours!"
 		block(call_at.x - 41, call_at.y - 49, 82, 32, Card.COLORS[frame.call_id])
 		center(text, call_at.x, call_at.y - 27, 17, INK, bold)

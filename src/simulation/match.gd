@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Seats := preload("res://src/simulation/seats.gd")
 const Lineup := preload("res://src/simulation/lineup.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const Doubles := preload("res://src/simulation/doubles.gd")
@@ -61,6 +62,7 @@ var launch_speed := 0.0
 var waiting: bool
 var pause: float
 var feedback: String
+var too_low := false
 var outcome := Rules.Outcome.LIVE
 var point_contact := Vector3.ZERO
 var landing: Landing
@@ -122,8 +124,9 @@ func reset_point() -> void:
 	waiting = true
 	pause = 0.0
 	feedback = ""
+	too_low = false
 	_feedback_time = 0.0
-	receiver = 1 - server
+	receiver = Seats.opponent_of(server)
 	serving = false
 	strokes = 0
 	launch_speed = 0.0
@@ -168,7 +171,7 @@ func _serve(short: bool, aim: float) -> void:
 
 func _launch_serve(short: bool, aim: float) -> void:
 	var path := config.short_serve if short else config.serve
-	var side := board.service_sign(1 - server)
+	var side := board.service_sign(Seats.opponent_of(server))
 	var wide := clampf(aim, -1.0, 1.0) * side
 	var distance := lerpf(config.serve_x, config.aim_width if wide > 0 else 0.18, absf(wide))
 	hit(server_id, side * distance, path.x, path.y, &"serve")
@@ -187,9 +190,10 @@ func hit(
 	waiting = false
 	_feedback_time = 0.0
 	feedback = ""
+	too_low = false
 	clipped_tape = false
-	receiver = 1 - player % 2
-	var target := Vector3(x, 0, depth if player % 2 == CPU else -depth)
+	receiver = Seats.opponent_of(Seats.team_of(player))
+	var target := Vector3(x, 0, depth if Seats.team_of(player) == CPU else -depth)
 	velocity = _flight.launch(bird, target, duration).limit_length(config.max_launch_speed * pace)
 	if kind == &"jump_smash":
 		velocity = Shots.jump_launch(bird, velocity, feet, _flight)
@@ -226,6 +230,7 @@ func _return_shot(player: int) -> void:
 
 
 func _finish(result: Rules.Outcome) -> void:
+	too_low = false
 	for feet in lineup.players:
 		if feet.charging or feet.charge_armed or feet.queue_age >= 0.0:
 			feet.cancel_swing()
@@ -363,7 +368,9 @@ func _ready_action(near: Command, far: Command) -> void:
 		var short := (
 			not manual
 			and (
-				lineup.controllers[server_id].choose_serve(board.service_sign(1 - server))
+				lineup.controllers[server_id].choose_serve(
+					board.service_sign(Seats.opponent_of(server))
+				)
 				== &"short"
 			)
 		)
@@ -386,7 +393,7 @@ func _ready_four(dt: float, inputs: Array[Command], new_press: bool) -> void:
 		_serve_wait += dt
 		if _serve_wait + TIME_EPSILON >= config.doubles_serve_delay:
 			var ai := lineup.controllers[server_id]
-			_serve(ai.choose_serve(board.service_sign(1 - server)) == &"short", 0.0)
+			_serve(ai.choose_serve(board.service_sign(Seats.opponent_of(server))) == &"short", 0.0)
 		return
 	_serve_wait = 0.0
 	if new_press and sample.action in [&"serve", &"drop", &"charge_drop"]:
@@ -441,6 +448,7 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 
 
 func _update_feedback() -> void:
+	too_low = false
 	if _feedback_time <= 0.0:
 		feedback = ""
 	elif bird.y - human_feet.jump_height > config.max_contact:
@@ -448,6 +456,7 @@ func _update_feedback() -> void:
 	elif not reachable(human):
 		feedback = "Move closer to the shuttle"
 	elif bird.y - human_feet.jump_height < Shots.minimum(_missed, config):
+		too_low = true
 		feedback = "Too low to " + _missed
 	else:
 		_feedback_time = 0.0

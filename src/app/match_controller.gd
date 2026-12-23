@@ -3,6 +3,7 @@ extends Node3D
 signal match_finished(winner: int)
 signal disconnected(message: String)
 
+const Seats := preload("res://src/simulation/seats.gd")
 const ChargeForecast := preload("res://src/presentation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
@@ -38,8 +39,7 @@ var frame := Frame.new()
 var _call: StringName
 var _charge_forecast := ChargeForecast.new(simulation.config)
 var _forecast := Contacts.new(Flight.new(simulation.config))
-var _auto_shot: StringName
-var _hit_window := 0.0
+var _prompt := preload("res://src/app/prompt.gd").new()
 var _wait := 0.0
 
 
@@ -97,7 +97,9 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	replay.clear()
 	sound.reset()
 	controls.clear()
-	view.camera.select(Camera.Angle.END, link != null and link.online and link.side % 2 == 1)
+	view.camera.select(
+		Camera.Angle.END, link != null and link.online and Seats.team_of(link.side) == 1
+	)
 	view._hud.replay_progress = -1.0
 	_present(0.0)
 
@@ -141,7 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		link is Four
 		and not simulation.waiting
 		and not simulation.serving
-		and simulation.receiver == link.side % 2
+		and simulation.receiver == Seats.team_of(link.side)
 	):
 		if event.is_action_pressed(&"call_mine"):
 			_call = &"mine"
@@ -238,11 +240,15 @@ func _network_command() -> Command:
 	var sample := controls.command()
 	if _call != &"":
 		# A stroke or release always wins over a simultaneous call.
-		if sample.action == &"" and not simulation.waiting and simulation.receiver == link.side % 2:
+		if (
+			sample.action == &""
+			and not simulation.waiting
+			and simulation.receiver == Seats.team_of(link.side)
+		):
 			sample.action = _call
 		_call = &""
 	# The guest camera turns 180 degrees. Both peers simulate in host coordinates.
-	if link.online and link.side % 2 == 1:
+	if link.online and Seats.team_of(link.side) == 1:
 		sample.movement = -sample.movement
 		sample.aim = -sample.aim
 	return sample
@@ -299,13 +305,18 @@ func _four_tick(room: Four, dt: float, command: Command) -> void:
 
 
 func _present(delta: float) -> void:
-	_auto_shot = &""
-	_hit_window = simulation.config.swing_window
-	frame = replay.capture(simulation, training.hint() if training else _hint())
-	frame.auto_shot = _auto_shot
-	frame.hit_window = _hit_window
+	_prompt.reset(simulation.config.swing_window)
+	if training:
+		_prompt.text = training.hint()
+		_prompt.actionable = training.actionable
+	else:
+		_prompt.text = _hint()
+	frame = replay.capture(simulation, _prompt.text)
+	frame.actionable = _prompt.actionable
+	frame.auto_shot = _prompt.auto_shot
+	frame.hit_window = _prompt.hit_window
 	frame.competition = competition
-	frame.network_side = link.side % 2 if link else -1
+	frame.network_side = Seats.team_of(link.side) if link else -1
 	frame.network_seat = link.side if link is Four else -1
 	if link is Four:
 		frame.quality = link.quality
@@ -333,7 +344,11 @@ func _present(delta: float) -> void:
 
 func _capture_jump() -> void:
 	var side := link.side if link else simulation.receiver
-	if simulation.waiting or simulation.receiver != side % 2 or simulation.lineup.assigned != side:
+	if (
+		simulation.waiting
+		or simulation.receiver != Seats.team_of(side)
+		or simulation.lineup.assigned != side
+	):
 		return
 	var feet := simulation.lineup.players[side]
 	if not feet.human_controlled:
@@ -351,7 +366,7 @@ func _capture_jump() -> void:
 
 func _capture_charge() -> void:
 	var side := link.side if link is Four else simulation.receiver
-	if simulation.waiting or (link and link.side % 2 != simulation.receiver):
+	if simulation.waiting or (link and Seats.team_of(link.side) != simulation.receiver):
 		return
 	var feet := simulation.lineup.players[side]
 	if not feet.charging:
@@ -403,7 +418,7 @@ func _hint() -> String:
 func _four_hint(room: Four) -> String:
 	if room.waiting_to_play:
 		return "CPU covering    •    Control returns next point"
-	if simulation.receiver != room.side % 2 or simulation.lineup.assigned != room.side:
+	if simulation.receiver != Seats.team_of(room.side) or simulation.lineup.assigned != room.side:
 		return ""
 	if simulation.lineup.players[room.side].lunging():
 		return ""
@@ -480,7 +495,7 @@ func _four_serve() -> String:
 		return "SPACE    High serve       K    Short serve"
 	if simulation.lineup.assigned == link.side:
 		return "You receive"
-	if simulation.server == link.side % 2:
+	if simulation.server == Seats.team_of(link.side):
 		return "Partner serves"
 	return "Partner receives"
 
@@ -535,17 +550,18 @@ func _stroke_hint(side: int) -> String:
 	# based solely on sprint speed if braking would leave us short.
 	var elapsed := 0.0
 	# Leave one simulation tick of margin for steering between samples.
-	_hit_window = player.hit_window(simulation.incoming_stroke(), point)
+	_prompt.hit_window = player.hit_window(simulation.incoming_stroke(), point)
 	if config.is_soft(simulation.incoming_stroke()):
-		_auto_shot = _charge_forecast.pickup(simulation, side, point, velocity)
-		if _auto_shot != &"":
-			_hit_window = config.pickup_window
+		_prompt.auto_shot = _charge_forecast.pickup(simulation, side, point, velocity)
+		if _prompt.auto_shot != &"":
+			_prompt.actionable = true
+			_prompt.hit_window = config.pickup_window
 			return (
 				"Enter   Hit"
 				if simulation.kind == Simulation.Kind.VERSUS and not link and side == 1
 				else "Space   Hit"
 			)
-	var horizon := maxf(0.0, _hit_window - Simulation.MAX_INTERVAL)
+	var horizon := maxf(0.0, _prompt.hit_window - Simulation.MAX_INTERVAL)
 	var jump := player.height_after(lead)
 	var speed := player.velocity.length()
 	var stop_time := speed / config.braking if config.braking > 0 and not player.airborne() else INF
@@ -576,7 +592,8 @@ func _stroke_hint(side: int) -> String:
 		config,
 		simulation.incoming_stroke()
 	)
-	_auto_shot = Shots.classify(request, point, jump, config)
+	_prompt.actionable = true
+	_prompt.auto_shot = Shots.classify(request, point, jump, config)
 	var versus := simulation.kind == Simulation.Kind.VERSUS
 	var keys: Dictionary = Keyboard.ACTIONS[side if versus and not link else 1]
 	var options := PackedStringArray()
@@ -589,10 +606,6 @@ func _stroke_hint(side: int) -> String:
 		if point.y - jump >= Shots.minimum(action, config) - Movement.EPSILON:
 			var shot := Shots.classify(action, point, jump, config)
 			options.append("%c   %s" % [keys.find_key(action), String(shot).capitalize()])
-	if (
-		not versus
-		and simulation.feedback.begins_with("Too low")
-		and point.y - jump < config.smash_height
-	):
+	if not versus and simulation.too_low and point.y - jump < config.smash_height:
 		options.append("•   " + simulation.feedback)
 	return "     ".join(options)

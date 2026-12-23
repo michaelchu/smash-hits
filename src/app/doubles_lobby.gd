@@ -4,7 +4,7 @@ const Menu := preload("res://src/ui/menu.gd")
 const Card := preload("res://src/ui/room_card.gd")
 const Pages := preload("res://src/ui/menu_pages.gd")
 const Room := preload("res://src/network/four_session.gd")
-const Roster := preload("res://src/players/roster.gd")
+const Selection := preload("res://src/players/selection.gd")
 const LEVELS := Pages.Tactics.LEVELS
 
 var seat_picker := false
@@ -45,16 +45,8 @@ func choose(room: Room, action: StringName, direction: int) -> void:
 
 
 func _next_profile(room: Room, direction: int) -> int:
-	var id := room.profiles[room.side]
-	for i in Roster.ALL.size():
-		id = posmod(id + direction, Roster.ALL.size())
-		if id == 0:
-			return id
-		if id in room.profiles:
-			continue
-		if not room.mixed or Roster.player(id).woman == (room.side in [1, 2]):
-			return id
-	return 0
+	var page := Selection.mode(&"doubles", room.mixed, false)
+	return Selection.next_profile(page, room.profiles, room.side, direction)
 
 
 func refresh(room: Room, focus := -1) -> void:
@@ -145,7 +137,7 @@ func _rows(room: Room) -> Array[Menu.Entry]:
 		Menu.Entry.new(
 			&"athlete",
 			"Player",
-			Roster.player(room.profiles[room.side]).title,
+			Selection.Roster.player(room.profiles[room.side]).title,
 			"Named athletes can only play in one seat.",
 			true
 		)

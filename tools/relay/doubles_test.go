@@ -339,3 +339,27 @@ func TestRemainingRematchVotes(t *testing.T) {
 		}
 	}
 }
+
+func TestProfileEligibility(t *testing.T) {
+	for seat := range 4 {
+		c := court{}
+		if c.suitable(seat, -1) || c.suitable(seat, len(mixedSeats)) {
+			t.Fatal("out-of-range athlete accepted")
+		}
+		for profile, mask := range mixedSeats {
+			c.Mixed = false
+			if !c.suitable(seat, profile) {
+				t.Fatalf("open seat %d rejected profile %d", seat, profile)
+			}
+			c.Mixed = true
+			if c.suitable(seat, profile) != (mask&(1<<seat) != 0) {
+				t.Fatalf("mixed seat %d disagrees with roster for profile %d", seat, profile)
+			}
+			c.Profiles[seat^2] = profile
+			if c.suitable(seat, profile) != (profile == 0) {
+				t.Fatal("only Classic can be repeated")
+			}
+			c.Profiles[seat^2] = 0
+		}
+	}
+}

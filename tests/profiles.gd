@@ -4,6 +4,8 @@ const Game := preload("res://src/simulation/match.gd")
 const Roster := preload("res://src/players/roster.gd")
 const App := preload("res://src/app/game.gd")
 const Lockstep := preload("res://src/network/lockstep.gd")
+const RelayRoster := preload("res://tools/relay/generate_roster.gd")
+const Selection := preload("res://src/players/selection.gd")
 const Scene := preload("res://scenes/game.tscn")
 
 
@@ -24,12 +26,38 @@ func run(check: Callable, root: Window) -> bool:
 		if who.woman:
 			women += 1
 	check.call(women == 4 and Roster.ALL.size() == 9, "Eight players and Classic")
+	_eligibility(check)
 	_attributes(check)
 	_pairs(check)
 	_protocol(check)
 	_season(check)
 	_menu(check, root)
 	return true
+
+
+func _eligibility(check: Callable) -> void:
+	check.call(
+		FileAccess.get_file_as_string(RelayRoster.OUTPUT) == RelayRoster.source(),
+		"Regenerate relay roster with godot --headless --script tools/relay/generate_roster.gd"
+	)
+	for seat in 4:
+		for id in Roster.ALL.size():
+			var classic := id == Roster.CLASSIC
+			var woman := Roster.player(id).woman
+			check.call(
+				(
+					Selection.allowed(&"doubles", seat, id)
+					and (
+						Selection.allowed(&"mixed_man", seat, id)
+						== (classic or woman == (seat in [1, 2]))
+					)
+					and (
+						Selection.allowed(&"mixed_woman", seat, id)
+						== (classic or woman == (seat in [0, 1]))
+					)
+				),
+				"Open and mixed eligibility for seat %d and profile %d" % [seat, id]
+			)
 
 
 func _game(id: int, other := 0) -> Game:

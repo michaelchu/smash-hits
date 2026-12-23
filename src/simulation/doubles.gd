@@ -1,5 +1,7 @@
 extends "res://src/simulation/scoreboard.gd"
 
+const Seats := preload("res://src/simulation/seats.gd")
+
 ## Score and server use team IDs. Each team owns two players, team and
 ## team + 2. Store only who occupies its right service court between rallies.
 var _right: Array[int] = [0, 1]
@@ -34,7 +36,7 @@ func award(side: int) -> bool:
 	# Only the serving pair changes courts on winning a rally. Switching
 	# courts and score parity together keeps the same individual serving.
 	if held_serve:
-		_right[side] ^= 2
+		_right[side] = Seats.partner_of(_right[side])
 	return true
 
 
@@ -43,17 +45,17 @@ func server_id() -> int:
 
 
 func receiver_id() -> int:
-	return _diagonal(1 - server)
+	return _diagonal(Seats.opponent_of(server))
 
 
 func _diagonal(team: int) -> int:
-	return _right[team] if score[server] % 2 == 0 else _right[team] ^ 2
+	return _right[team] if score[server] % 2 == 0 else Seats.partner_of(_right[team])
 
 
 ## The serving pair's score determines the diagonal. Partners stand back
 ## and off the service path, leaving the other player a clear view.
 func start_position(id: int, config: Config) -> Vector3:
-	var team := id % 2
+	var team := Seats.team_of(id)
 	var side := 1 if team == 0 else -1
 	var x := config.doubles_half_width * 0.5
 	var depth := (config.start_depth + config.long_service) * 0.5
@@ -69,7 +71,7 @@ func start_position(id: int, config: Config) -> Vector3:
 
 
 func service_in(point: Vector3, config: Config) -> bool:
-	var receiver := 1 - server
+	var receiver := Seats.opponent_of(server)
 	return (
 		doubles_in(point, receiver, config)
 		and absf(point.z) >= config.short_service - LINE_EPSILON

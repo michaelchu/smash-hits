@@ -1,6 +1,7 @@
 extends "res://src/ui/canvas.gd"
 
 ## Debug only. Numbered markers are plans, never movement commands.
+const Seats := preload("res://src/simulation/seats.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const COLORS := [MINT, GOLD, Color("81cdff"), Color("ff9185")]
 const NAMES := ["You", "Gold", "Azure", "Coral"]
@@ -25,7 +26,7 @@ func sync(frame: Frame, camera: Camera3D) -> void:
 
 
 func _color(id: int) -> Color:
-	return COLORS[id ^ 2 if _blue and id % 2 == 0 else id]
+	return COLORS[Seats.partner_of(id) if _blue and Seats.team_of(id) == 0 else id]
 
 
 func _draw() -> void:

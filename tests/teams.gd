@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Seats := preload("res://src/simulation/seats.gd")
 const Match := preload("res://src/simulation/match.gd")
 const Report := preload("res://tools/rally_report.gd")
 const Rules := preload("res://src/simulation/rules.gd")
@@ -7,6 +8,16 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, _root: Window) -> bool:
+	for seat in 4:
+		var partner := Seats.partner_of(seat)
+		check.call(
+			(
+				Seats.team_of(seat) == [0, 1, 0, 1][seat]
+				and partner == [2, 3, 0, 1][seat]
+				and Seats.partner_of(partner) == seat
+			),
+			"Seat order and partner mapping"
+		)
 	for level in 3:
 		var pair := (
 			Match.new(11, null, Match.Board.Format.QUICK, level, 0, Match.Kind.DOUBLES).lineup

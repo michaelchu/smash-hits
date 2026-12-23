@@ -16,6 +16,7 @@ const SPEED_LABELS := ["Full speed", "75%", "50%"]
 const METER_APPROACH := 2.0
 const METER_LATE := 0.35
 
+var actionable := false
 var drill: int
 var speed: float
 var target: Vector3
@@ -169,6 +170,7 @@ func _judge() -> void:
 
 
 func hint() -> String:
+	actionable = false
 	if complete:
 		return "Set complete   •   SPACE    Try again"
 	var cue := "%s + %s   %s" % ["LEFT" if target.x < 0 else "RIGHT", KEYS[drill], STROKES[drill]]
@@ -203,12 +205,14 @@ func _smash_hint() -> String:
 	if meter.x < 0:
 		return "Ground smash   •   " + cue
 	if meter.x >= meter.y:
+		actionable = true
 		return "NOW   •   Jump smash   •   " + cue
 	return "Get set   •   " + cue
 
 
 func _approach_hint(cue: String) -> String:
 	if _game.reachable(_game.human) and _game.bird.y >= _timing_height:
+		actionable = true
 		return "NOW   •   " + cue
 	if _game.velocity.y < 0 and _game.bird.y < _timing_height:
 		return "Late   •   Take it higher next time"

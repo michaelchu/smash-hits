@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Choose a teammate from the visible flight. The match still resolves the
 ## actual swing and reach and may give a legal human interception priority.
+const Seats := preload("res://src/simulation/seats.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Flight := preload("res://src/simulation/flight.gd")
@@ -100,7 +101,7 @@ func _travel(id: int, feet: Footwork, offset: Vector3, time: float) -> float:
 	var motion := feet.velocity.dot(offset.normalized())
 	if feet.airborne() and feet.height_after(time) > 0.0:
 		return motion * time
-	var delay := minf(time, _reaction[id % 2])
+	var delay := minf(time, _reaction[Seats.team_of(id)])
 	var motion_config := feet.stats.motion
 	var speed := feet.top_speed * feet.sprint_limit
 	var acceleration := feet.sprint_acceleration
@@ -147,7 +148,7 @@ func steer(id: int, own: Vector3, partner: Vector3, desired_direction: Vector2) 
 	# Check room at the other player's shoulder. Using our own changing
 	# position here could reverse the sidestep halfway through the pass.
 	var step := Vector2(partner.x, partner.z) + tangent * _config.lunge_distance
-	var depth := step.y if id % 2 == 0 else -step.y
+	var depth := step.y if Seats.team_of(id) == 0 else -step.y
 	if (
 		absf(step.x) > _config.doubles_half_width + _config.side_runoff
 		or depth < _config.net_standoff

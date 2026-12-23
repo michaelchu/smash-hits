@@ -55,6 +55,7 @@ var server: int
 var receiver: int
 var strokes: int
 var speed: int
+var actionable := false
 var hint: String
 var auto_shot: StringName
 var hit_window: float
@@ -118,12 +119,7 @@ func energy(side: int) -> float:
 
 
 func hint_side() -> int:
-	if not live or hint.is_empty():
-		return -1
-	# In versus mode live prompts only appear for an actionable return.
-	if versus or not auto_shot.is_empty() or hint.begins_with("J ") or hint.begins_with("NOW"):
-		return receiver
-	return -1
+	return receiver if live and actionable else -1
 
 
 func hitter_pose() -> Pose:
@@ -217,6 +213,7 @@ func capture(game: Simulation, message: String) -> void:
 	swapped = board.ends_swapped
 	if history != board.history:
 		history.assign(board.history)
+	actionable = false
 	hint = message
 	result = game.feedback if game_over else ""
 	strokes = game.strokes

@@ -35,4 +35,6 @@ Lineups are saved per mode in settings. Open doubles and each mixed role remembe
 
 Under **Multiplayer → Players**, choose your own online athlete and the second local player. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
 
+The [lineup selector](../src/players/selection.gd) filters both local and online choices. Online mixed doubles uses the same seat order as the local mixed lineup with a man in seat 0. Classic can occupy multiple seats. After changing the roster or mixed eligibility, run `godot --headless --script tools/relay/generate_roster.gd` from the project root and commit the generated Go seat masks with the roster. The profile tests check the generated file against every profile and seat.
+
 Run `godot --headless --script tools/profile_report.gd` to play 54 Quick matches. Each of the eight players and Classic takes each side at three fixed seeds against a Classic opponent. The two sides use different decision policies. Compare scores within a column. These fixtures exercise playability and expose outliers, but cannot establish win rates for humans.

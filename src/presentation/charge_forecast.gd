@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Predict contact for a planted charge or forward pickup. A later release,
 ## a moving partner or an opponent's interception can change the result.
+const Seats := preload("res://src/simulation/seats.gd")
 const Game := preload("res://src/simulation/match.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Contacts := preload("res://src/simulation/contacts.gd")
@@ -28,12 +29,16 @@ func _init(config: Config) -> void:
 
 func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 	seconds = INF
-	if game.waiting or game.receiver != side % 2 or (game.serving and game.lineup.assigned != side):
+	if (
+		game.waiting
+		or game.receiver != Seats.team_of(side)
+		or (game.serving and game.lineup.assigned != side)
+	):
 		return Vector3.INF
 	var actual := game.lineup.players[side]
 	if not actual.charging:
 		return Vector3.INF
-	var feet := _feet[side % 2]
+	var feet := _feet[Seats.team_of(side)]
 	feet.copy_motion(actual)
 	var target := game.lineup.target
 	var wait := target.jump_wait(actual, lead)
@@ -62,7 +67,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 
 
 func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringName:
-	var feet := _feet[side % 2]
+	var feet := _feet[Seats.team_of(side)]
 	var incoming := game.incoming_stroke()
 	feet.copy_motion(game.lineup.players[side])
 	feet.begin_charge(game.lineup.movement(side), &"hit", point, incoming)

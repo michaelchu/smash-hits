@@ -25,12 +25,21 @@ static func count(page: StringName) -> int:
 	return 4 if page in [&"doubles", &"mixed_man", &"mixed_woman"] else 2
 
 
-static func allowed(page: StringName, index: int, id: int) -> bool:
-	if not Roster.valid(id):
+static func allowed(page: StringName, index: int, id: int, occupied := PackedInt32Array()) -> bool:
+	if not Roster.valid(id) or (id != Roster.CLASSIC and occupied.has(id)):
 		return false
 	if not id or page not in [&"mixed_man", &"mixed_woman"]:
 		return true
 	return Roster.player(id).woman == _woman(page, index)
+
+
+static func next_profile(page: StringName, ids: PackedInt32Array, seat: int, direction: int) -> int:
+	var id := ids[seat]
+	for step in Roster.ALL.size():
+		id = posmod(id + direction, Roster.ALL.size())
+		if allowed(page, seat, id, ids):
+			return id
+	return Roster.CLASSIC
 
 
 static func _woman(page: StringName, index: int) -> bool:
@@ -42,9 +51,7 @@ func read(data: ConfigFile) -> void:
 		var ids := PackedInt32Array()
 		for i in count(page):
 			var value: Variant = data.get_value("roster", String(page) + str(i), 0)
-			ids.append(
-				value if value is int and allowed(page, i, value) and not ids.has(value) else 0
-			)
+			ids.append(value if value is int and allowed(page, i, value, ids) else 0)
 		saved[page] = ids
 
 
@@ -74,12 +81,7 @@ func cycle(change_slot: bool, direction: int) -> void:
 		var order := ORDER if draft.size() == 4 else [0, 1]
 		slot = order[posmod(order.find(slot) + direction, draft.size())]
 		return
-	var id := draft[slot]
-	for step in Roster.ALL.size():
-		id = posmod(id + direction, Roster.ALL.size())
-		if allowed(key, slot, id) and (id == 0 or not draft.has(id)):
-			draft[slot] = id
-			break
+	draft[slot] = next_profile(key, draft, slot, direction)
 
 
 func role() -> String:

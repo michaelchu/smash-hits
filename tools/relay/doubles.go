@@ -233,8 +233,10 @@ func (c *court) rematch() bool {
 }
 
 // Named players are unique. Classic is unassigned and fits either mixed role.
-// This table follows src/players/roster.gd and the MIXED_MAN simulation order.
 func (c *court) suitable(id, profile int) bool {
+	if profile < 0 || profile >= len(mixedSeats) {
+		return false
+	}
 	if profile == 0 {
 		return true
 	}
@@ -243,8 +245,7 @@ func (c *court) suitable(id, profile int) bool {
 			return false
 		}
 	}
-	woman := profile == 1 || profile == 3 || profile == 4 || profile == 8
-	return !c.Mixed || woman == (id == 1 || id == 2)
+	return !c.Mixed || mixedSeats[profile]&(1<<id) != 0
 }
 
 func (c *court) reconcile() {
@@ -281,7 +282,7 @@ func (h *doublesHub) enter(p *visitor, text string) string {
 	if !create && !(len(args) == 3 && args[0] == "JOIN") {
 		return "Invalid doubles invite"
 	}
-	profile, ok := number(args[len(args)-1], 8)
+	profile, ok := number(args[len(args)-1], len(mixedSeats)-1)
 	if !ok {
 		return "Invalid athlete"
 	}
@@ -427,7 +428,7 @@ func (c *court) command(p *visitor, raw string) string {
 	}
 	switch cmd {
 	case "PROFILE":
-		if !valid || n > 8 || !c.suitable(id, n) {
+		if !valid || !c.suitable(id, n) {
 			return "Choose an available athlete for this slot"
 		}
 		c.Profiles[id] = n

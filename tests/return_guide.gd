@@ -140,6 +140,14 @@ func run(check: Callable, root: Window) -> bool:
 			keys._keys([KEY_A, KEY_S], false)
 		court._physics_process(DT)
 		if court.frame.hint.begins_with("NOW"):
+			if not saw_now:
+				var original := court.frame.hint
+				court.frame.hint = "Localized text"
+				check.call(
+					court.frame.hint_side() == court.frame.receiver,
+					"Prompt language leaves timing intact"
+				)
+				court.frame.hint = original
 			saw_now = true
 			aligned = aligned and guide.visible and guide.phase == Guide.Phase.SWING
 		if court.frame.hint.begins_with("Late"):

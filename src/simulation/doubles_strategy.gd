@@ -4,6 +4,7 @@ extends RefCounted
 ## screen-relative, and only the sign of depth changes across the net.
 enum Phase { SERVING, RECEIVING, ATTACKING, DEFENDING, NEUTRAL, TRANSITION }
 
+const Seats := preload("res://src/simulation/seats.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Flight := preload("res://src/simulation/flight.gd")
@@ -36,7 +37,7 @@ func _init(config: Config, level: int, near_level := -1) -> void:
 
 
 func reset(players: Array[Footwork], server: int, receiver: int) -> void:
-	_receiving = receiver % 2
+	_receiving = Seats.team_of(receiver)
 	_serving = true
 	_deep = false
 	for team in 2:
@@ -78,9 +79,9 @@ func next_shot(
 	velocity: Vector3,
 	serving: bool
 ) -> void:
-	_receiving = assigned % 2
+	_receiving = Seats.team_of(assigned)
 	_serving = serving
-	var team := hitter % 2
+	var team := Seats.team_of(hitter)
 	var arrival := _arrival(bird, velocity)
 	var stroke := players[hitter].stroke
 	_deep = (
@@ -93,7 +94,7 @@ func next_shot(
 	_channel[team] = lane * direction
 	_channel[_receiving] = source * _config.doubles_channel_shift * _shift[_receiving]
 	if _deep:
-		front[_receiving] = assigned ^ 2
+		front[_receiving] = Seats.partner_of(assigned)
 		_channel[_receiving] = lane * _config.doubles_channel_shift * _shift[_receiving]
 		_set_phase(team, Phase.DEFENDING)
 		_set_phase(_receiving, Phase.ATTACKING)
@@ -103,7 +104,7 @@ func next_shot(
 	else:
 		# A controlled block follows its hitter to the net. A backcourt
 		# attacker instead needs the partner to cut off a straight block.
-		var partner := players[hitter ^ 2].position
+		var partner := players[Seats.partner_of(hitter)].position
 		var block := stroke in [&"drop", &"net", &"block"] and bird.y <= _config.lift_height
 		if (
 			serving
@@ -112,12 +113,12 @@ func next_shot(
 		):
 			front[team] = hitter
 		elif absf(bird.z) > _config.half_length * 0.5:
-			front[team] = hitter ^ 2
+			front[team] = Seats.partner_of(hitter)
 		if front[team] != hitter:
 			var pressure := 1.0 - smoothstep(0.6, 0.9, players[hitter].quality)
 			_channel[team] = lerpf(lane, -source, pressure) * direction
 		elif absf(partner.z) + _config.doubles_rotation_gap < absf(bird.z):
-			front[team] = hitter ^ 2
+			front[team] = Seats.partner_of(hitter)
 		_set_phase(team, Phase.ATTACKING)
 		if serving:
 			front[_receiving] = assigned
@@ -142,18 +143,21 @@ func _set_phase(team: int, next: Phase) -> void:
 ## hands off responsibility, including when a human leaves their lane.
 func update(players: Array[Footwork], assigned: int, bird: Vector3, dt: float) -> void:
 	if _deep:
-		front[_receiving] = assigned ^ 2
+		front[_receiving] = Seats.partner_of(assigned)
 	for team in 2:
 		var wing := left[team]
 		var net := front[team]
 		var gap := _config.doubles_rotation_gap
-		if players[wing].position.x - players[wing ^ 2].position.x > gap:
-			left[team] = wing ^ 2
+		if players[wing].position.x - players[Seats.partner_of(wing)].position.x > gap:
+			left[team] = Seats.partner_of(wing)
 		if (
 			not (_deep and team == _receiving)
-			and absf(players[net].position.z) - absf(players[net ^ 2].position.z) > gap
+			and (
+				absf(players[net].position.z) - absf(players[Seats.partner_of(net)].position.z)
+				> gap
+			)
 		):
-			front[team] = net ^ 2
+			front[team] = Seats.partner_of(net)
 		_elapsed[team] += dt
 		if not _serving and _elapsed[team] >= _duration[team]:
 			phase[team] = target_phase[team]
@@ -161,12 +165,12 @@ func update(players: Array[Footwork], assigned: int, bird: Vector3, dt: float) -
 			smoothstep(0.0, _duration[team], _elapsed[team]) if _duration[team] > 0.0 else 1.0
 		)
 		for id in range(team, 4, 2):
-			var target := _cover(id, players[id ^ 2].position, bird)
+			var target := _cover(id, players[Seats.partner_of(id)].position, bird)
 			goals[id] = _start[id].lerp(target, weight)
 
 
 func _cover(id: int, partner: Vector3, bird: Vector3) -> Vector3:
-	var team := id % 2
+	var team := Seats.team_of(id)
 	var side := 1 if team == 0 else -1
 	var wing := -1 if id == left[team] else 1
 	var channel := _channel[team]
@@ -200,7 +204,7 @@ func _cover(id: int, partner: Vector3, bird: Vector3) -> Vector3:
 
 
 func role(id: int) -> String:
-	var team := id % 2
+	var team := Seats.team_of(id)
 	if target_phase[team] == Phase.ATTACKING:
 		return "Front" if front[team] == id else "Rear"
 	if target_phase[team] in [Phase.SERVING, Phase.RECEIVING]:
