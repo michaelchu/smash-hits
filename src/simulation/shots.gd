@@ -65,6 +65,21 @@ static func smash(
 	return profile
 
 
+static func launch(
+	flight: Flight,
+	point: Vector3,
+	target: Vector3,
+	duration: float,
+	pace: float,
+	kind: StringName,
+	feet: Footwork
+) -> Vector3:
+	var initial := flight.launch(point, target, duration).limit_length(
+		flight.config.max_launch_speed * pace
+	)
+	return jump_launch(point, initial, feet, flight) if kind == &"jump_smash" else initial
+
+
 ## Only a high, clean contact close to the apex earns the full bonus.
 ## Preserve the shot's horizontal heading and apply all changes before flight.
 static func jump_launch(

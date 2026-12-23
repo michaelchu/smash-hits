@@ -1,13 +1,15 @@
 extends RefCounted
 
 const Game := preload("res://src/simulation/match.gd")
-const Forecast := preload("res://src/presentation/charge_forecast.gd")
+const Forecast := preload("res://src/simulation/charge_forecast.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const DT := Game.MAX_INTERVAL
 
 
 func run(check: Callable, _root: Window) -> bool:
 	_height(check)
+	for lead in [6, 12, 32]:
+		_delayed(check, lead)
 	for side in 2:
 		_preview(check, side)
 		_preview(check, side, PackedInt32Array([7, 3]))
@@ -86,4 +88,38 @@ func _height(check: Callable) -> void:
 	game.step(DT, Vector2.ZERO, 0, &"charge_clear")
 	check.call(
 		preview.predict(game, 0).is_finite(), "Switching to clear previews the available lift"
+	)
+
+
+func _delayed(check: Callable, lead: int) -> void:
+	var game := Game.new()
+	game.cpu_enabled = false
+	game.waiting = false
+	game.receiver = 0
+	var feet := game.human_feet
+	feet.position = Vector3(0, 0, 4)
+	feet.return_center = feet.position
+	feet.charging = true
+	feet.charge_shot = &"clear"
+	feet.charge_time = game.config.charge_duration
+	feet.swing_aim = 0.7
+	game.bird = feet.position + Vector3(0.38, 4.7, 0)
+	game.velocity = Vector3.DOWN * 4
+	var forecast := Forecast.new(game.config)
+	var target := forecast.predict(game, 0, lead * DT)
+	for tick in lead:
+		game.step(DT, Vector2.ZERO, 0.7, &"hold")
+	var at_release := forecast.predict(game, 0)
+	check.call(
+		target.is_finite() and target.distance_to(at_release) < 0.001,
+		"Network lead precedes the queued swing clock (%d)" % lead
+	)
+	game.step(DT, Vector2.ZERO, 0.7, &"release")
+	for tick in 480:
+		game.step(DT, Vector2.ZERO, 0.7, &"")
+		if game.waiting:
+			break
+	check.call(
+		game.strokes == 1 and game.point_contact.distance_to(target) < 0.01,
+		"Delayed clear follows preview (%d)" % lead
 	)

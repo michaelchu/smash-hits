@@ -1,8 +1,26 @@
 extends RefCounted
 
+const Feet := preload("res://src/simulation/footwork.gd")
 const Config := preload("res://src/simulation/config.gd")
 const NET_GAP := 0.02
 const EPSILON := 0.000001
+
+
+## Both live and forecast feet have already previewed this bounded interval.
+static func racket_fraction(
+	feet: Feet, bird: Vector3, end: Vector3, dt: float, minimum: float, config: Config
+) -> float:
+	return contact_fraction(
+		feet.position,
+		feet.predicted(),
+		bird - Vector3.UP * feet.jump_height,
+		end - Vector3.UP * feet.height_after(dt),
+		config.reach,
+		minimum,
+		config.max_contact,
+		maxf(0.0, config.swing_cooldown - feet.stroke_age) / dt,
+		config
+	)
 
 
 static func reachable(body: Vector3, bird: Vector3, config: Config) -> bool:

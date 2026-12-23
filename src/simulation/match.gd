@@ -194,9 +194,7 @@ func hit(
 	clipped_tape = false
 	receiver = Seats.opponent_of(Seats.team_of(player))
 	var target := Vector3(x, 0, depth if Seats.team_of(player) == CPU else -depth)
-	velocity = _flight.launch(bird, target, duration).limit_length(config.max_launch_speed * pace)
-	if kind == &"jump_smash":
-		velocity = Shots.jump_launch(bird, velocity, feet, _flight)
+	velocity = Shots.launch(_flight, bird, target, duration, pace, kind, feet)
 	launch_speed = velocity.length()
 	strokes += 1
 	lineup.next_shot(receiver, bird, velocity, board, serving, hitter)

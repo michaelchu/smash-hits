@@ -51,7 +51,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 	if not point.is_finite():
 		return Vector3.INF
 	if actual.in_circle:
-		feet.queue_age = seconds
+		feet.queue_age = maxf(0.0, seconds - lead)
 	var width := _config.doubles_aim_width if game.kind == Game.Kind.DOUBLES else _config.aim_width
 	var shot := Shots.resolve(
 		action,
@@ -103,17 +103,9 @@ func _contact(
 		var live := _path.forecast(point, velocity, DT)
 		if not live and _path.surface != Contacts.Surface.FLOOR:
 			break
-		var body := feet.preview(Vector2.ZERO, DT)
-		var fraction := Movement.contact_fraction(
-			feet.position,
-			body,
-			point - Vector3.UP * feet.jump_height,
-			_path.end.position - Vector3.UP * feet.height_after(DT),
-			_config.reach,
-			minimum,
-			_config.max_contact,
-			maxf(0, _config.swing_cooldown - feet.stroke_age) / DT,
-			_config
+		feet.preview(Vector2.ZERO, DT)
+		var fraction := Movement.racket_fraction(
+			feet, point, _path.end.position, DT, minimum, _config
 		)
 		if fraction >= 0:
 			if feet.pickup and not feet.swing_active_at(fraction * DT):
@@ -133,11 +125,7 @@ func _landing(point: Vector3, feet: Feet, shot: Shots.Result) -> Vector3:
 	# Resolve the actual launch rather than assuming the requested depth
 	# survives speed limits, jump bonuses and tape clips.
 	var target := Vector3(shot.target_x, 0, -signf(point.z) * shot.path.x)
-	var velocity := _flight.launch(point, target, shot.path.y).limit_length(
-		_config.max_launch_speed * shot.pace
-	)
-	if shot.kind == &"jump_smash":
-		velocity = Shots.jump_launch(point, velocity, feet, _flight)
+	var velocity := Shots.launch(_flight, point, target, shot.path.y, shot.pace, shot.kind, feet)
 	for tick in ceili(Flight.MAX_SHOT_SECONDS / FLOOR_STEP):
 		if not _path.forecast(point, velocity, FLOOR_STEP):
 			if _path.surface == Contacts.Surface.FLOOR and _path.end.position.z * target.z > 0:

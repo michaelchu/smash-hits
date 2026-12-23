@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Seats := preload("res://src/simulation/seats.gd")
-const ChargeForecast := preload("res://src/presentation/charge_forecast.gd")
+const ChargeForecast := preload("res://src/simulation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
 const Session := preload("res://src/network/session.gd")
@@ -93,10 +93,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	frame.charge = feet.charge_ratio
 	var lead := link.input_delay if link else 0.0
 	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
-	var window := maxf(
-		simulation.config.charge_window,
-		feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)
-	)
+	var window := feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)
 	frame.charge_ready = (
 		frame.charge_target.is_finite()
 		and _charge_forecast.seconds <= lead + window - Simulation.MAX_INTERVAL

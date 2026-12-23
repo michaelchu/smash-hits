@@ -461,20 +461,10 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 		var feet := players[id]
 		if feet.swing == &"":
 			continue
-		var start := bird - Vector3.UP * feet.jump_height
-		var finish := end - Vector3.UP * feet.height_after(time)
-		var available := maxf(0.0, _config.swing_cooldown - feet.stroke_age) / time
-		var fraction := Movement.contact_fraction(
-			feet.position,
-			feet.predicted(),
-			start,
-			finish,
-			_config.reach,
-			_config.pickup_min_height if feet.pickup else Shots.minimum(feet.swing, _config),
-			_config.max_contact,
-			available,
-			_config
+		var minimum := (
+			_config.pickup_min_height if feet.pickup else Shots.minimum(feet.swing, _config)
 		)
+		var fraction := Movement.racket_fraction(feet, bird, end, time, minimum, _config)
 		if fraction >= 0 and fraction < first and feet.swing_active_at(time * fraction):
 			first = fraction
 			striker = id

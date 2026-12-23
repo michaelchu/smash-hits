@@ -206,6 +206,11 @@ func _recover(seconds: float) -> void:
 
 
 func hit_window(incoming: StringName, bird: Vector3, planted := false) -> float:
+	var window := _base_window(incoming, bird, planted)
+	return maxf(window, _config.charge_window) if planted else window
+
+
+func _base_window(incoming: StringName, bird: Vector3, planted: bool) -> float:
 	if not planted and _config.is_attack(incoming):
 		return _config.defense_window
 	if _config.is_soft(incoming):
@@ -307,7 +312,7 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 		_pickup_press = forward_press
 		charge_armed = true
 		charge_time = duration
-		_swing_time = maxf(hit_window(incoming, bird, true), _config.charge_window)
+		_swing_time = hit_window(incoming, bird, true)
 
 
 func prepare(
