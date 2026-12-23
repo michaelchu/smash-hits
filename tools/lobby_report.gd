@@ -21,10 +21,11 @@ func _run() -> void:
 	host.lobby.port = 0
 	host._choose(&"host", 1)
 	host._choose(&"listen", 1)
-	if host.lobby.link == null or host.lobby.link.port <= 0:
+	var pair := host.lobby.link as App.Lobby.Session
+	if pair == null or pair.port <= 0:
 		push_error("Could not bind the loopback test socket")
 		return
-	guest.lobby.port = host.lobby.link.port
+	guest.lobby.port = pair.port
 	guest._choose(&"join", 1)
 	guest._choose(&"connect", 1)
 	for tick in 500:

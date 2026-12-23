@@ -72,7 +72,7 @@ func _physics_process(dt: float) -> void:
 	if link.ended:
 		lobby.problem(link.status)
 	elif link.ready:
-		_launch(court.network_match(link), &"network")
+		_launch(link.create_match(), &"network")
 	elif link.online:
 		lobby.refresh_room()
 

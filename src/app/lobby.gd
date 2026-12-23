@@ -4,6 +4,7 @@ extends RefCounted
 ## never creates a socket. Only an explicit create or join action does.
 const Menu := preload("res://src/ui/menu.gd")
 const Pages := preload("res://src/ui/menu_pages.gd")
+const SessionBase := preload("res://src/network/session_base.gd")
 const Session := preload("res://src/network/session.gd")
 const Four := preload("res://src/app/doubles_lobby.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
@@ -11,7 +12,7 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 var menu: Menu
 var doubles: Four
 var athlete := 0
-var link: Session
+var link: SessionBase
 var format := Board.Format.QUICK
 var address := Session.LOCAL
 var port := Session.PORT
@@ -127,11 +128,12 @@ func choose(action: StringName, direction: int) -> void:
 			_join(0 if direction == 0 else 1)
 		&"listen", &"connect":
 			close()
-			link = Session.new()
+			var pair := Session.new()
+			link = pair
 			var result := (
-				link.host(11, format, port, address, athlete)
+				pair.host(11, format, port, address, athlete)
 				if action == &"listen"
-				else link.join(address, port, athlete)
+				else pair.join(address, port, athlete)
 			)
 			if result != OK:
 				problem(link.status)
@@ -141,7 +143,7 @@ func choose(action: StringName, direction: int) -> void:
 				"Multiplayer",
 				link.status,
 				[Menu.Entry.new(&"cancel", "Cancel")],
-				PackedStringArray(["Address|" + address, "TCP port|" + str(link.port)])
+				PackedStringArray(["Address|" + address, "TCP port|" + str(pair.port)])
 			)
 		&"cancel":
 			show()

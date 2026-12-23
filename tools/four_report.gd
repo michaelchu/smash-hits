@@ -93,22 +93,9 @@ func _arrange(count: int) -> bool:
 	return _wait(func() -> bool: return peers.all(func(peer: Room) -> bool: return peer.ready))
 
 
-func _new_match(peer: Room) -> Match:
-	return Match.new(
-		peer.seed_value,
-		null,
-		peer.mode,
-		peer.level,
-		0,
-		Match.Kind.DOUBLES,
-		Match.Lineup.Pair.MIXED_MAN if peer.mixed else Match.Lineup.Pair.OPEN,
-		peer.profiles
-	)
-
-
 func _play(count: int) -> bool:
 	for peer in peers:
-		games.append(_new_match(peer))
+		games.append(peer.create_match())
 		# A decisive serve tests the vote flow without playing eleven rallies.
 		if count == 4:
 			games.back().score[0] = 10
@@ -154,7 +141,7 @@ func _advance() -> bool:
 		if peer.ended:
 			return false
 		if before != peer.round_id:
-			games[i] = _new_match(peer)
+			games[i] = peer.create_match()
 		var command := Command.new()
 		if peer.side == 0 and peer.frame == 5:
 			command.action = &"serve"

@@ -1,40 +1,12 @@
-extends RefCounted
+extends "res://src/network/session_base.gd"
 
 ## One host and one guest. Construction is offline. A user action must
 ## explicitly call host(), join() or open_room(), then call poll() on each physics tick.
-const Lockstep := preload("res://src/network/lockstep.gd")
-const Command := preload("res://src/simulation/player_command.gd")
-const Simulation := preload("res://src/simulation/match.gd")
-const Board := preload("res://src/simulation/scoreboard.gd")
 const PORT := 28427
 const LOCAL := "127.0.0.1"
-const TIMEOUT := 8.0
 const WAIT_FOR_GUEST := 305.0
-const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
-var side: int
 var port: int
-var seed_value: int
-var mode: Board.Format
-var profiles := PackedInt32Array([0, 0])
-var online := false
-var room_code := ""
-var voted := false
-var offered := false
-var round_id := 0
-var input_delay: float:
-	get:
-		return float(_input_lead()) / Lockstep.RATE
-var ready := false
-var stalled := false
-var ended := false
-var status := "Offline"
-var wants_input: bool:
-	get:
-		return ready and _wants_input()
-var frame: int:
-	get:
-		return _current_frame()
 var near: Command:
 	get:
 		return _queue.near if _queue else null
@@ -42,13 +14,10 @@ var far: Command:
 	get:
 		return _queue.far if _queue else null
 
-var _web: WebSocketPeer
 var _paired := false
 var _awaiting_hello := false
 var _listener: TCPServer
 var _peer: StreamPeerTCP
-var _connected := false
-var _silence := 0.0
 var _out := PackedByteArray()
 var _queue: Lockstep
 var _frame_at_poll := 0
@@ -131,15 +100,6 @@ func join(address := LOCAL, host_port := PORT, athlete := 0) -> Error:
 	return OK
 
 
-static func valid_code(code: String) -> bool:
-	if code.length() != 6:
-		return false
-	for letter in code:
-		if not ALPHABET.contains(letter):
-			return false
-	return true
-
-
 ## The relay assigns the creator a code. The game never accepts a URL from
 ## another player. Joining requires only the six characters, not their IP.
 func open_room(url: String, code: String, format_id: int, athlete: int) -> Error:
@@ -148,9 +108,7 @@ func open_room(url: String, code: String, format_id: int, athlete: int) -> Error
 		return _finish("Enter a six-character room code", ERR_INVALID_PARAMETER)
 	if Lockstep.hello(0, format_id, athlete).is_empty():
 		return _finish("Invalid match settings", ERR_INVALID_PARAMETER)
-	_web = WebSocketPeer.new()
-	_web.max_queued_packets = 64
-	var error := _web.connect_to_url(url)
+	var error := _connect_socket(url, 64)
 	if error != OK:
 		return _finish("Could not connect to the room server", error)
 	online = true
@@ -171,19 +129,11 @@ func request_rematch() -> void:
 
 
 func close() -> void:
-	_finish("Disconnected")
+	super.close()
 	_queue = null
-	online = false
-	room_code = ""
-	voted = false
-	offered = false
-	round_id = 0
 
 
 func _finish(message: String, error := ERR_CONNECTION_ERROR) -> Error:
-	if _web:
-		_web.close()
-		_web = null
 	_paired = false
 	_awaiting_hello = false
 	if _listener:
@@ -192,14 +142,8 @@ func _finish(message: String, error := ERR_CONNECTION_ERROR) -> Error:
 	if _peer:
 		_peer.disconnect_from_host()
 		_peer = null
-	_connected = false
 	_out.clear()
-	_silence = 0
-	ready = false
-	stalled = false
-	ended = true
-	status = message
-	return error
+	return super._finish(message, error)
 
 
 func poll(dt: float) -> void:
@@ -432,3 +376,29 @@ func _accept_connection() -> void:
 	_listener = null
 	if not _peer or not valid_address(_peer.get_connected_host().trim_prefix("::ffff:")):
 		_finish("Only local connections are supported")
+
+
+func create_match() -> Simulation:
+	return Simulation.new(
+		seed_value, null, mode, 1, 0, Simulation.Kind.VERSUS, Simulation.Lineup.Pair.OPEN, profiles
+	)
+
+
+func tick(dt: float, game: Simulation, command: Command) -> int:
+	if not advance(command, game):
+		return 0
+	_apply_pair(dt, game)
+	return 1
+
+
+func catch_up_tick(dt: float, game: Simulation) -> bool:
+	if not catch_up(game):
+		return false
+	_apply_pair(dt, game)
+	return true
+
+
+func _apply_pair(dt: float, game: Simulation) -> void:
+	# Exchange records after the result without letting a delayed serve restart play.
+	if not result_final(game):
+		game.step_pair(dt, near, far)

@@ -3,11 +3,12 @@ extends Node3D
 signal match_finished(winner: int)
 signal disconnected(message: String)
 
+const NetworkDriver := preload("res://src/app/network_match_driver.gd")
 const FrameBuilder := preload("res://src/app/frame_builder.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
-const Session := preload("res://src/network/session.gd")
+const Session := preload("res://src/network/session_base.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 
 const Training := preload("res://src/progression/training.gd")
@@ -33,7 +34,7 @@ var view := MatchView.new()
 var frame := Frame.new()
 var _call: StringName
 var _builder := FrameBuilder.new(simulation)
-var _wait := 0.0
+var _network := NetworkDriver.new()
 
 
 func _ready() -> void:
@@ -51,36 +52,12 @@ func restart() -> void:
 	start(simulation, training)
 
 
-func network_match(connection: Session) -> Simulation:
-	if connection is Four:
-		return Simulation.new(
-			connection.seed_value,
-			null,
-			connection.mode,
-			connection.level,
-			0,
-			Simulation.Kind.DOUBLES,
-			Simulation.Lineup.Pair.MIXED_MAN if connection.mixed else Simulation.Lineup.Pair.OPEN,
-			connection.profiles
-		)
-	return Simulation.new(
-		connection.seed_value,
-		null,
-		connection.mode,
-		1,
-		0,
-		Simulation.Kind.VERSUS,
-		Simulation.Lineup.Pair.OPEN,
-		connection.profiles
-	)
-
-
 func start(game: Simulation, practice: Training = null, connection: Session = null) -> void:
 	link = connection
 	_call = &""
 	keyboard.clear()
 	network_blocked = false
-	_wait = 0.0
+	_network = NetworkDriver.new()
 	view._hud.stalled = false
 	training = practice
 	simulation = game
@@ -222,7 +199,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _online_result() -> bool:
-	return link != null and link.online and simulation.board.winner >= 0 and simulation.pause == 0
+	return link != null and link.result_final(simulation)
 
 
 func _network_command() -> Command:
@@ -246,54 +223,28 @@ func _network_command() -> Command:
 	return sample
 
 
-func _network_step(dt: float) -> void:
-	# Keep exchanging frames, but never let a delayed serve restart a finished match.
-	if not _online_result():
-		simulation.step_pair(dt, link.near, link.far)
-	_present(dt)
-
-
 func _paired_tick(dt: float) -> void:
 	if not link:
 		simulation.step_pair(dt, keyboard.command(0), keyboard.command(1))
 		_present(dt)
 		return
-	var previous_round := link.round_id
-	link.poll(dt)
-	if link.round_id != previous_round:
+	var rematch := _network.poll(link, dt)
+	if rematch:
 		var blocked := network_blocked
-		start(network_match(link), null, link)
+		start(rematch, null, link)
 		network_blocked = blocked
-	var command := _network_command() if link.wants_input else null
-	if link is Four:
-		_four_tick(link, dt, command)
-	elif link.advance(command, simulation):
-		_wait = 0.0
-		view._hud.stalled = false
-		_network_step(dt)
-		if link.catch_up(simulation):
-			_network_step(dt)
-	elif link.stalled:
-		_wait += dt
-		if _wait >= 0.15:
-			view._hud.stalled = true
-			view._hud.queue_redraw()
-	if link.ended:
-		disconnected.emit(link.status)
-
-
-func _four_tick(room: Four, dt: float, command: Command) -> void:
-	if room.waiting_to_play:
+	if link is Four and link.waiting_to_play:
 		controls.clear()
 		_call = &""
-	var ticks := room.tick(dt, simulation, command)
-	_wait = 0.0 if ticks else _wait + dt
-	view._hud.stalled = room.reconnecting or _wait >= 0.25
-	if ticks:
-		_present(dt * ticks)
-	else:
-		frame.quality = room.quality
+	var command := _network_command() if link.wants_input else null
+	_network.advance(link, simulation, dt, command, _present)
+	view._hud.stalled = _network.stalled
+	if link is Four:
+		frame.quality = link.quality
+	if link is Four or _network.stalled:
 		view._hud.queue_redraw()
+	if link.ended:
+		disconnected.emit(link.status)
 
 
 func _present(delta: float) -> void:

@@ -79,9 +79,9 @@ A LAN host waits for a guest until cancelled. After connecting, eight seconds wi
 ## Singles controller integration
 
 1. Create a [Session](../src/network/session.gd). Call `open_room(url, code, mode, athlete_id)` with an empty code to create or a six-character code to join. For LAN, call `host(seed, mode, port, address, athlete_id)` or `join(address, port, athlete_id)` from a user action. Show `status` if the call returns an error.
-2. Call `poll(dt)` every physics tick. Once `ready`, create one `Match.new(link.seed_value, null, link.mode, 1, 0, Match.Kind.VERSUS, Match.Lineup.Pair.OPEN, link.profiles)`. Both copies must use identical simulation settings.
+2. Call `poll(dt)` every physics tick. Once `ready`, call `link.create_match()`. Both copies must use identical simulation settings.
 3. Only consume a pending button press when `wants_input` is true. Filter local menu and restart actions. The wire accepts an empty action, serve (begin preparation during a rally), manual preparation (one command per stroke), hold, release, Hit, clear, drop, drive, smash and slice. Keep polling during a stall and pass a null command until the previous sample has advanced.
-4. Each successful `advance(command, game)` or `catch_up(game)` requires one `game.step_pair(1.0 / 120.0, link.near, link.far)`. Call `catch_up` only after applying a successful normal step. When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
+4. The [network driver](../src/app/network_match_driver.gd) calls `link.tick(dt, game, command)` and presents the consumed intervals. After a successful step, singles may catch up one extra interval via `catch_up_tick`. Doubles replays ordered reconnect history inside its own tick. Both implement [the session contract](../src/network/session_base.gd). When `ended` is true, stop stepping and display `status`. Call `close()` when leaving.
 
 ## Singles protocol and checks
 

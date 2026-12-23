@@ -1,4 +1,4 @@
-extends "res://src/network/session.gd"
+extends "res://src/network/session_base.gd"
 
 ## The room sequencer orders commands. Each device independently runs all
 ## four athletes, including the same seeded AI for every vacant seat.
@@ -68,13 +68,8 @@ func open_room(url: String, code: String, format_id: int, athlete: int) -> Error
 
 
 func _connect_room() -> bool:
-	_connected = false
-	_silence = 0
 	_ping = 0
-	_web = WebSocketPeer.new()
-	_web.inbound_buffer_size = 1024 * 1024
-	_web.max_queued_packets = 512
-	return _web.connect_to_url(_url) == OK
+	return _connect_socket(_url, 512, 1024 * 1024) == OK
 
 
 func close() -> void:
@@ -356,3 +351,16 @@ func _step(dt: float, game: Simulation, bundle: PackedByteArray) -> bool:
 			inputs[seat] = Lockstep.Codec.decode(packet, Lockstep.Codec.FOUR_ACTIONS)
 	game.step_four(dt, inputs)
 	return true
+
+
+func create_match() -> Simulation:
+	return Simulation.new(
+		seed_value,
+		null,
+		mode,
+		level,
+		0,
+		Simulation.Kind.DOUBLES,
+		Simulation.Lineup.Pair.MIXED_MAN if mixed else Simulation.Lineup.Pair.OPEN,
+		profiles
+	)

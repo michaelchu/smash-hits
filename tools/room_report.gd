@@ -66,16 +66,7 @@ func _tick(link: Session) -> bool:
 		return false
 	var side := link.side
 	if not matches[side] or link.round_id != round_before:
-		matches[side] = Match.new(
-			link.seed_value,
-			null,
-			link.mode,
-			1,
-			0,
-			Match.Kind.VERSUS,
-			Match.Lineup.Pair.OPEN,
-			link.profiles
-		)
+		matches[side] = link.create_match()
 		# Begin the first game at match point.
 		if link.round_id == 0:
 			matches[side].score[0] = 10
@@ -88,8 +79,6 @@ func _tick(link: Session) -> bool:
 			link.request_rematch()
 	elif link.frame == 5 and side == 0:
 		command.action = &"serve"
-	if link.advance(command, game):
-		game.step_pair(DT, link.near, link.far)
-		if link.catch_up(game):
-			game.step_pair(DT, link.near, link.far)
+	if link.tick(DT, game, command):
+		link.catch_up_tick(DT, game)
 	return not link.ended

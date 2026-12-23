@@ -9,6 +9,14 @@ const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
 
+class SocketProbe:
+	extends Four
+	var result := OK
+
+	func _connect_socket(_address: String, _capacity: int, _inbound := 0) -> Error:
+		return result
+
+
 class RoomProbe:
 	extends Session
 	var notices := PackedStringArray()
@@ -119,6 +127,15 @@ func _rooms(check: Callable) -> void:
 		),
 		"Discard old-round traffic up to the new hello"
 	)
+	var finished := peer.create_match()
+	for point in 11:
+		finished.board.award(0)
+	for tick in Lockstep.ONLINE_LEAD + 1:
+		var command := Command.new(Vector2.ZERO, 0, &"serve")
+		check.call(
+			peer.tick(1.0 / 120, finished, command) == 1 and finished.board.winner == 0,
+			"A delayed serve cannot restart online singles"
+		)
 	check.call(not peer._control("AGAIN") and peer.ended, "Reject a rematch without consent")
 
 
@@ -285,6 +302,16 @@ func _catch_up(action: StringName) -> bool:
 
 
 func _doubles(check: Callable) -> void:
+	var socket := SocketProbe.new()
+	check.call(
+		socket.open_room("", "", 0, 0) == OK and not socket.ended,
+		"A successful doubles connection starts the lobby"
+	)
+	socket.result = ERR_CANT_CONNECT
+	check.call(
+		socket.open_room("", "", 0, 0) != OK and socket.ended,
+		"Doubles connection error ends the session"
+	)
 	var room := Four.new()
 	room.ready = true
 	room.round_id = 1

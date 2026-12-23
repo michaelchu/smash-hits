@@ -4,7 +4,7 @@ const Seats := preload("res://src/simulation/seats.gd")
 const ChargeForecast := preload("res://src/simulation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
-const Session := preload("res://src/network/session.gd")
+const Session := preload("res://src/network/session_base.gd")
 const Availability := preload("res://src/simulation/stroke_availability.gd")
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
@@ -85,7 +85,7 @@ func _rematch_hint() -> String:
 
 func _waiting_hint() -> String:
 	if simulation.board.game_over and simulation.pause == 0:
-		if link and link.online and simulation.board.winner >= 0:
+		if link and link.result_final(simulation):
 			return _rematch_hint()
 		if competition and simulation.board.winner >= 0:
 			return "SPACE    Return to tour"

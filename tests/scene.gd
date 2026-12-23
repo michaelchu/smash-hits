@@ -349,7 +349,7 @@ func _online(check: Callable, court: Court) -> void:
 	link.online = true
 	link.side = 1
 	link.mode = Game.Board.Format.QUICK
-	var game := court.network_match(link)
+	var game := link.create_match()
 	court.start(game, null, link)
 	var camera := court.view.camera
 	check.call(camera.position.z < 0, "Guest watches from the Gold baseline")
@@ -362,7 +362,7 @@ func _online(check: Callable, court: Court) -> void:
 	)
 	for i in 11:
 		game.board.award(1)
-	court._network_step(DT)
+	court._present(DT)
 	check.call(
 		game.board.winner == 1 and court.frame.hint.contains("Request rematch"),
 		"Online result waits for rematch votes"
@@ -386,7 +386,7 @@ func _four_views(check: Callable, court: Court) -> void:
 		room.active_humans = 15
 		room.mixed = true
 		room.profiles = PackedInt32Array([2, 1, 3, 5])
-		var game := court.network_match(room)
+		var game := room.create_match()
 		court.start(game, null, room)
 		check.call(
 			court.frame.mixed and court.frame.network_seat == id, "Mixed view tracks seat %d" % id
