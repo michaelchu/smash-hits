@@ -126,6 +126,7 @@ func run(check: Callable, root: Window) -> bool:
 	var held := []
 	var contacts := 0
 	var max_error := 0.0
+	var last_contact := Vector3.INF
 	for tick in 1040 + SERVE_TICKS:
 		if RALLY.has(tick):
 			_keys(held, false)
@@ -142,13 +143,43 @@ func run(check: Callable, root: Window) -> bool:
 			var grip := rig.global_transform * rig.get_bone_global_pose(bone)
 			var centre: Vector3 = grip * (Vector3.UP * actor.kit.GRIP_TO_CENTRE)
 			max_error = maxf(max_error, centre.distance_to(pose.contact))
+			last_contact = pose.contact
+			check.call(
+				(
+					court.frame.impact
+					and court.frame.bird == court.simulation.bird
+					and centre.distance_to(court.view._actors._shuttle.position) < 0.003
+				),
+				(
+					"Visible cork meets the strings on %s without moving the simulated shuttle"
+					% pose.stroke
+				)
+			)
+		elif last_contact.is_finite():
+			# Two physics updates per draw. The second tick already has the
+			# outgoing shuttle, but the first draw must still show contact.
+			var outgoing: Vector3 = court.frame.bird
+			court.view._process(2 * DT)
+			check.call(
+				court.view._actors._shuttle.position.is_equal_approx(last_contact),
+				"Impact survives a batched draw"
+			)
+			court.view._process(DT)
+			check.call(
+				(
+					court.view._actors._shuttle.position.is_equal_approx(outgoing)
+					and outgoing == court.simulation.bird
+				),
+				"Next draw restores flight"
+			)
+			last_contact = Vector3.INF
 		if tick - SERVE_TICKS in [362, 641, 923]:
 			check.call(
 				not court.simulation.waiting and court.simulation.receiver == 1,
 				"Player returns shuttle at tick %d" % tick
 			)
 	check.call(
-		contacts == 7 and max_error < 0.05, "All seven racket centres come within 5 cm of contact"
+		contacts == 7 and max_error < 0.003, "All seven racket centres come within 3 mm of contact"
 	)
 	check.call(court.simulation.score == [1, 0], "Full keyboard rally wins a point")
 	check.call(
@@ -218,7 +249,15 @@ func _angles(check: Callable, court: Court) -> void:
 			replay.position = index
 			if i == camera.Angle.TRACKING:
 				camera.track(replay.focus())
-			var pixel := camera.unproject_position(replay.current().bird)
+			var pixel := camera.unproject_position(replay.current().display_bird())
+			if replay.contact_frame() and i == camera.Angle.END:
+				court._show_replay(replay.current())
+				check.call(
+					court.view._actors._shuttle.position.is_equal_approx(
+						replay.current().hitter_pose().contact
+					),
+					"Replay displays recorded cork contact"
+				)
 			if not safe.has_point(pixel) or scoreboard.has_point(pixel) or shot.has_point(pixel):
 				visible = false
 				break

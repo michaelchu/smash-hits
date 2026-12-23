@@ -1,6 +1,7 @@
 extends Node3D
 
 const Config := preload("res://src/simulation/config.gd")
+const Shuttle := preload("res://src/presentation/shuttle.gd")
 const Art := preload("res://src/presentation/primitives.gd")
 const Court := preload("res://src/presentation/court.gd")
 const MatchCamera := preload("res://src/presentation/match_camera.gd")
@@ -22,6 +23,8 @@ var camera := MatchCamera.new()
 var _court := Court.new()
 var _actors := Actors.new()
 var _hud := MatchHud.new()
+var _pending_impact: Frame
+var _restore_after_draw: Frame
 
 
 func setup(config: Config) -> void:
@@ -64,15 +67,47 @@ func toggle_tactics(doubles: bool) -> void:
 		_hud.add_child(overlay)
 
 
+# Several 120 Hz updates can share a draw. Show the exact impact once
+# even if a later update already captured the follow-through.
+func _process(_delta: float) -> void:
+	_restore_actors()
+	if (
+		_pending_impact
+		and _hud.frame != _pending_impact
+		and _hud.frame.strokes == _pending_impact.strokes
+		and _hud.frame.hitter == _pending_impact.hitter
+		and _hud.frame.hitter_pose().stroke_age < 1.0 / 30.0
+	):
+		_restore_after_draw = _hud.frame
+		_actors.display(_pending_impact)
+	_pending_impact = null
+
+
+func _restore_actors() -> void:
+	if _restore_after_draw:
+		_actors.display(_restore_after_draw)
+		_restore_after_draw = null
+
+
 func sync(frame: Frame, delta: float, restore := false) -> void:
+	_restore_actors()
+	if (
+		not frame.live
+		or (restore and (_hud.frozen or _hud.replay_progress < 0.0))
+		or (not restore and delta == 0.0)
+	):
+		_pending_impact = null
+	elif frame.impact:
+		_pending_impact = frame
 	_actors.partners(frame.doubles, frame.human_blue)
 	if restore:
 		_actors.display(frame)
 	else:
+		var bird := frame.display_bird()
 		_actors.sync(
 			frame.human,
 			frame.cpu,
-			frame.bird,
+			bird,
 			frame.velocity,
 			delta,
 			frame.near_pose,
@@ -83,8 +118,8 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 			_actors._shuttle.quaternion = Quaternion(Vector3.UP, frame.held_axis.normalized())
 		frame.attitude = _actors._shuttle.quaternion
 		if frame.doubles:
-			_actors._ally.sync(frame.ally, frame.bird, frame.velocity, delta, frame.ally_pose)
-			_actors._rival.sync(frame.rival, frame.bird, frame.velocity, delta, frame.rival_pose)
+			_actors._ally.sync(frame.ally, bird, frame.velocity, delta, frame.ally_pose)
+			_actors._rival.sync(frame.rival, bird, frame.velocity, delta, frame.rival_pose)
 	target.visible = frame.drill >= 0 and frame.summary.is_empty()
 	if target.visible:
 		target.position = frame.target + Vector3.UP * 0.017
@@ -121,7 +156,9 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		):
 			_hud.review_point = camera.unproject_position(frame.point_contact)
 		elif _hud.show_contact:
-			_hud.review_point = camera.unproject_position(frame.hitter_pose().contact)
+			_hud.review_point = camera.unproject_position(
+				Shuttle.visible_cork(frame.hitter_pose().contact)
+			)
 	_hud.sync(frame)
 	var inspecting := (frame.live or frame.ready) and _hud.replay_progress < 0
 	if singles_overlay:
@@ -137,6 +174,8 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 
 
 func hide_extras() -> void:
+	_restore_actors()
+	_pending_impact = null
 	_actors.partners(false)
 	target.hide()
 	guide.reset()

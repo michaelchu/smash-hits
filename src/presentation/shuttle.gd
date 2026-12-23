@@ -24,10 +24,14 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func place(cork: Vector3) -> void:
+static func visible_cork(cork: Vector3) -> Vector3:
 	# The simulation tracks a point. Keep the enlarged cork above the mat.
 	# Fade the visual offset out above the bounce, preserving small hops.
-	position = cork + Vector3.UP * 0.051 * (1.0 - smoothstep(0.12, 0.5, cork.y))
+	return cork + Vector3.UP * 0.051 * (1.0 - smoothstep(0.12, 0.5, cork.y))
+
+
+func place(cork: Vector3) -> void:
+	position = visible_cork(cork)
 
 
 func sync(cork: Vector3, velocity: Vector3, delta: float, skirt := Vector3.ZERO) -> void:

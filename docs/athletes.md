@@ -47,6 +47,10 @@ Coaching references include the [BWF movement manual](https://www.badminton-isra
 
 Jump smashes use the predicted takeoff for a short knee bend and shoulder turn. The jump arc drives the backswing, torso extension and staggered leg exchange. Racket contact starts the cross-body follow-through, and landing recovery controls the final knee bend. Both racket hands mirror the movement. These poses leave court position, reach and shot timing unchanged.
 
+As the shuttle enters reach, the hitting arm extends while the forearm can still be wound up. After torso smoothing, the player shifts weight up to 11 cm to help the strings reach the visible cork. Leg extension limits the rise. The arm, racket lengths and court anchor stay fixed. On low pickups the hand aims at the same raised cork shown above the floor. Blocks and net shots use a compact forward arc, with progressively more follow-through for drops, drives and full attacks. The short and high serves keep their own service motion.
+
+The [contact tests](../tests/racket_contact.gd) exercise each of the 13 resolved returns on both sides of the body, with both racket hands and court orientations. They measure the animated grip bone, the string centre, the final approach and the follow-through. [Service tests](../tests/service.gd) cover both serve types. The [scene rally](../tests/scene.gd) checks live contact, two physics ticks per draw, replay and restart.
+
 The [pose tests](../tests/athlete.gd) check active foot plants, jumping and follow-through. They also sample a real skinned racket vertex to check the grip and centre alignment for a serve, drive, net lunge, slice and jump smash on each side.
 
 ## Regenerate all four players

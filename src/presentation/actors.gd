@@ -48,9 +48,10 @@ func display(frame: Frame) -> void:
 		_ally.kit.display(frame.ally_pose)
 		_rival.position = frame.rival
 		_rival.kit.display(frame.rival_pose)
-	_shuttle.place(frame.bird)
+	var bird := frame.display_bird()
+	_shuttle.place(bird)
 	_shuttle.quaternion = frame.attitude
-	_shadow(frame.bird, frame.skirt)
+	_shadow(bird, frame.skirt)
 
 
 func _shadow(bird: Vector3, skirt: Vector3) -> void:

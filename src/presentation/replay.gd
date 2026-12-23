@@ -32,6 +32,7 @@ func capture(game: Game, hint: String, local_seat := -1) -> Frame:
 	if not _recording:
 		_idle.capture(game, hint, local_seat)
 		return _idle
+	var previous := _frames[(_start + count - 1) % CAPACITY].strokes if count > 0 else -1
 	var index := (_start + count) % CAPACITY
 	if index == _frames.size():
 		_frames.append(Frame.new())
@@ -41,6 +42,12 @@ func capture(game: Game, hint: String, local_seat := -1) -> Frame:
 		_start = (_start + 1) % CAPACITY
 	var frame := _frames[index]
 	frame.capture(game, hint, local_seat)
+	if frame.live and frame.hitter >= 0:
+		frame.impact = (
+			frame.strokes != previous
+			if previous >= 0
+			else frame.hitter_pose().stroke_age <= 1.0 / RATE
+		)
 	# Include the final resting pose after late floor contacts such as net faults.
 	if game.waiting and game.pause <= 0.45 and (not game.landing or game.landing.settled):
 		_recording = false
@@ -67,13 +74,7 @@ func current() -> Frame:
 
 
 func contact_frame() -> bool:
-	var snapshot := current()
-	if not snapshot.live or snapshot.hitter < 0:
-		return false
-	var index := floori(position)
-	if index == 0:
-		return snapshot.hitter_pose().stroke_age <= 1.0 / RATE
-	return _frames[(_start + index - 1) % CAPACITY].strokes != snapshot.strokes
+	return current().impact
 
 
 func advance(delta: float) -> Frame:
@@ -94,6 +95,6 @@ func focus() -> Vector3:
 		var index := clampi(floori(position) + offset, 0, count - 1)
 		var sample := _frames[(_start + index) % CAPACITY]
 		var amount := 33.0 - absf(offset)
-		point += sample.bird * amount
+		point += sample.display_bird() * amount
 		weight += amount
 	return point / weight

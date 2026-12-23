@@ -23,18 +23,20 @@ func read(
 	var target := point
 	var intent := weight
 	var prep := 0.0
+	var forearm_prep := 0.0
 	if incoming:
 		# Start the pivot before the shuttle reaches the racket. Estimate
 		# the final approach only, never wind up for the whole flight.
-		var high := maxf(0, point.y - 2.55 - pose.jump_height)
+		var high := maxf(0, point.y - 2.65 - pose.jump_height)
 		var lead := clampf(high / maxf(1, -flight.y), 0, 0.26)
 		target += flight.slide(Vector3.UP) * lead
 		var distance := target.slide(Vector3.UP).length()
-		intent = (1.0 - smoothstep(1.25, 2.65, distance)) * (1.0 - smoothstep(0.6, 2.15, high))
-		prep = (
-			intent
-			* smoothstep(0.0, 0.12, maxf(lead, (distance - 0.75) / maxf(flight.length(), 1.0)))
-		)
+		var speed := maxf(flight.length(), 1.0)
+		intent = (1.0 - smoothstep(1.35, 2.65, distance)) * (1.0 - smoothstep(0.6, 2.15, high))
+		# Extend by the edge of reach. Forearm rotation can stay loaded
+		# longer without pulling the strings back toward the shoulder.
+		prep = intent * smoothstep(0.0, 0.12, maxf(lead, (distance - 1.35) / speed))
+		forearm_prep = intent * smoothstep(0.0, 0.12, maxf(lead, (distance - 0.75) / speed))
 	if pose.serving or pose.stroke == &"serve" and not incoming:
 		intent = 0.0
 	var across := -target.x * hand
@@ -94,12 +96,24 @@ func read(
 	# Pronation for forehands, supination for backhands. Both pass
 	# through a square string bed at contact, then turn in opposite directions.
 	var strength := 1.0 if high_contact else 0.54
-	if weight > 0 and pose.stroke in [&"drop", &"net", &"block", &"slice", &"serve"]:
+	if weight > 0 and pose.stroke in [&"drop", &"fast_drop", &"net", &"block", &"slice", &"serve"]:
 		strength *= 0.35
 	if impact or dt == 0:
 		_face = -flight.normalized() if flight.z < 0 else Vector3.BACK
 	var finish := smoothstep(0.0, 0.105, pose.stroke_age) * weight
-	twist = hand * (-1.0 if reverse else 1.0) * strength * (finish - prep)
+	twist = hand * (-1.0 if reverse else 1.0) * strength * (finish - forearm_prep)
+
+
+## Keep defensive touches compact and let overhead attacks swing through.
+static func arc_depth(stroke: StringName) -> float:
+	match stroke:
+		&"net", &"block":
+			return 0.06
+		&"drop", &"fast_drop", &"slice":
+			return 0.15
+		&"drive", &"kill", &"half_smash":
+			return 0.22
+	return 0.35
 
 
 func racket_basis(rod: Vector3, old: Basis, weight: float, dt: float, impact: bool) -> Basis:

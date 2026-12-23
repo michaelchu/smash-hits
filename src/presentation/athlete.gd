@@ -2,6 +2,7 @@ extends Node3D
 ## Local court frame. Both players look along -Z with the root on the floor.
 ## The visual skeleton consumes world-space snapshots and never changes the simulation.
 
+const Shuttle := preload("res://src/presentation/shuttle.gd")
 const CourtSteps := preload("res://src/presentation/court_steps.gd")
 const StrokeMotion := preload("res://src/presentation/stroke_motion.gd")
 const Pose := preload("res://src/presentation/player_pose.gd")
@@ -74,7 +75,7 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	_time += delta
 	_split = minf(_split + delta / 0.23, 1.0)
 	if pose.stroke_age < _last_age or reset:
-		_strike = court * (pose.contact - anchor)
+		_strike = court * (Shuttle.visible_cork(pose.contact) - anchor)
 	_last_age = pose.stroke_age
 
 	var run := minf(1.0, speed.length() / RUN_SPEED)
@@ -105,11 +106,11 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	var split := sin(_split * PI) * (1.0 - run)
 	_jump_motion(pose)
 	var up := pose.jump_height + 0.047 * split
-	var swing := smoothstep(0.008, 0.175, pose.stroke_age)
+	var swing := 0.0 if pose.stroke_age <= _delta else smoothstep(0.008, 0.175, pose.stroke_age)
 	var approach := 0.0
 	if incoming:
-		approach = 1.0 - smoothstep(1.12, 2.55, Vector2(shuttle.x, shuttle.z).length())
-		approach *= 1.0 - smoothstep(2.85, 3.8, shuttle.y)
+		approach = 1.0 - smoothstep(1.40, 2.65, Vector2(shuttle.x, shuttle.z).length())
+		approach *= 1.0 - smoothstep(2.85, 3.8, shuttle.y - pose.jump_height)
 	var target := shuttle if approach > weight else _strike
 	_wind = maxf(_wind, _stroke.overhead * 0.78)
 	_torso(pose, speed, target, up, maxf(approach, weight), weight * swing)
@@ -212,7 +213,8 @@ func _torso(
 	body *= Basis(Vector3.UP, turn)
 	# Pivot the leading shoulder towards the contact only as far as needed to
 	# keep a fixed-length arm and racket within reach.
-	var shoulder := body * Vector3(_hand * 0.226, 0.474, 0.0)
+	var origin := Vector3(_hand * 0.226, 0.474, 0)
+	var shoulder := body * origin
 	var goal := target - hips
 	var span := ARM + FOREARM + Kit.GRIP_TO_CENTRE - 0.004
 	if intent > 0.0 and shoulder.distance_to(goal) > span:
@@ -227,6 +229,15 @@ func _torso(
 		body = kit.torso.basis.slerp(body, blend)
 		var previous := kit.torso.position + Vector3.UP * (up - _lift)
 		hips = previous.lerp(hips, blend)
+	# Smoothing can leave the shoulder behind at full extension. Transfer
+	# the last few centimetres of weight before solving the legs and arms.
+	var extension_weight := intent * (1.0 - follow) * (1.0 - _wind)
+	if extension_weight > 0.0:
+		var offset := target - hips - body * origin
+		var missing := offset - offset.limit_length(span)
+		var correction := missing.limit_length(0.11) * extension_weight
+		correction.y = minf(correction.y, maxf(0.0, up + ANKLE + 2.0 * LEG - 0.004 - hips.y))
+		hips += correction
 	_lift = up
 	kit.torso.transform = Transform3D(body, hips)
 
@@ -373,13 +384,17 @@ func _arm(
 		wrist = wrist.lerp(shoulder + chest * Vector3(-side * 0.15, -0.10, -0.43), carry)
 		axis = axis.lerp(chest * Vector3(side * 0.32, 0.87, -0.37).normalized(), carry)
 		pole = pole.lerp(chest * Vector3(side * 0.63, -0.75, -0.25), carry)
-		var prepared := shuttle + Vector3(side * 0.095, 0.073, 0.169) * (1.0 - carry)
+		var prepared := (
+			shuttle
+			+ Vector3(side * 0.095, 0.073, 0.169) * (1.0 - carry) * (0.3 + 0.7 * _stroke.winding)
+		)
 		var target := (wrist + axis * Kit.GRIP_TO_CENTRE).lerp(prepared, approach)
 		if weight > 0.0:
 			var follow := _finish(pose.stroke, pose.jump_height)
 			var short_finish := _strike + Vector3(-side * 0.14, -0.16, -0.42)
 			follow = follow.lerp(short_finish, _stroke.backhand)
-			var arc := _strike.lerp(follow, swing) + Vector3.FORWARD * sin(swing * PI) * 0.35
+			var arc := _strike.lerp(follow, swing)
+			arc += Vector3.FORWARD * sin(swing * PI) * StrokeMotion.arc_depth(pose.stroke)
 			target = target.lerp(arc, weight)
 		# Cock the elbow beside the head and draw the racket behind the
 		# shoulder before accelerating up to the real shuttle.

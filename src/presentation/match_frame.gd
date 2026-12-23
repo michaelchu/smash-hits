@@ -37,6 +37,7 @@ var return_center := Vector3.INF
 var return_landing := Vector3.ZERO
 var return_opens := INF
 var bird: Vector3
+var impact := false
 var point_contact: Vector3
 var held_axis: Vector3
 var skirt: Vector3
@@ -122,6 +123,11 @@ func hint_side() -> int:
 	return receiver if live and actionable else -1
 
 
+## The end of a tick can be well past the racket on a fast return.
+func display_bird() -> Vector3:
+	return hitter_pose().contact if impact else bird
+
+
 func hitter_pose() -> Pose:
 	match hitter:
 		2:
@@ -187,6 +193,7 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	return_landing = game.lineup.target.landing
 	return_opens = game.lineup.target.opens
 	bird = game.bird
+	impact = false
 	point_contact = game.point_contact
 	held_axis = Vector3.ZERO
 	skirt = game.landing.skirt if game.landing else Vector3.ZERO
