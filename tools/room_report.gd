@@ -18,7 +18,10 @@ var completed := 0
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var url := args[0] if args.size() else LOCAL
-	if host.open_room(url, "", Board.Format.QUICK, 7) != OK or not _play(url):
+	if (
+		host.open_room(url, "", Board.Format.QUICK, 7 | Session.Lockstep.Roster.RIGHT) != OK
+		or not _play(url)
+	):
 		push_error("Room failed. Host %s, guest %s" % [host.status, guest.status])
 		quit(1)
 		return
@@ -39,7 +42,12 @@ func _initialize() -> void:
 func _play(url: String) -> bool:
 	for tick in 3600:
 		if not joined and Session.valid_code(host.room_code):
-			if guest.open_room(url, host.room_code, Board.Format.CLASSIC, 3) != OK:
+			if (
+				guest.open_room(
+					url, host.room_code, Board.Format.CLASSIC, 3 | Session.Lockstep.Roster.RIGHT
+				)
+				!= OK
+			):
 				return false
 			joined = true
 		if not _tick(host) or (joined and not _tick(guest)):
@@ -62,7 +70,15 @@ func _tick(link: Session) -> bool:
 	link.poll(DT)
 	if not link.ready:
 		return not link.ended
-	if link.profiles != PackedInt32Array([7, 3]) or link.mode != Board.Format.QUICK:
+	if (
+		(
+			link.profiles
+			!= PackedInt32Array(
+				[7 | Session.Lockstep.Roster.RIGHT, 3 | Session.Lockstep.Roster.RIGHT]
+			)
+		)
+		or link.mode != Board.Format.QUICK
+	):
 		return false
 	var side := link.side
 	if not matches[side] or link.round_id != round_before:

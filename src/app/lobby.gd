@@ -56,6 +56,15 @@ func show(focus := 0) -> void:
 			&"online_player", "Your player", _player_name(), "Choose your online athlete.", true
 		)
 	)
+	items.append(
+		Menu.Entry.new(
+			&"online_hand",
+			"Racket hand",
+			Selection.Roster.hand_name(athlete) if athlete else "By side",
+			"Default uses right on the near side and left on the far side.",
+			true
+		)
+	)
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(
 		&"multiplayer",
@@ -99,9 +108,13 @@ func court_roster() -> PackedInt32Array:
 	return seats
 
 
-func change_local(player: int, direction: int) -> void:
+func change_local(player: int, direction: int, hand := false) -> void:
 	var ids := local_roster()
-	ids[player] = Selection.next_profile(local_key(), ids, player, direction)
+	ids[player] = (
+		Selection.Roster.toggle(ids[player], local_index(player))
+		if hand
+		else Selection.next_profile(local_key(), ids, player, direction)
+	)
 	selection.saved[local_key()] = ids
 	_keyboard(menu.selected, menu.page == &"dual")
 

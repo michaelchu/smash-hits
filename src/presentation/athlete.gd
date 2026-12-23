@@ -55,7 +55,7 @@ func equip(id: int, preview := -1, classic_model := -1) -> void:
 func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: Pose = null) -> void:
 	if pose == null:
 		pose = _idle
-	equip(pose.profile_id, -1, pose.classic_model)
+	equip(pose.profile_id | pose.hand_flags, -1, pose.classic_model)
 	var court := basis.inverse()
 	var travel := court * (anchor - position)
 	var reset := not _started or travel.length() > 0.5 or delta == 0.0

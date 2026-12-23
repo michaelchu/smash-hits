@@ -3,7 +3,7 @@ extends RefCounted
 ## The save stores three events of at most three rounds each. Reject a
 ## corrupt or newer file without replacing it with a blank season.
 const Roster := preload("res://src/players/roster.gd")
-const VERSION := 2
+const VERSION := 3
 const MAX_SEASON := 2147483647
 const MAX_BYTES := 1024
 
@@ -98,7 +98,13 @@ static func _valid(data: Variant) -> bool:
 	if data.version == 1:
 		if data.size() != 4:
 			return false
-	elif data.size() != 5 or not _integer(data.get("athlete"), 0, Roster.ALL.size() - 1):
+	elif (
+		data.size() != 5
+		or not _integer(
+			data.get("athlete"), 0, 255 if data.version == VERSION else Roster.ALL.size() - 1
+		)
+		or not Roster.valid(int(data.athlete))
+	):
 		return false
 	if not _integer(data.seed, 0, 0x7fffffff) or not data.results is String:
 		return false

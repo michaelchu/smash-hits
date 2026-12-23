@@ -5,6 +5,11 @@ extends RefCounted
 enum Pair { MEN, MIXED_MAN, WOMEN, OPEN, MIXED_WOMAN }
 const Profile := preload("res://src/players/player_profile.gd")
 const CLASSIC := 0
+# Settings and the network carry a seat choice in one byte. An unflagged
+# profile uses its original hand (team side for Default).
+const ID_MASK := 15
+const LEFT := 16
+const RIGHT := 32
 const LINEUPS := ["Men’s Doubles", "Mixed Doubles", "Women’s Doubles", "Open"]
 const KEYS := [&"men", &"mixed_man", &"women", &"doubles", &"mixed_woman"]
 const ALL := [
@@ -20,16 +25,37 @@ const ALL := [
 ]
 
 
-static func valid(id: int) -> bool:
-	return id >= 0 and id < ALL.size()
+static func valid(choice: int) -> bool:
+	return (choice & ~ID_MASK) in [0, LEFT, RIGHT] and (choice & ID_MASK) < ALL.size()
 
 
-static func player(id: int) -> Profile:
-	return ALL[id if valid(id) else CLASSIC]
+static func identity(choice: int) -> int:
+	return choice & ID_MASK if valid(choice) else CLASSIC
+
+
+static func player(choice: int) -> Profile:
+	return ALL[identity(choice)]
 
 
 static func slot(ids: PackedInt32Array, index: int) -> int:
 	return ids[index] if index >= 0 and index < ids.size() and valid(ids[index]) else CLASSIC
+
+
+static func left(choice: int, seat := 0) -> bool:
+	match choice & ~ID_MASK:
+		LEFT:
+			return true
+		RIGHT:
+			return false
+	return player(choice).left if identity(choice) else seat % 2 == 1
+
+
+static func toggle(choice: int, seat := 0) -> int:
+	return identity(choice) | (RIGHT if left(choice, seat) else LEFT)
+
+
+static func hand_name(choice: int, seat := 0) -> String:
+	return "Left-handed" if left(choice, seat) else "Right-handed"
 
 
 static func cycle(pair: Pair, amount: int) -> Pair:

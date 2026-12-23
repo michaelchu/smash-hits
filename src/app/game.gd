@@ -264,6 +264,8 @@ func _profiles(id: StringName, direction: int) -> void:
 		pick.draft = pick.players(menu.page)
 		if pick.origin == &"tour":
 			pick.draft[0] = career.athlete
+	elif id == &"hand":
+		pick.draft[0] = Menu.Roster.toggle(pick.draft[0])
 	elif id in [&"back", &"confirm_players"]:
 		if id == &"confirm_players":
 			if pick.origin == &"tour":
@@ -282,15 +284,19 @@ func _profiles(id: StringName, direction: int) -> void:
 	Card.show(menu, pick.draft[0], 0 if id == &"players" else menu.selected)
 
 
-func _change_card(direction: int) -> void:
+func _change_card(direction: int, hand: bool) -> void:
 	var seat := menu.cards.seat
 	var editing := menu.cards.editing
 	if menu.page in [&"local", &"dual"]:
-		lobby.change_local(lobby.local_index(seat), direction)
+		lobby.change_local(lobby.local_index(seat), direction, hand)
 	else:
 		var key := options.roster_key(menu.page)
 		var ids := options.lineup(menu.page)
-		ids[seat] = Options.Selection.next_profile(key, ids, seat, direction)
+		ids[seat] = (
+			Menu.Roster.toggle(ids[seat], seat)
+			if hand
+			else Options.Selection.next_profile(key, ids, seat, direction)
+		)
 		options.selection.saved[key] = ids
 		var row := menu.rows[menu.selected].id
 		_setup(menu.page, 0)
@@ -370,14 +376,20 @@ func _choose(id: StringName, direction: int) -> void:
 				[&"local_singles", &"together", &"versus"].find(id) as Lobby.LocalMode
 			)
 			lobby.choose(&"local", 1)
-		&"court_player":
-			_change_card(direction)
-		&"online_player":
+		&"court_player", &"court_hand":
+			_change_card(direction, id == &"court_hand")
+		&"online_player", &"online_hand":
 			var ids := options.lineup(&"multiplayer")
-			ids[0] = Options.Selection.next_profile(
-				&"multiplayer", PackedInt32Array([ids[0]]), 0, direction
-			)
-			if ids[1] == ids[0]:
+			if id == &"online_hand":
+				if ids[0] == 0:
+					ids[0] = Menu.Roster.LEFT if direction > 0 else Menu.Roster.RIGHT
+				else:
+					ids[0] = Menu.Roster.toggle(ids[0])
+			else:
+				ids[0] = Options.Selection.next_profile(
+					&"multiplayer", PackedInt32Array([ids[0]]), 0, direction
+				)
+			if Menu.Roster.identity(ids[1]) == Menu.Roster.identity(ids[0]):
 				ids[1] = 0
 			lobby.athlete = ids[0]
 			options.selection.saved[&"multiplayer"] = ids

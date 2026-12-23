@@ -247,6 +247,7 @@ func _draw() -> void:
 			PAPER,
 			bold
 		)
+		label("H    Switch hand", LEFT + 665, size.y - 22, 16, MINT, bold)
 		label("TAB    Settings", LEFT + 483, size.y - 22, 16, MINT, bold)
 		label(
 			"Changes saved automatically" if settings_saved else "Saved for this session only",
@@ -375,7 +376,7 @@ func _card_input(event: InputEvent) -> bool:
 	var previous := cards.seat
 	var step := cards.input(event, cancel_requested(event))
 	if step:
-		chosen.emit(&"court_player", step)
+		chosen.emit(&"court_hand" if step == Cards.TOGGLE_HAND else &"court_player", step)
 	if previous != cards.seat:
 		focused.emit()
 	if previous >= 0 or cards.seat >= 0:

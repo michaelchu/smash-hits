@@ -1,5 +1,6 @@
 extends RefCounted
 
+const TOGGLE_HAND := 2
 const Canvas := preload("res://src/ui/canvas.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Portraits := preload("res://src/presentation/court_portraits.gd")
@@ -17,7 +18,7 @@ func bounds(index: int) -> Rect2:
 	return Rect2(x, 353 if index % 2 == 0 else 187, 244, 94)
 
 
-# Return a signed profile step. Seat navigation never changes the roster.
+# Return a profile step or TOGGLE_HAND. Navigation never changes the roster.
 func input(event: InputEvent, cancel: bool) -> int:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		return _click(event.position)
@@ -25,6 +26,8 @@ func input(event: InputEvent, cancel: bool) -> int:
 		seat = 0 if seat < 0 else -1
 		editing = false
 	elif seat >= 0:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
+			return TOGGLE_HAND
 		if cancel:
 			if not editing:
 				seat = -1
@@ -66,6 +69,8 @@ func _click(at: Vector2) -> int:
 			continue
 		seat = i
 		editing = true
+		if _hand_rect(i).has_point(at):
+			return TOGGLE_HAND
 		var dx := at.x - rect.get_center().x
 		if absf(dx) > 92:
 			return signi(int(dx))
@@ -96,6 +101,10 @@ func draw(ui: Canvas) -> void:
 	_stats(ui, maxi(0, seat))
 
 
+func _hand_rect(index: int) -> Rect2:
+	return Rect2(bounds(index).position + Vector2(94, 58), Vector2(124, 28))
+
+
 func _card(ui: Canvas, i: int) -> void:
 	var r := bounds(i)
 	var p := r.position
@@ -107,8 +116,21 @@ func _card(ui: Canvas, i: int) -> void:
 	if active and editing:
 		ui.draw_rect(r.grow(-5), Color(Canvas.INK, 0.5), false, 2)
 	portraits.draw_card(ui, i, p + Vector2(59, 47))
-	ui.label(roles[i].to_upper(), p.x + 96, p.y + 39, 14, Canvas.INK if active else tint, ui.bold)
-	ui.label(Roster.player(ids[i]).title, p.x + 96, p.y + 65, 19, fg, ui.bold)
+	ui.label(roles[i].to_upper(), p.x + 96, p.y + 24, 13, Canvas.INK if active else tint, ui.bold)
+	ui.label(Roster.player(ids[i]).title, p.x + 96, p.y + 49, 18, fg, ui.bold)
+	var button := _hand_rect(i)
+	var color := Canvas.INK if active else tint
+	ui.draw_rect(button, Color(color, 0.13))
+	ui.draw_rect(Rect2(button.position + Vector2(3, 3), Vector2(22, 22)), color)
+	ui.center(
+		"L" if Roster.left(ids[i], i) else "R",
+		p.x + 108,
+		p.y + 77,
+		14,
+		Canvas.MINT if active else Canvas.INK,
+		ui.bold
+	)
+	ui.label(Roster.hand_name(ids[i], i), p.x + 125, p.y + 77, 13, fg, ui.bold)
 	for side in [-1, 1]:
 		var c := r.get_center() + Vector2(side * 104, 0)
 		var points := PackedVector2Array(
@@ -120,9 +142,9 @@ func _card(ui: Canvas, i: int) -> void:
 func _stats(ui: Canvas, i: int) -> void:
 	var player := Roster.player(ids[i])
 	var info := player.title
-	if ids[i]:
+	if Roster.identity(ids[i]):
 		info += "   /   " + Tactics.STYLES[player.style]
-		info += "   /   " + ("Left-handed" if player.left else "Right-handed")
+	info += "   /   " + Roster.hand_name(ids[i], i)
 	ui.label(info, 676, 518, 18, Canvas.PAPER, ui.bold)
 	ui.label("OVR  %d" % player.overall(), 1126, 518, 16, Canvas.MINT, ui.bold)
 	ui.label(player.summary, 676, 545, 16, Canvas.SOFT)

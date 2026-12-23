@@ -438,11 +438,12 @@ func _browser(root: Window, check: Callable) -> void:
 	app._choose(&"multiplayer", 1)
 	check.call(
 		(
-			app.menu.rows.size() == 4
+			app.menu.rows.size() == 5
 			and app.menu.rows[0].id == &"online_singles"
 			and app.menu.rows[1].id == &"online_doubles"
 			and app.menu.rows[2].id == &"online_player"
-			and app.menu.rows[3].id == &"back"
+			and app.menu.rows[3].id == &"online_hand"
+			and app.menu.rows[4].id == &"back"
 		),
 		"Web offers private rooms without LAN"
 	)
@@ -546,7 +547,7 @@ func _doubles_room(app: Game, check: Callable) -> void:
 	room.swaps[1] = 0
 	app.lobby.refresh_room()
 	check.call(
-		app.menu.rows.size() == 4 and app.menu.room.notice.contains("swap"),
+		app.menu.rows.size() == 5 and app.menu.room.notice.contains("swap"),
 		"Host migration removes settings and shows swap offer"
 	)
 	_press(KEY_ESCAPE)

@@ -50,6 +50,7 @@ func _seat(ui: Canvas, id: int, x: float, y: float) -> void:
 	ui.block(x, y, 4, 92, tint)
 	ui.label(role(id, division), x + 16, y + 24, 14, tint, ui.bold)
 	if human:
+		ui.label(Roster.hand_name(profiles[id], id), x + 156, y + 54, 14, Canvas.SOFT)
 		var state := "Ready" if ready & (1 << id) else "Choosing"
 		ui.label(state, x + 181, y + 24, 14, Canvas.MINT if ready & (1 << id) else Canvas.SOFT)
 	ui.label(title, x + 16, y + 55, 21, Canvas.PAPER if human else Canvas.SOFT, ui.bold)

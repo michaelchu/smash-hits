@@ -51,7 +51,7 @@ func _join(count: int) -> bool:
 		var peer := Room.new()
 		var code := "" if i == 0 else peers[0].room_code
 		peers.append(peer)
-		if peer.open_room(url, code, 2, 0) != OK:
+		if peer.open_room(url, code, 2, Room.Lockstep.Roster.LEFT if i == 0 else 0) != OK:
 			return false
 		if not _wait(func() -> bool: return peer.host_seat >= 0 and peers[0].humans == peer.humans):
 			return false
@@ -102,6 +102,8 @@ func _arrange(count: int) -> bool:
 func _play(count: int) -> bool:
 	for peer in peers:
 		games.append(peer.create_match())
+		if not games.back().human_feet.stats.left:
+			return false
 		# A decisive serve tests the vote flow without playing eleven rallies.
 		if count == 4:
 			games.back().score[0] = 10

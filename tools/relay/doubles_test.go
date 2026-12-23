@@ -36,7 +36,7 @@ func invite(request string) string {
 func TestDoublesRuleset(t *testing.T) {
 	h := newDoubles()
 	for _, request := range []string{"CREATE 0", "JOIN ABCDEF 0", "RESUME ABCDEF token 1 0"} {
-		for _, suffix := range []string{"", " 23", " 25"} {
+		for _, suffix := range []string{"", " 24", " 26"} {
 			p := &visitor{player: newPlayer()}
 			if reason := h.enter(p, request+suffix); reason != "Incompatible doubles ruleset" || p.court != nil {
 				t.Fatalf("accepted or misclassified incompatible request %q: %s", request+suffix, reason)
@@ -368,5 +368,16 @@ func TestProfileEligibility(t *testing.T) {
 			}
 			c.Profiles[seat^2] = 0
 		}
+	}
+}
+
+func TestRacketHand(t *testing.T) {
+	c := court{Lineup: mixed}
+	c.Profiles[0] = 16 | 2
+	if c.suitable(3, 32|2) || c.suitable(1, 16|5) || c.suitable(1, 48|1) || c.suitable(1, 257) {
+		t.Fatal("hand override bypassed roster constraints")
+	}
+	if !c.suitable(1, 32|1) || !c.suitable(2, 16) {
+		t.Fatal("valid hand rejected")
 	}
 }

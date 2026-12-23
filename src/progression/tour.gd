@@ -108,7 +108,7 @@ func select_player(id: int) -> bool:
 
 
 func _entry(slot: int) -> int:
-	return NAMES.size() if slot == athlete and slot != HUMAN else slot
+	return NAMES.size() if slot == Roster.identity(athlete) and slot != HUMAN else slot
 
 
 func _name(slot: int) -> String:

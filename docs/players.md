@@ -4,6 +4,12 @@ In singles, doubles, Free Rally and local multiplayer, use the **On court** card
 
 Press **Tab** to switch between settings and cards. Use the arrow keys to move around the court. Press **Enter** to edit, **Left** or **Right** to cycle athletes and **Enter** again to finish. Changes save automatically. **Esc** leaves editing or returns focus to settings without undoing your choices.
 
+### Racket hand
+
+Select a card and press **H**, or click its **L** or **R** label. Each slot remembers the chosen hand. Selecting a different athlete starts with that athlete’s natural hand. Default normally plays right-handed on the near team and left-handed on the far team. Changing hands preserves the athlete’s appearance and ratings. It changes the serve position, stroke side, footwork and racket animation.
+
+Use **Racket hand** in Training and World Tour player profiles, online setup and the doubles room. In World Tour, save your choice before the first result locks your player for the season. In online doubles, each human controls their own choice.
+
 The [card portraits](../src/presentation/court_portraits.gd) render the same 3D meshes and materials as the court. Each seat uses its match uniform, including the near-side swap when you play as the woman in Mixed Doubles. The menu renders the portraits once per roster or division change.
 
 **Default** keeps the original movement, shot handling and full energy on every point. Try Eli for a steep attack, Rin for a long rally, or Jae for a tight reply at the tape. You still need to reach the shuttle, aim and time the release. Choosing a name on the CPU side selects their style. Difficulty remains a separate choice.

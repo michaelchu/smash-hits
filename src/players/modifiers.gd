@@ -5,6 +5,7 @@ const Roster := preload("res://src/players/roster.gd")
 const STAT := Roster.Profile.Stat
 
 var id := 0
+var choice := 0
 var motion: Config
 var power := 0.0
 var precision := 1.0
@@ -15,13 +16,15 @@ var recovery := 1.0
 var left := false
 
 
-func _init(base: Config, index: int) -> void:
+func _init(base: Config, selected: int, seat := 0) -> void:
+	choice = selected
+	var index := Roster.identity(choice)
+	left = Roster.left(choice, seat)
 	motion = base
 	if index == Roster.CLASSIC:
 		return
 	id = index
 	var athlete := Roster.player(id)
-	left = athlete.left
 	motion = base.duplicate()
 	var speed := 1.0 + base.movement_range.x * athlete.scale_for(STAT.SPEED)
 	var agility := 1.0 + base.movement_range.y * athlete.scale_for(STAT.AGILITY)

@@ -34,6 +34,8 @@ func choose(room: Room, action: StringName, direction: int) -> void:
 			refresh(room, 1)
 		&"reserve":
 			room.toggle_cpu(_vacant[_menu.selected - 4])
+		&"hand":
+			room.set_profile(Selection.Roster.toggle(room.profiles[room.side], room.side))
 		&"athlete":
 			room.set_profile(_next_profile(room, direction))
 		&"format":
@@ -142,6 +144,15 @@ func _rows(room: Room) -> Array[Menu.Entry]:
 			true
 		)
 	]
+	items.append(
+		Menu.Entry.new(
+			&"hand",
+			"Racket hand",
+			Selection.Roster.hand_name(room.profiles[room.side], room.side),
+			"",
+			true
+		)
+	)
 	if host:
 		items.append(Pages.lineup_entry(&"lineup", room.division))
 		items.append(

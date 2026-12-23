@@ -30,15 +30,19 @@ static func count(page: StringName) -> int:
 static func allowed(page: StringName, index: int, id: int, occupied := PackedInt32Array()) -> bool:
 	if page in LOCAL:
 		page = Roster.KEYS[LOCAL.find(page)]
-	if not Roster.valid(id) or (id != Roster.CLASSIC and occupied.has(id)):
+	if not Roster.valid(id):
 		return false
+	id = Roster.identity(id)
+	for other in occupied:
+		if id and Roster.identity(other) == id:
+			return false
 	if not id or page not in Roster.KEYS or page == &"doubles":
 		return true
 	return Roster.player(id).woman == _woman(page, index)
 
 
 static func next_profile(page: StringName, ids: PackedInt32Array, seat: int, direction: int) -> int:
-	var id := ids[seat]
+	var id := Roster.identity(ids[seat])
 	for step in Roster.ALL.size():
 		id = posmod(id + direction, Roster.ALL.size())
 		if allowed(page, seat, id, ids):

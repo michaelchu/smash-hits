@@ -316,10 +316,7 @@ static func resolve(
 		)
 	)
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
-	result.backhand = offset.x < -0.25
-	if feet.stats.id:
-		var left := feet.stats.left
-		result.backhand = offset.x * signf(point.z) * (-1 if left else 1) < -0.25
+	result.backhand = offset.x * signf(point.z) * (-1 if feet.stats.left else 1) < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)
 	result.target_x += (
 		config.max_placement_error * feet.stats.precision * (1.0 - result.quality) * drift

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Roster := preload("res://src/players/roster.gd")
 const Shuttle := preload("res://src/presentation/shuttle.gd")
 const Athlete := preload("res://src/presentation/athlete.gd")
 const Pose := preload("res://src/presentation/player_pose.gd")
@@ -28,7 +29,7 @@ func run(check: Callable, root: Window) -> bool:
 	for far: bool in [false, true]:
 		var player := Athlete.new(Athlete.Art.GOLD if far else Athlete.Art.MINT, far)
 		root.add_child(player)
-		for profile: int in [1, 3]:
+		for profile: int in [1, 3, 1 | Roster.LEFT, 3 | Roster.RIGHT]:
 			_spin(check, player, profile, false)
 			_spin(check, player, profile, true)
 			for shot: StringName in CONTACTS:
@@ -42,9 +43,10 @@ func _swing(
 	check: Callable, player: Athlete, profile: int, shot: StringName, reverse: bool
 ) -> void:
 	var pose := Pose.new()
-	pose.profile_id = profile
+	pose.profile_id = Roster.identity(profile)
+	pose.hand_flags = profile ^ pose.profile_id
 	var local: Vector3 = CONTACTS[shot]
-	var left := Athlete.Kit.Roster.player(profile).left
+	var left := Roster.left(profile)
 	if left != reverse:
 		local.x = -local.x
 	if shot == &"jump_smash":
@@ -74,7 +76,9 @@ func _swing(
 	var rig := kit.rig
 	var grip := (
 		rig.global_transform
-		* rig.get_bone_global_pose(rig.find_bone("Grip.L" if left else "Grip.R"))
+		* rig.get_bone_global_pose(
+			rig.find_bone("Grip.L" if Roster.player(profile).left else "Grip.R")
+		)
 	)
 	var centre := grip * (Vector3.UP * Athlete.Kit.GRIP_TO_CENTRE)
 	var label := "%s profile %d at %s" % [shot, profile, point]
@@ -134,7 +138,7 @@ func _arm_clear(player: Athlete, left: bool) -> bool:
 func _backhand_finish(
 	check: Callable, player: Athlete, pose: Pose, anchor: Vector3, outgoing: Vector3, label: String
 ) -> void:
-	var hand := -1.0 if Athlete.Kit.Roster.player(pose.profile_id).left else 1.0
+	var hand := -1.0 if Roster.left(pose.profile_id | pose.hand_flags) else 1.0
 	var kit := player.kit
 	var rear := player._stroke.grip == Athlete.StrokeMotion.Grip.BEVEL
 	var held := true
@@ -168,8 +172,9 @@ func _recover(player: Athlete, pose: Pose, anchor: Vector3, outgoing: Vector3) -
 
 func _spin(check: Callable, player: Athlete, profile: int, chase: bool) -> void:
 	var pose := Pose.new()
-	pose.profile_id = profile
-	var hand := -1.0 if Athlete.Kit.Roster.player(profile).left else 1.0
+	pose.profile_id = Roster.identity(profile)
+	pose.hand_flags = profile ^ pose.profile_id
+	var hand := -1.0 if Roster.left(profile) else 1.0
 	var point := player.basis * Vector3(-hand * 0.45, 3.04, -0.36)
 	var previous := 0.0
 	var previous_hips := 0.0

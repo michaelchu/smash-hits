@@ -145,9 +145,11 @@ static func setup(
 				&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
 			)
 		)
-	if not roster[1] or (doubles and not roster[3]):
+	var first := Menu.Roster.identity(roster[1])
+	var second := Menu.Roster.identity(roster[3]) if doubles else 0
+	if not first or (doubles and not second):
 		var label := "CPU style"
-		if doubles and (roster[1] or roster[3]):
+		if doubles and (first or second):
 			label = "Default CPU style"
 		items.append(
 			Menu.Entry.new(
@@ -164,7 +166,7 @@ static func setup(
 	)
 	var you := Options.Selection.Roster.player(roster[0]).title
 	var rival := Options.Selection.Roster.player(roster[1]).title
-	if not doubles and roster[1]:
+	if not doubles and first:
 		note = "%s   vs   %s" % [you, rival]
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(mode, title, note, items, PackedStringArray(), selection)

@@ -32,6 +32,7 @@ func run(check: Callable, root: Window) -> bool:
 	_pairs(check)
 	_protocol(check)
 	_season(check)
+	_hands(check, root)
 	_portraits(check, root)
 	_menu(check, root)
 	return true
@@ -201,8 +202,71 @@ func _protocol(check: Callable) -> void:
 	)
 	var a := _game(1)
 	var b := _game(1)
+	var swapped := _game(1 | Roster.LEFT)
+	check.call(
+		Lockstep._state_tag(a) != Lockstep._state_tag(swapped), "Hand is part of the state tag"
+	)
+	var side := Vector3(0.6, 1.5, 0)
+	check.call(
+		not _shot(a, &"drive", side).backhand and _shot(swapped, &"drive", side).backhand,
+		"Same reach reverses stroke side"
+	)
+	check.call(
+		not Lockstep.valid_hello(Lockstep.hello(27, 0, Roster.LEFT | Roster.RIGHT)),
+		"Reject conflicting hands"
+	)
 	b.human_feet.endurance = 0.8
 	check.call(Lockstep._state_tag(a) != Lockstep._state_tag(b), "Fatigue is in comparison state")
+
+
+func _hands(check: Callable, root: Window) -> void:
+	var app := Scene.instantiate() as App
+	app.settings_path = ""
+	app.career_path = ""
+	root.add_child(app)
+	app._choose(&"doubles", 1)
+	app._choose(&"lineup", 1)
+	_keys(app, [KEY_TAB, KEY_ENTER, KEY_RIGHT, KEY_ENTER])
+	var kit := app.menu.cards.portraits.actors[0].kit
+	var mesh := kit.skin.mesh
+	_keys(app, [KEY_H])
+	check.call(
+		app.menu.cards.ids[0] == (2 | Roster.LEFT) and kit._off_hand == 1 and kit.skin.mesh == mesh,
+		"H changes racket hand without changing the mesh"
+	)
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = app.menu.cards._hand_rect(1).get_center()
+	app.menu.handle(click)
+	check.call(app.menu.cards.ids[1] == Roster.RIGHT, "Click toggles far Default")
+	var config := ConfigFile.new()
+	app.options.selection.write(config)
+	var loaded := Selection.new()
+	loaded.read(config)
+	check.call(loaded.players(&"mixed_man") == app.menu.cards.ids, "Remember per-seat hands")
+	check.call(
+		not Selection.allowed(&"mixed_man", 3, 2, app.menu.cards.ids),
+		"Hand cannot bypass duplicate check"
+	)
+	app._choose(&"start", 1)
+	var game := app.court.simulation
+	check.call(
+		game.human_feet.stats.left and not game.cpu_feet.stats.left, "Both hands reach match"
+	)
+	var replay_kit := app.court.view._actors._human.kit
+	var snapshot := app.court.frame.near_pose
+	replay_kit.equip(2)
+	replay_kit.display(snapshot)
+	check.call(
+		replay_kit._off_hand == 1 and replay_kit.profile_id == 2,
+		"Replay restores hand and identity"
+	)
+	var offset := Vector3.RIGHT
+	check.call(game.service_point(offset).x < game.human_feet.position.x, "Left service point")
+	app.court.restart()
+	check.call(game.human_feet.stats.left and not game.cpu_feet.stats.left, "Hands survive restart")
+	app.free()
 
 
 func _portraits(check: Callable, root: Window) -> void:
@@ -217,7 +281,12 @@ func _portraits(check: Callable, root: Window) -> void:
 			Roster.Pair.MIXED_MAN if pair == Roster.Pair.MIXED_WOMAN else pair as Roster.Pair
 		)
 		app.options.play_as_woman = pair == Roster.Pair.MIXED_WOMAN
-		for ids in [[0, 0, 0, 0], named[pair]]:
+		var switched := []
+		var defaults := []
+		for i in 4:
+			switched.append(Roster.toggle(named[pair][i], i))
+			defaults.append(Roster.toggle(0, i))
+		for ids in [[0, 0, 0, 0], named[pair], switched, defaults]:
 			app.options.selection.saved[Roster.KEYS[pair]] = PackedInt32Array(ids)
 			app._choose(&"doubles", 1)
 			var portraits := app.menu.cards.portraits
@@ -362,7 +431,8 @@ func _season(check: Callable) -> void:
 	var path := directory.get_current_dir().path_join("season.json")
 	var tour := App.Tour.new(27, path)
 	var opening := tour.next_match()
-	tour.select_player(opening.athlete_id)
+	var selected := Roster.toggle(opening.athlete_id)
+	tour.select_player(selected)
 	check.call(
 		(
 			tour.next_match().athlete_id == 8
@@ -378,7 +448,7 @@ func _season(check: Callable) -> void:
 	check.call(
 		(
 			saved.restore() == OK
-			and saved.athlete == opening.athlete_id
+			and saved.athlete == selected
 			and saved.bracket_lines() == tour.bracket_lines()
 		),
 		"Saved lineup restores consistently"

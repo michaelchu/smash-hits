@@ -68,7 +68,7 @@ func _init(
 	for id in 4 if _coverage else 2:
 		var controlled := id == 0 or kind == Kind.VERSUS
 		var index := Roster.slot(ids, id)
-		var stats := Footwork.Modifiers.new(config, index)
+		var stats := Footwork.Modifiers.new(config, index, id)
 		# Full doubles aim leaves a smaller margin and the partner AI
 		# attempts more stretched interceptions. Keep the same help for all seats.
 		if _coverage:
@@ -81,7 +81,7 @@ func _init(
 			controllers.append(null)
 		else:
 			var profile := Tactics.Style.ALL_ROUNDER if id == ALLY else style
-			if index:
+			if stats.id:
 				profile = Roster.player(index).style
 			var skill := PARTNER_LEVEL if id == ALLY else level
 			controllers.append(Tactics.new(stats.motion, _player_seed(id), skill, profile))

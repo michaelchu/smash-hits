@@ -171,7 +171,7 @@ func reachable(body: Vector3) -> bool:
 func service_point(offset: Vector3) -> Vector3:
 	var feet := lineup.players[server_id]
 	var facing := 1.0 if server == HUMAN else -1.0
-	var left := feet.stats.left if feet.stats.id else server == CPU
+	var left := feet.stats.left
 	return feet.position + offset * Vector3(-facing if left else facing, 1, facing)
 
 

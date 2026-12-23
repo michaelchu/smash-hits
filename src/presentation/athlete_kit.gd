@@ -34,6 +34,8 @@ var palms: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var thumbs: Array[Node3D] = [Node3D.new(), Node3D.new()]
 
 var _original := 0
+var _choice := 0
+var _bound_grip: Node3D
 var _jersey := -1
 var _classic_model := -1
 var _meshes: Dictionary[int, Mesh] = {}
@@ -66,6 +68,7 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 			skin.set_surface_override_material(i, material)
 	_off_hand = 1 if gold else 0
 	racket = _grips[1 - _off_hand]
+	_bound_grip = racket
 	var parts := {"Hips": hips, "Torso": torso, "Head": head}
 	for i in 2:
 		var suffix := ".L" if i == 0 else ".R"
@@ -98,12 +101,14 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 
 ## All four exports use the same bind pose. Swap only the painted mesh,
 ## keeping the live skeleton, IK targets and team colors.
-func equip(id: int, preview := -1, classic_model := -1) -> void:
-	if id == profile_id and preview == _jersey and classic_model == _classic_model:
+func equip(choice: int, preview := -1, classic_model := -1) -> void:
+	if choice == _choice and preview == _jersey and classic_model == _classic_model:
 		return
 	_jersey = preview
 	_classic_model = classic_model
 	var uniform := preview if preview >= 0 else _original
+	_choice = choice
+	var id := Roster.identity(choice)
 	profile_id = id
 	var profile := Roster.player(id)
 	var source := uniform if classic_model < 0 else classic_model
@@ -115,7 +120,8 @@ func equip(id: int, preview := -1, classic_model := -1) -> void:
 		_meshes[source] = body.mesh
 		model.free()
 	skin.mesh = _meshes[source]
-	_off_hand = source % 2
+	_bound_grip = _grips[1 - source % 2]
+	_off_hand = int(Roster.left(choice, uniform))
 	racket = _grips[1 - _off_hand]
 	if _paint:
 		_paint.set_shader_parameter("custom_kit", id != 0 or source != uniform)
@@ -168,7 +174,9 @@ func apply(forearm_length: float, capture: Pose = null) -> void:
 	# Godot numbers parents before children. Avoid forcing a skeleton update
 	# after every joint by computing local transforms from the pose in hand.
 	for i in _joints.size():
-		var pose := _joints[i].transform
+		# Only the racket geometry is weighted to Grip. Drive its original
+		# bone with the chosen hand target, leaving both palms independent.
+		var pose := racket.transform if _joints[i] == _bound_grip else _joints[i].transform
 		pose.basis *= _correction[i]
 		_targets[i] = pose
 		if _parent[i] >= 0:
@@ -179,7 +187,7 @@ func apply(forearm_length: float, capture: Pose = null) -> void:
 
 
 func display(snapshot: Pose) -> void:
-	equip(snapshot.profile_id, -1, snapshot.classic_model)
+	equip(snapshot.profile_id | snapshot.hand_flags, -1, snapshot.classic_model)
 	# The live animation pivots stay where they were when playback started.
 	for i in snapshot.bones.size():
 		rig.set_bone_pose(i, snapshot.bones[i])

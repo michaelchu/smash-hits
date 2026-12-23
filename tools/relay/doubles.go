@@ -20,7 +20,7 @@ import (
 const (
 	doublesCapacity = 64
 	// Match Lockstep.RULESET and the last index of CommandCodec.FOUR_ACTIONS.
-	doublesRuleset   = "24"
+	doublesRuleset   = "25"
 	maxDoublesAction = 16
 	reconnectTime    = 30 * time.Second
 	historySize      = 40 * 120
@@ -240,16 +240,25 @@ const (
 	openLineup
 )
 
-// Named players are unique. Classic is unassigned and fits either mixed role.
+// Named players are unique. Default is unassigned and fits either mixed role.
+// Same seat byte as roster.gd. Hand flags never affect eligibility.
+const identityMask = 15
+
+func validChoice(choice int) bool {
+	flags := choice &^ identityMask
+	return (flags == 0 || flags == 16 || flags == 32) && choice&identityMask < len(mixedSeats)
+}
+
 func (c *court) suitable(id, profile int) bool {
-	if profile < 0 || profile >= len(mixedSeats) {
+	if !validChoice(profile) {
 		return false
 	}
+	profile &= identityMask
 	if profile == 0 {
 		return true
 	}
 	for i, other := range c.Profiles {
-		if id != i && other == profile {
+		if id != i && other&identityMask == profile {
 			return false
 		}
 	}
@@ -300,8 +309,8 @@ func (h *doublesHub) enter(p *visitor, text string) string {
 	if !create && !(len(args) == 3 && args[0] == "JOIN") {
 		return "Invalid doubles invite"
 	}
-	profile, ok := number(args[len(args)-1], len(mixedSeats)-1)
-	if !ok {
+	profile, ok := number(args[len(args)-1], 255)
+	if !ok || !validChoice(profile) {
 		return "Invalid athlete"
 	}
 	var c *court
