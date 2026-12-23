@@ -250,8 +250,8 @@ static func _place(
 	return path
 
 
-## Resolve once, at the actual contact. Errors follow momentum or reach
-## direction, so the same input and contact always give the same placement.
+## A contact combines directional drift with one seeded placement sample.
+## The preview and the actual swing use the same sample.
 static func resolve(
 	action: StringName,
 	x: float,
@@ -260,7 +260,8 @@ static func resolve(
 	config: Config,
 	depth_aim: float = 0.0,
 	charge := 0.0,
-	incoming: StringName = &""
+	incoming: StringName = &"",
+	variation := Vector2.ZERO
 ) -> Result:
 	var auto_hit := action == &"hit"
 	if auto_hit:
@@ -335,6 +336,7 @@ static func resolve(
 			result.path.y *= (1.0 + 0.25 * penalty) / result.pace
 		_:
 			result.path.x -= 1.25 * penalty
+	_vary_placement(result, variation, feet, config)
 	if (auto_hit or feet.pickup) and result.kind == &"lift":
 		# From close below the tape, trade depth for a steeper launch.
 		# Limit the target in proportion to the available run per metre of rise.
@@ -343,3 +345,13 @@ static func resolve(
 			var safe_depth := absf(point.z) * config.lift.x / rise
 			result.path.x = minf(result.path.x, maxf(config.net_shot.x, safe_depth))
 	return result
+
+
+static func _vary_placement(
+	result: Result, variation: Vector2, feet: Footwork, config: Config
+) -> void:
+	var spread := config.touch_spread if config.is_soft(result.kind) else config.placement_spread
+	var error := variation * spread * feet.stats.precision * (1.0 - result.quality)
+	result.target_x += error.x
+	# Keep depth on the opponent's side but never snap a miss back inside.
+	result.path.x = maxf(config.cork_radius, result.path.x + error.y)

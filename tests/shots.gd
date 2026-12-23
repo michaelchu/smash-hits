@@ -6,6 +6,7 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_placement(check)
 	var game := Match.new()
 	var c := game.config
 	var high := game.human + Vector3.UP * 2.5
@@ -214,3 +215,30 @@ func _jump(check: Callable, game: Match) -> bool:
 		"Landing requires a recovery step"
 	)
 	return true
+
+
+func _placement(check: Callable) -> void:
+	var game := Match.new(234)
+	var feet := game.human_feet
+	var c := game.config
+	var first := game.placement_sample(0)
+	game.restart()
+	check.call(
+		first == game.placement_sample(0) and first != game.placement_sample(1),
+		"Restart repeats independent placement samples"
+	)
+	var point := game.human + Vector3(0, 2.4, 0)
+	var clean := Shots.resolve(&"clear", 0, point, feet, c, 0, 0, &"", Vector2.ONE)
+	check.call(clean.target_x == 0 and clean.path == c.clear, "Clean contact has no scatter")
+	feet.energy = 0.0
+	feet.velocity = Vector3.RIGHT * 6
+	point.x += 1.25
+	var wide := Shots.resolve(&"clear", c.aim_width, point, feet, c, 1, 0, &"", Vector2.ONE)
+	check.call(
+		wide.target_x > c.half_width and wide.path.x > c.half_length,
+		"Poor contact can miss wide and long"
+	)
+	var inside := Shots.resolve(&"clear", c.aim_width, point, feet, c, 1, 0, &"", -Vector2.ONE)
+	check.call(
+		inside.target_x < wide.target_x and inside.path.x < wide.path.x, "Errors vary on both axes"
+	)

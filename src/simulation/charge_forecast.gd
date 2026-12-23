@@ -61,7 +61,9 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 		feet,
 		feet.stats.motion,
 		actual.swing_depth,
-		actual.charge_ratio
+		actual.charge_ratio,
+		&"",
+		game.placement_sample(side)
 	)
 	feet.quality = shot.quality
 	return _landing(point, feet, shot)

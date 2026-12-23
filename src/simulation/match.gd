@@ -23,6 +23,7 @@ const TIME_EPSILON := 0.0000001
 
 var config: Config
 var cpu_enabled := true
+var practice := false
 var lineup: Lineup
 var kind: Lineup.Kind:
 	get:
@@ -204,6 +205,10 @@ func incoming_stroke() -> StringName:
 	return lineup.players[hitter].stroke if hitter >= 0 else &""
 
 
+func placement_sample(player: int) -> Vector2:
+	return Vector2.ZERO if practice else lineup.sample(board, strokes, player, &"placement")
+
+
 func _return_shot(player: int) -> void:
 	var feet := lineup.players[player]
 	if serving and player != lineup.assigned:
@@ -220,7 +225,8 @@ func _return_shot(player: int) -> void:
 		feet.stats.motion,
 		feet.swing_depth,
 		feet.charge_ratio,
-		&"" if feet.charge_armed else incoming_stroke()
+		&"" if feet.charge_armed else incoming_stroke(),
+		placement_sample(player)
 	)
 	feet.quality = shot.quality
 	feet.backhand = shot.backhand

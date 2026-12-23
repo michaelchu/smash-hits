@@ -96,3 +96,7 @@ Choose a [player profile](players.md) for individual movement, shot strengths an
 ## Current limits
 
 Movement and contact depend on metres and seconds. Reach is a swept geometric model. The animated racket follows a resolved hit and cannot change it. Shots use tuned target depths and flight times. Flight models drag and tape contact in still air. The shuttle is enlarged for visibility. The stands are static, play uses a keyboard, and changing ends keeps the local team's view consistent. A network guest stays on the far side.
+
+## Placement errors
+
+Rally shots can drift wide or long. A rushed, tired, late or stretched contact increases the spread around the intended shot. Accuracy ratings affect both axes. Clean contact retains the intended placement. The charge preview uses the same match-seeded sample as the return. Serves and training drills retain their original placement so repeated technique exercises give consistent feedback.

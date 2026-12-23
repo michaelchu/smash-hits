@@ -27,6 +27,7 @@ func _init(game: Game) -> void:
 	assert(game.kind == Game.Kind.SINGLES)
 	_game = game
 	_game.cpu_enabled = false
+	_game.practice = true
 
 
 func prepare_feed(carry_position: bool, restart_set := false) -> void:

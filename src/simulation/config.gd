@@ -127,6 +127,9 @@ const INTERVAL := 1.0 / RATE
 @export var lift_height := 1.55
 @export var net_play_depth := 2.0
 @export var max_placement_error := 1.2
+## Lateral and longitudinal dispersion in metres at full loss of control.
+@export var placement_spread := Vector2(1.15, 3.6)
+@export var touch_spread := Vector2(0.85, 1.1)
 
 ## Each pair is depth (m) and time (s). Drops use a floor-level reference
 ## duration and smashes specify maximum depth and duration.
