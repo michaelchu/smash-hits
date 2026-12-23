@@ -405,7 +405,13 @@ func _arm(
 		var axis := Vector3(side * 0.34, 0.83, -0.42).normalized()
 		# Carry the racket with the turning chest until the shuttle takes over.
 		var chest := kit.torso.basis
-		var carry := 1.0 if _steps.rear_chase else _stroke.rear
+		var carry := _stroke.rear
+		# A jump can begin before the shuttle is close enough to read the grip.
+		# Keep the chase preparation through takeoff and the forward pivot.
+		if _steps.rear_chase or (_steps.spinning and weight == 0.0):
+			carry = 1.0
+		elif _receiving and weight == 0.0 and not pose.serving and shuttle.x * side < -0.25:
+			carry = maxf(carry, smoothstep(0.0, 0.8, -side * chest.x.z))
 		wrist = wrist.lerp(shoulder + chest * Vector3(-side * 0.15, -0.10, -0.43), carry)
 		axis = axis.lerp(chest * Vector3(side * 0.32, 0.87, -0.37).normalized(), carry)
 		pole = pole.lerp(chest * Vector3(side * 0.63, -0.75, -0.25), carry)

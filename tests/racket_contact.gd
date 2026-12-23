@@ -177,6 +177,7 @@ func _spin(check: Callable, player: Athlete, profile: int, chase: bool) -> void:
 	var rotation := 0.0
 	var continuous := true
 	var clear := true
+	var in_front := true
 	var free := player.kit.forearms[0 if hand > 0 else 1]
 	var rise := sqrt(0.9 / 9.81)
 	var start := -145 if chase else -65
@@ -198,11 +199,17 @@ func _spin(check: Callable, player: Athlete, profile: int, chase: bool) -> void:
 			pose.stroke_age = time
 			flight = player.basis * Vector3(0, -8, -32)
 		player.sync(anchor, point + flight * time, flight, 0.0 if tick == start else DT, pose)
+		if tick >= -60 and tick <= -10:
+			var racket := player.kit.torso.transform.inverse() * player.kit.racket.transform
+			var strings := racket * (Vector3.UP * Athlete.Kit.GRIP_TO_CENTRE)
+			in_front = in_front and racket.origin.z < -0.12 and strings.z < -0.12
 		var arm := player.kit.torso.transform.affine_inverse() * free.transform
 		var wrist := arm * (Vector3.DOWN * Athlete.FOREARM)
 		if tick >= -60 and tick <= 44:
 			# Both ends of the forearm must clear the jersey on the free side.
 			clear = clear and -hand * arm.origin.x > 0.33 and -hand * wrist.x > 0.32
+		if tick == -10:
+			check.call(in_front, "Grip and strings stay in front during the backhand jump wind-up")
 		if tick == -37 or tick == 35:
 			check.call(
 				-hand * wrist.x < 0.50, "Free arm folds beside the ribs at plant and landing"
