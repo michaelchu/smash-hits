@@ -16,10 +16,11 @@ var _charge_forecast: ChargeForecast
 var _prompts: Prompts
 
 
-func _init(game: Simulation) -> void:
+func _init(game: Simulation, dual := false) -> void:
 	simulation = game
 	_charge_forecast = ChargeForecast.new(game.config)
 	_prompts = Prompts.new(game, _charge_forecast)
+	_prompts.dual = dual
 
 
 func capture(
@@ -27,6 +28,7 @@ func capture(
 ) -> Frame:
 	var prompt := _prompts.build(training, link, competition, guide_enabled)
 	var frame := replay.capture(simulation, prompt.text, link.side if link is Four else -1)
+	frame.dual = _prompts.dual
 	frame.actionable = prompt.actionable
 	frame.auto_shot = prompt.auto_shot
 	frame.hit_window = prompt.hit_window
@@ -74,7 +76,7 @@ func _capture_jump(frame: Frame, link: Session) -> void:
 
 
 func _capture_charge(frame: Frame, link: Session) -> void:
-	var shared := frame.versus and not link
+	var shared := frame.versus and not link and not frame.dual
 	if simulation.serve_input == Simulation.ServeInput.AIMING:
 		var server := simulation.server_id
 		if link and link.side != server:

@@ -40,6 +40,14 @@ Keep the same tab open after a brief connection loss. The game attempts to recla
 
 The [Go relay](../tools/relay/doubles.go) accepts up to 64 doubles rooms. Setup expires after five minutes and each round after two hours. The server chooses a common input buffer from the slowest lobby round-trip time plus 25 ms, rounded up to 12–32 ticks at 120 Hz. It orders input from every human into a single frame, including a mask for AI control. The [client](../src/network/four_session.gd) runs the four-player simulation locally. Delayed input can briefly stall play. A watchdog removes inactive connections. A state mismatch ends the match. The relay keeps the last 40 seconds of commands for replay during recovery and stores no persistent match state.
 
+## Two keyboards on Mac
+
+Connect the Bluetooth keyboard to the Mac first. Choose **Multiplayer → Two keyboards**, select the format and choose **Pair keyboards**. Press **Space** on Mint’s keyboard, then on Gold’s. Either keyboard can go first. When both players show **Ready**, click **Start match** or press **Enter**. Press Space again to serve.
+
+Both players use **WASD** to move and aim, **Shift** to sprint, **Space** to serve or hit, **K** to serve short and **J K L I O** for clear, drop, smash, drive and slice. Directions follow the screen, so Mint moves toward the net with W and Gold with S. Use Esc for pause, restart and replay.
+
+If macOS asks, allow the requesting app under **System Settings → Privacy & Security → Input Monitoring**. Reopen the game if prompted and try pairing again. If a paired keyboard disconnects, reconnect it and select **Try again**. Pair both keyboards, then select **Resume match**. Restart keeps the same assignments.
+
 ## Share a keyboard
 
 Choose **Multiplayer → Share a keyboard**, select a format and start the match. Both players move in screen directions. Each player's stamina appears under their name. The serving player has a dot next to their score. Press **Esc** for replay, controls, settings or a restart. Switching away pauses a shared match.

@@ -47,6 +47,7 @@ if [ "$mode" = portable ]; then
 fi
 cp -R "$root/project.godot" "$root/export_presets.cfg" "$root/assets" \
 	"$root/data" "$root/scenes" "$root/src" "$project/"
+"$tools/build-keyboards.sh" "$work/SmashKeyboards"
 cd "$work"
 
 run_godot() {
@@ -74,6 +75,7 @@ verify_pack "$pack"
 
 if [ "$mode" = local ]; then
 	mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$work/SmashHits.iconset"
+	cp "$work/SmashKeyboards" "$app/Contents/MacOS/"
 	cp "$tools/Info.plist" "$app/Contents/"
 	cp "$tools/launch.sh" "$app/Contents/MacOS/SmashHits"
 	chmod +x "$app/Contents/MacOS/SmashHits"
@@ -85,13 +87,16 @@ else
 	# Add the file to the temporary template before Godot signs the bundle.
 	# This preserves the exporter's own entitlements and sealed resources.
 	resources="macos_template.app/Contents/Resources"
-	mkdir -p "$resources"
+	mkdir -p "$resources" macos_template.app/Contents/MacOS
+	cp "$work/SmashKeyboards" macos_template.app/Contents/MacOS/
+	/usr/bin/zip -q "$isolated/macos.zip" macos_template.app/Contents/MacOS/SmashKeyboards
 	cp "$notice" "$resources/"
 	/usr/bin/zip -q "$isolated/macos.zip" "$resources/GODOT_COPYRIGHT.txt"
 	run_godot release --path "$project" --export-release macOS "$app"
 	verify_pack "$app/Contents/Resources/"*.pck
 	/usr/bin/codesign --verify --deep --strict "$app"
 fi
+[ -x "$app/Contents/MacOS/SmashKeyboards" ] || fail "Missing keyboard helper"
 cmp "$notice" "$app/Contents/Resources/GODOT_COPYRIGHT.txt"
 /usr/bin/plutil -lint "$app/Contents/Info.plist" >/dev/null
 executable=$(/usr/bin/plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")

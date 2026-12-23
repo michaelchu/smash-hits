@@ -47,6 +47,13 @@ func show() -> void:
 		),
 	]
 	if not menu.browser:
+		if OS.has_feature("macos"):
+			items.insert(
+				1,
+				Menu.Entry.new(
+					&"dual", "Two keyboards", "", "Use the same controls on both keyboards."
+				)
+			)
 		items.append(
 			Menu.Entry.new(
 				&"host", "Host a match", "LAN", "Invite a player on your private network."
@@ -70,8 +77,8 @@ func choose(action: StringName, direction: int) -> void:
 	if menu.browser and action in [&"host", &"bind", &"join", &"address", &"listen", &"connect"]:
 		return
 	match action:
-		&"local":
-			_keyboard(0)
+		&"local", &"dual":
+			_keyboard(0, action == &"dual")
 		&"online_doubles":
 			_four = true
 			code = ""
@@ -112,8 +119,8 @@ func choose(action: StringName, direction: int) -> void:
 			_host(menu.selected)
 		&"pair_format":
 			format = posmod(format + direction, Board.Format.size()) as Board.Format
-			if menu.page == &"local":
-				_keyboard(menu.selected)
+			if menu.page in [&"local", &"dual"]:
+				_keyboard(menu.selected, menu.page == &"dual")
 			elif menu.page == &"create_room":
 				_create_room(menu.selected)
 			elif menu.page == &"host":
@@ -231,19 +238,27 @@ func refresh_room() -> void:
 	)
 
 
-func _keyboard(index: int) -> void:
+func _keyboard(index: int, dual := false) -> void:
 	(
 		menu
 		. show_page(
-			&"local",
-			"Two players",
-			"Shared court. Both players move in screen directions.",
+			&"dual" if dual else &"local",
+			"Two keyboards" if dual else "Two players",
+			(
+				"Pair each keyboard with Space, then select Start match."
+				if dual
+				else "Shared court. Both players move in screen directions."
+			),
 			[
-				Menu.Entry.new(&"start_local", "Start match"),
+				(
+					Menu.Entry.new(&"pair_keys", "Pair keyboards")
+					if dual
+					else Menu.Entry.new(&"start_local", "Start match")
+				),
 				Menu.Entry.new(&"pair_format", "Format", Pages.FORMATS[format], "", true),
 				Menu.Entry.new(&"cancel", "Back"),
 			],
-			Pages.shared_controls(menu.browser),
+			Pages.dual_controls() if dual else Pages.shared_controls(menu.browser),
 			index
 		)
 	)

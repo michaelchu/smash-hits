@@ -122,7 +122,7 @@ func _jump_cue() -> void:
 		draw_polyline(tick, INK, 3.0, true)
 	elif not frame.charging:
 		var key := "L"
-		if frame.versus and frame.network_side < 0:
+		if frame.versus and not frame.dual and frame.network_side < 0:
 			key = "H" if frame.receiver == 0 else "L"
 		center(key, x + 23, y + 26, 17, INK, bold)
 	label("JUMP SMASH", x + (16 if frame.charging else 52), y + 26, 16, tint, italic)
@@ -148,7 +148,7 @@ func _charge_cue() -> void:
 	var y := size.y - (83 if show_keys else 38)
 	if frame.aiming_serve:
 		var keys := "WASD"
-		if frame.versus and frame.network_side == -1 and frame.server == 1:
+		if frame.versus and not frame.dual and frame.network_side == -1 and frame.server == 1:
 			keys = "ARROWS"
 		var message := "AIM  %s      •      RELEASE  %s" % [keys, frame.charge_key]
 		if frame.flick_serve:
@@ -316,7 +316,11 @@ func _shot() -> void:
 			)
 			return
 		if frame.versus:
-			var mode := "SHARED KEYBOARD" if frame.network_side == -1 else "NETWORK"
+			var mode := (
+				"TWO KEYBOARDS"
+				if frame.dual
+				else "SHARED KEYBOARD" if frame.network_side == -1 else "NETWORK"
+			)
 			label(mode, x + 18, 82, 15, SOFT, bold)
 			label("MINT    /    GOLD", x + 18, 116, 18, PAPER, italic)
 			return
@@ -378,7 +382,7 @@ func _shot() -> void:
 
 
 func _controls() -> void:
-	if frame.versus and frame.network_side < 0:
+	if frame.versus and not frame.dual and frame.network_side < 0:
 		block(0, size.y - 52, size.x, 52, PANEL)
 		label(
 			"MINT   WASD Move / Aim   Space Hit / Charge   C Sprint   F G H R T Shots",
@@ -400,7 +404,7 @@ func _controls() -> void:
 			bold
 		)
 		return
-	var keys: Array = KEYS.slice(0, -1) if frame.network_side >= 0 else KEYS
+	var keys: Array = KEYS.slice(0, -1) if frame.network_side >= 0 or frame.dual else KEYS
 	if frame.network_seat >= 0:
 		keys.append(["Q", "Mine"])
 		keys.append(["E", "Yours"])

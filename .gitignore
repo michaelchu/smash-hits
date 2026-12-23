@@ -31,3 +31,4 @@ mono_crash.*.json
 # Godot web export
 /build/web/
 .fly/
+/build/SmashKeyboards

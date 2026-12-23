@@ -17,6 +17,7 @@ var summary: String
 var doubles := false
 var mixed := false
 var human_blue := false
+var dual := false
 var versus := false
 var network_side := -1
 var network_seat := -1

@@ -2,6 +2,10 @@
 
 The standalone development app in `build/Smash Hits.app` contains the runtime. Double-click to play. The `build` directory is excluded from Godot import scanning. Built apps and packs stay outside version control.
 
+## Keyboard helper
+
+The build uses Apple Command Line Tools to compile the universal SmashKeyboards helper and includes it in Contents/MacOS. To play from the source checkout, run `tools/macos/build-keyboards.sh` once and after helper changes. Run `build/SmashKeyboards --list` to check device discovery without listening for input. Some pointing devices also advertise a keyboard collection. Only keyboards that press Space join the game. See [pairing and permissions](network.md#two-keyboards-on-mac).
+
 ## Local app
 
 From the project root, run the following command in Terminal.

@@ -55,7 +55,7 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 - **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Lineup → Mixed** to play as the woman in blue or the man in mint. Your teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
-- **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. Singles also supports sharing a keyboard or playing over a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
+- **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. On Mac, [Two keyboards](docs/network.md#two-keyboards-on-mac) lets both players use WASD and identical shot keys. Singles also supports sharing a keyboard or playing over a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
 
 ## Develop on macOS
 

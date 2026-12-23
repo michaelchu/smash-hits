@@ -6,6 +6,7 @@ signal disconnected(message: String)
 const NetworkDriver := preload("res://src/app/network_match_driver.gd")
 const FrameBuilder := preload("res://src/app/frame_builder.gd")
 const Seats := preload("res://src/simulation/seats.gd")
+const Dual := preload("res://src/controllers/two_keyboards.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
 const Session := preload("res://src/network/session_base.gd")
@@ -22,6 +23,7 @@ const Camera := preload("res://src/presentation/match_camera.gd")
 
 var competition := false
 var link: Session
+var dual: Dual
 var keyboard := Keyboard.new()
 var network_blocked := false
 var training: Training
@@ -56,12 +58,14 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	link = connection
 	_call = &""
 	keyboard.clear()
+	if dual:
+		dual.clear()
 	network_blocked = false
 	_network = NetworkDriver.new()
 	view._hud.stalled = false
 	training = practice
 	simulation = game
-	_builder = FrameBuilder.new(game)
+	_builder = FrameBuilder.new(game, dual != null)
 	view.guide.configure(game.config, link.input_delay if link else 0.0)
 	replay.clear()
 	sound.reset()
@@ -99,7 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_capture_tactics()
 		return
 	if simulation.kind == Simulation.Kind.VERSUS and not link:
-		keyboard.capture(event)
+		if not dual:
+			keyboard.capture(event)
 		return
 	if event.is_action_pressed(&"replay") and not link:
 		start_replay()
@@ -126,6 +131,8 @@ func start_replay() -> bool:
 		return false
 	controls.clear()
 	keyboard.clear()
+	if dual:
+		dual.clear()
 	sound.stop_all()
 	view.camera.select(Camera.Angle.SIDELINE)
 	_show_replay(replay.current())
@@ -225,7 +232,10 @@ func _network_command() -> Command:
 
 func _paired_tick(dt: float) -> void:
 	if not link:
-		simulation.step_pair(dt, keyboard.command(0), keyboard.command(1))
+		if dual:
+			simulation.step_pair(dt, dual.command(0), dual.command(1))
+		else:
+			simulation.step_pair(dt, keyboard.command(0), keyboard.command(1))
 		_present(dt)
 		return
 	var rematch := _network.poll(link, dt)

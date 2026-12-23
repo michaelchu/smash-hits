@@ -45,8 +45,11 @@ func _check_pack() -> void:
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	_serve(court)
+	# A tap can produce a fast flick. Check the rally at the return itself.
 	for tick in 190:
 		court._physics_process(DT)
+		if court.frame.strokes >= 2:
+			break
 	var live := not app.menu.visible and court.frame.live
 	_press(KEY_T)
 	_press(KEY_C)

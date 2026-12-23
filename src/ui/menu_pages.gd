@@ -151,6 +151,19 @@ static func _state(value: bool) -> String:
 	return "On" if value else "Off"
 
 
+static func dual_controls() -> PackedStringArray:
+	return PackedStringArray(
+		[
+			"Both players|Same keys on each keyboard",
+			"Move and aim|WASD     •     Shift to sprint",
+			"Serve or hit|Space tap flick, hold high  •  K short",
+			"Clear, drop, smash|J     K     L",
+			"Drive, slice|I     O",
+			"Esc|Pause, replay or restart"
+		]
+	)
+
+
 static func shared_controls(browser := false) -> PackedStringArray:
 	return PackedStringArray(
 		[
@@ -167,6 +180,15 @@ static func shared_controls(browser := false) -> PackedStringArray:
 
 static func help(menu: Menu, mode: StringName = &"") -> void:
 	var pause_key := "P or Esc" if menu.browser else "Esc"
+	if mode == &"dual":
+		menu.show_page(
+			&"help",
+			"Two keyboards",
+			"Hold any shot key to aim. Release on mint.",
+			[Menu.Entry.new(&"back", "Back")],
+			dual_controls()
+		)
+		return
 	if mode == &"local":
 		var keys := shared_controls(menu.browser)
 		keys.append("Short serve|G     /     K")

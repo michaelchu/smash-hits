@@ -11,6 +11,7 @@ const Simulation := preload("res://src/simulation/match.gd")
 
 const SERVE_HINT := "SPACE   Tap flick / Hold 0.5s high     K   Short     WASD   Aim"
 const Prompt := preload("res://src/app/prompt.gd")
+var dual := false
 var simulation: Simulation
 var link: Session
 var competition: bool
@@ -90,7 +91,7 @@ func _waiting_hint() -> String:
 			return _rematch_hint()
 		if competition and simulation.board.winner >= 0:
 			return "SPACE    Return to tour"
-		var shared := simulation.kind == Simulation.Kind.VERSUS and not link
+		var shared := simulation.kind == Simulation.Kind.VERSUS and not link and not dual
 		var keys := "SPACE or ENTER" if shared else "SPACE"
 		return keys + ("    Rematch" if simulation.board.winner >= 0 else "    Next game")
 	if not simulation.feedback.is_empty():
@@ -101,6 +102,8 @@ func _waiting_hint() -> String:
 
 
 func _versus_serve_hint() -> String:
+	if dual:
+		return ("MINT    " if simulation.server == 0 else "GOLD    ") + SERVE_HINT
 	if link:
 		return SERVE_HINT if simulation.server == link.side else "Waiting for service"
 	return (
@@ -174,7 +177,7 @@ func _stroke_hint(side: int) -> String:
 	if not _prompt.actionable:
 		return ""
 	var versus := simulation.kind == Simulation.Kind.VERSUS
-	var shared := versus and not link
+	var shared := versus and not link and not dual
 	var hit := "Enter   Hit" if shared and side == 1 else "Space   Hit"
 	if _options.pickup:
 		return hit

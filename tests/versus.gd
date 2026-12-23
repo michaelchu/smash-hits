@@ -8,8 +8,19 @@ const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const DT := 1.0 / 120.0
 
 
+class TestKeys:
+	extends App.Dual
+	var status := 0
+
+	func poll() -> void:
+		if status:
+			receive(status)
+			status = 0
+
+
 func run(check: Callable, root: Window) -> bool:
 	_inputs(check)
+	_dual(check, root)
 	_charge(check)
 	_duel(check)
 	_menus(check, root)
@@ -197,3 +208,99 @@ func _key(key: Key) -> InputEventKey:
 	event.physical_keycode = key
 	event.pressed = true
 	return event
+
+
+func _dual(check: Callable, root: Window) -> void:
+	var keys := TestKeys.new()
+	keys.receive(1)
+	keys.receive(2)
+	for code in [0x92, 0xb2, 0x94, 0xb5, 0x99, 0xb9]:
+		keys.receive(code)
+	for side in 2:
+		var cmd := keys.command(side)
+		check.call(
+			cmd.sprint and cmd.movement == Vector2.UP and cmd.action == &"charge_smash",
+			"Both keyboards hold W, Shift and L"
+		)
+	keys.receive(0x82)
+	keys.receive(0x89)
+	var mint := keys.command(0)
+	var gold := keys.command(1)
+	check.call(
+		(
+			mint.movement == Vector2.ZERO
+			and mint.action == &"release"
+			and gold.movement == Vector2.UP
+			and gold.action == &"hold"
+		),
+		"One keyboard releases independently"
+	)
+	keys.clear()
+	var app := Main.instantiate() as App
+	app.settings_path = ""
+	app.career_path = ""
+	root.add_child(app)
+	var court := app.court
+	keys.state = App.Dual.State.MINT
+	court.dual = keys
+	app._pair_page()
+	app._input(_key(KEY_SPACE))
+	check.call(app.menu.page == &"pairing", "Space does not cancel pairing")
+	keys.status = 1
+	app._physics_process(DT)
+	check.call(
+		app.menu.paired_count == 1 and app.menu.rows[0].id == &"back",
+		"Show Gold's turn before offering Start"
+	)
+	keys.status = 2
+	app._physics_process(DT)
+	app._input(_key(KEY_SPACE))
+	check.call(
+		app.menu.paired_count == 2 and app.menu.rows[0].id == &"start_local" and app.menu.visible,
+		"Wait for Start after both keyboards join"
+	)
+	app._input(_key(KEY_ENTER))
+	court._unhandled_input(_key(KEY_SPACE))
+	court._physics_process(DT)
+	check.call(court.frame.dual and court.simulation.waiting, "Ignore merged keyboard input")
+	keys.receive(0x96)
+	keys.receive(0x86)
+	var game := court.simulation
+	var returned := false
+	for tick in 320:
+		if not returned and game.receiver == 1 and game.velocity.y < 0 and game.reachable(game.cpu):
+			returned = true
+			keys.receive(0xb7)
+			keys.receive(0xa7)
+		court._physics_process(DT)
+		if court.frame.strokes >= 2:
+			break
+	check.call(
+		court.frame.strokes >= 2 and game.hitter == 1,
+		"Mint serves and Gold clears on separate keyboards"
+	)
+	app._input(_key(KEY_ESCAPE))
+	app._choose(&"restart", 1)
+	check.call(
+		court.frame.ready and court.frame.dual and court.frame.strokes == 0 and court.dual == keys,
+		"Restart keeps the keyboard assignment"
+	)
+	keys.status = 4
+	app._physics_process(DT)
+	check.call(
+		app.menu.page == &"pairing" and not court.is_physics_processing(),
+		"Keyboard removal pauses play"
+	)
+	keys.status = 1
+	app._physics_process(DT)
+	keys.status = 2
+	app._physics_process(DT)
+	check.call(
+		app.menu.rows[0].id == &"resume" and not court.is_physics_processing(),
+		"Wait for Resume after reconnect"
+	)
+	app._input(_key(KEY_ENTER))
+	check.call(
+		court.is_physics_processing() and court.simulation == game, "Re-pair resumes the same match"
+	)
+	app.free()

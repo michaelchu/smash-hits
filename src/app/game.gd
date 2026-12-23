@@ -1,5 +1,6 @@
 extends Node
 
+const Dual := preload("res://src/controllers/two_keyboards.gd")
 const Card := preload("res://src/ui/player_card.gd")
 const Lobby := preload("res://src/app/lobby.gd")
 const Court := preload("res://src/app/match_controller.gd")
@@ -64,7 +65,64 @@ func _notification(what: int) -> void:
 	_pause()
 
 
+func _close_keys() -> void:
+	if court.dual:
+		court.dual.close()
+		court.dual = null
+
+
+func _pair_page() -> void:
+	var message := "Press Space on the first keyboard to join."
+	menu.paired_count = -1
+	var details := PackedStringArray()
+	var rows: Array[Menu.Entry] = [Menu.Entry.new(&"back", "Back" if _on_title else "Leave match")]
+	match court.dual.state:
+		Dual.State.MINT:
+			menu.paired_count = 0
+		Dual.State.GOLD:
+			menu.paired_count = 1
+			message = "Now press Space on the other keyboard."
+		Dual.State.READY:
+			menu.paired_count = 2
+			message = "Both keyboards are ready. Press Enter or click below."
+			rows.push_front(
+				Menu.Entry.new(
+					&"start_local" if _on_title else &"resume",
+					"Start match" if _on_title else "Resume match"
+				)
+			)
+			rows.insert(1, Menu.Entry.new(&"pair_keys", "Pair again"))
+		Dual.State.PERMISSION:
+			message = "Allow Input Monitoring, then try again."
+			details.append("System Settings → Privacy & Security")
+			details.append("Reopen the game if macOS asks.")
+		Dual.State.LOST:
+			message = "Reconnect both keyboards and try again."
+		Dual.State.MISSING:
+			message = "Keyboard helper missing. Rebuild the Mac app."
+	if court.dual.state in [Dual.State.PERMISSION, Dual.State.LOST, Dual.State.MISSING]:
+		rows.push_front(Menu.Entry.new(&"pair_keys", "Try again"))
+	menu.show_page(&"pairing", "Two keyboards", message, rows, details)
+
+
+func _poll_keys() -> void:
+	var keys := court.dual
+	var previous := keys.state
+	keys.poll()
+	if keys.state != previous:
+		if not _on_title and not menu.visible:
+			if court.replay.active:
+				court.stop_replay()
+			_playing(false)
+			court.sound.stop_all()
+		_pair_page()
+	if menu.visible or court.replay.active:
+		keys.clear()
+
+
 func _physics_process(dt: float) -> void:
+	if court.dual:
+		_poll_keys()
 	if not menu.visible or menu.page not in [&"connecting", &"four"] or not lobby.link:
 		return
 	var link := lobby.link
@@ -109,11 +167,14 @@ func _playing(active: bool) -> void:
 	court.set_process_unhandled_input(active)
 	court.controls.clear()
 	court.keyboard.clear()
+	if court.dual:
+		court.dual.clear()
 	court.view._hud.visible = active
 	menu.visible = not active
 
 
 func _home() -> void:
+	_close_keys()
 	lobby.close()
 	court.link = null
 	_playing(false)
@@ -271,8 +332,16 @@ func _choose(id: StringName, direction: int) -> void:
 			lobby.show()
 		&"online_doubles", &"create_room", &"join_room", &"code", &"open_room", &"enter_room":
 			lobby.choose(id, direction)
-		&"local", &"pair_format", &"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
+		&"dual", &"local", &"pair_format":
 			lobby.choose(id, direction)
+		&"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
+			lobby.choose(id, direction)
+		&"pair_keys":
+			if not menu.browser and OS.has_feature("macos"):
+				_close_keys()
+				court.dual = Dual.new()
+				court.dual.open()
+				_pair_page()
 		&"start_local":
 			_launch(
 				Simulation.new(
@@ -285,7 +354,7 @@ func _choose(id: StringName, direction: int) -> void:
 					Simulation.Lineup.Pair.OPEN,
 					options.lineup(&"multiplayer")
 				),
-				&"local"
+				&"dual" if court.dual else &"local"
 			)
 		&"settings":
 			Pages.settings(menu, options, 0)
@@ -321,7 +390,13 @@ func _back() -> void:
 			return
 		&"pause", &"leave":
 			_resume()
-		&"local", &"host", &"join", &"connecting", &"disconnected", &"create_room", &"join_room":
+		&"pairing":
+			_close_keys()
+			if _on_title:
+				lobby.choose(&"dual", 1)
+			else:
+				_home()
+		&"dual", &"local", &"host", &"join", &"connecting", &"disconnected", &"create_room", &"join_room":
 			lobby.show()
 		&"doubles_online":
 			lobby.show()
@@ -340,6 +415,7 @@ func _disconnected(status: String) -> void:
 
 
 func _exit_tree() -> void:
+	_close_keys()
 	lobby.close()
 
 

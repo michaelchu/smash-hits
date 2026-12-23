@@ -33,6 +33,7 @@ var athlete_id := 0
 var slot := 0
 var team := PackedInt32Array()
 var blue_first := false
+var paired_count := -1
 var page: StringName
 var heading: String
 var subtitle: String
@@ -88,7 +89,13 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func _spacing() -> float:
+	return 49.0 if rows.size() >= 9 else ROW
+
+
 func _row_y() -> float:
+	if page == &"pairing" and paired_count >= 0:
+		return FIRST + 212
 	if page == &"players":
 		return 480.0
 	return FIRST + (details.size() * 42.0 + 23.0 if not details.is_empty() else 0.0)
@@ -121,7 +128,7 @@ func handle(event: InputEvent) -> void:
 		return
 	if event is InputEventMouse:
 		var at: Vector2 = event.position
-		var row := floori((at.y - _row_y()) / ROW)
+		var row := floori((at.y - _row_y()) / _spacing())
 		if row < 0 or row >= rows.size() or at.x < LEFT or at.x > LEFT + WIDTH:
 			return
 		_select(row)
@@ -135,6 +142,9 @@ func handle(event: InputEvent) -> void:
 				return
 			var back := rows[row].adjustable and at.x < LEFT + WIDTH - 36 and at.x > LEFT + 204
 			chosen.emit(rows[row].id, -1 if back else 1)
+		return
+	# Space belongs to the native device pairing handshake, even when mapped to ui_accept.
+	if page == &"pairing" and event is InputEventKey and event.keycode == KEY_SPACE:
 		return
 	if cancel_requested(event):
 		chosen.emit(&"back", 0)
@@ -167,6 +177,8 @@ func _draw() -> void:
 		_ratings()
 	if page == &"four" and room:
 		room.draw(self)
+	if page == &"pairing" and paired_count >= 0:
+		_pairing_cards()
 	var y := FIRST
 	var column := 150.0
 	for entry: String in details:
@@ -183,10 +195,10 @@ func _draw() -> void:
 		block(LEFT, y + 39, WIDTH, 1, Color(LINE, 0.6))
 		y += 42
 	for i in rows.size():
-		_row(rows[i], _row_y() + i * ROW, i == selected)
+		_row(rows[i], _row_y() + i * _spacing(), i == selected)
 	var tip := rows[selected].hint
 	if not tip.is_empty():
-		var bottom := _row_y() + rows.size() * ROW + 36.0
+		var bottom := _row_y() + rows.size() * _spacing() + 36.0
 		label(tip, LEFT + 2, bottom, 16, MINT)
 	draw_set_transform(Vector2.ZERO)
 	block(0, size.y - 57, size.x, 57, PANEL)
@@ -208,25 +220,59 @@ func _draw() -> void:
 		)
 
 
+func _pairing_cards() -> void:
+	for side in 2:
+		var y := FIRST + side * 96
+		var tint := MINT if side == 0 else GOLD
+		var active := paired_count == side
+		var ready := paired_count > side
+		block(LEFT, y, WIDTH, 84, NAVY if active else PANEL)
+		block(LEFT, y, 5, 84, tint if active or ready else LINE)
+		label(
+			"PLAYER 1   /   MINT" if side == 0 else "PLAYER 2   /   GOLD",
+			LEFT + 21,
+			y + 31,
+			16,
+			tint,
+			bold
+		)
+		label("Near court" if side == 0 else "Far court", LEFT + 21, y + 60, 17, SOFT)
+		if active:
+			block(LEFT + WIDTH - 176, y + 21, 155, 42, tint)
+			label("Press SPACE", LEFT + WIDTH - 157, y + 49, 18, INK, bold)
+		else:
+			label(
+				"Ready" if ready else "Waiting",
+				LEFT + WIDTH - 115,
+				y + 49,
+				19,
+				tint if ready else SOFT,
+				bold
+			)
+
+
 func _row(entry: Entry, y: float, active: bool) -> void:
 	var fg := INK if active else PAPER
 	var accent := INK if active else SOFT
 	var left := LEFT + 1.0
 	var right := LEFT + WIDTH
+	if page == &"pairing" and paired_count in [0, 1]:
+		label(entry.title, left + 24, y + 36, 19, SOFT, bold)
+		return
 	if active:
 		draw_colored_polygon(
 			PackedVector2Array(
 				[
 					Vector2(left + 5, y),
 					Vector2(right + 6, y),
-					Vector2(right - 3, y + ROW - 5),
-					Vector2(left - 4, y + ROW - 5)
+					Vector2(right - 3, y + _spacing() - 5),
+					Vector2(left - 4, y + _spacing() - 5)
 				]
 			),
 			MINT
 		)
 	else:
-		block(left + 14, y + ROW - 3, WIDTH - 29, 1, Color(LINE, 0.63))
+		block(left + 14, y + _spacing() - 3, WIDTH - 29, 1, Color(LINE, 0.63))
 	label(entry.title, left + 25, y + 36, 23, fg, bold)
 	var value := entry.value + ("_" if active and entry.editable else "")
 	if value != "":
