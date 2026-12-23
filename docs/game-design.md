@@ -100,3 +100,5 @@ Movement and contact depend on metres and seconds. Reach is a swept geometric mo
 ## Placement errors
 
 Rally shots can drift wide or long. A rushed, tired, late or stretched contact increases the spread around the intended shot. Accuracy ratings affect both axes. Clean contact retains the intended placement. The charge preview uses the same match-seeded sample as the return. Serves and training drills retain their original placement so repeated technique exercises give consistent feedback.
+
+Aiming through the middle gives more margin than full lateral or depth input. Fast attacks amplify placement errors. Reflex blocks and assisted pickups reduce them. The CPU uses the same contact model, with more spread on Easy and less on Hard. Opponent difficulty never changes your own accuracy.

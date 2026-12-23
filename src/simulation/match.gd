@@ -206,7 +206,13 @@ func incoming_stroke() -> StringName:
 
 
 func placement_sample(player: int) -> Vector2:
-	return Vector2.ZERO if practice else lineup.sample(board, strokes, player, &"placement")
+	if practice:
+		return Vector2.ZERO
+	var variation := lineup.sample(board, strokes, player, &"placement")
+	if not lineup.players[player].human_controlled:
+		var level := lineup.controllers[player].difficulty
+		variation *= config.cpu_spread_ratio[level]
+	return variation
 
 
 func _return_shot(player: int) -> void:

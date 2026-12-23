@@ -242,3 +242,29 @@ func _placement(check: Callable) -> void:
 	check.call(
 		inside.target_x < wide.target_x and inside.path.x < wide.path.x, "Errors vary on both axes"
 	)
+
+	# Isolate scatter from the existing drift by comparing with nominal aim.
+	feet.velocity = Vector3.FORWARD * 5
+	point.x = feet.position.x
+	var center := Shots.resolve(&"drive", 0, point, feet, c, 0, 0, &"", Vector2.ONE)
+	var edge := Shots.resolve(&"drive", c.aim_width, point, feet, c, 0, 0, &"", Vector2.ONE)
+	check.call(
+		center.target_x < edge.target_x - c.aim_width and center.path.x < c.half_length,
+		"Center aim protects the baseline and sidelines"
+	)
+	feet.pickup = true
+	var rescue := Shots.resolve(&"drive", 0, point, feet, c, 0, 0, &"", Vector2.ONE)
+	check.call(rescue.target_x < center.target_x, "Assisted pickup reduces scatter")
+	var easy := Match.new(11, null, Match.Board.Format.CLASSIC, 0)
+	var hard := Match.new(11, null, Match.Board.Format.CLASSIC, 2)
+	check.call(
+		(
+			easy.placement_sample(1).length() > hard.placement_sample(1).length()
+			and hard.placement_sample(1) != Vector2.ZERO
+		),
+		"Hard CPU reduces but retains errors"
+	)
+	check.call(
+		easy.placement_sample(0) == hard.placement_sample(0),
+		"Opponent difficulty never changes human precision"
+	)

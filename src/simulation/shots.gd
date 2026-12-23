@@ -336,7 +336,7 @@ static func resolve(
 			result.path.y *= (1.0 + 0.25 * penalty) / result.pace
 		_:
 			result.path.x -= 1.25 * penalty
-	_vary_placement(result, variation, feet, config)
+	_vary_placement(result, variation, feet, config, depth_aim)
 	if (auto_hit or feet.pickup) and result.kind == &"lift":
 		# From close below the tape, trade depth for a steeper launch.
 		# Limit the target in proportion to the available run per metre of rise.
@@ -348,9 +348,17 @@ static func resolve(
 
 
 static func _vary_placement(
-	result: Result, variation: Vector2, feet: Footwork, config: Config
+	result: Result, variation: Vector2, feet: Footwork, config: Config, depth_aim: float
 ) -> void:
 	var spread := config.touch_spread if config.is_soft(result.kind) else config.placement_spread
+	# Aim near a line or extend the shot to trade margin for placement.
+	var lane := smoothstep(0.0, config.aim_width, absf(result.target_x))
+	var risk := maxf(lane, absf(depth_aim))
+	spread *= lerpf(config.safe_spread_ratio, 1.0, risk)
+	if feet.pickup or result.kind == &"block":
+		spread *= config.rescue_spread_ratio
+	elif config.is_attack(result.kind):
+		spread *= config.attack_spread_ratio * result.pace
 	var error := variation * spread * feet.stats.precision * (1.0 - result.quality)
 	result.target_x += error.x
 	# Keep depth on the opponent's side but never snap a miss back inside.

@@ -130,6 +130,10 @@ const INTERVAL := 1.0 / RATE
 ## Lateral and longitudinal dispersion in metres at full loss of control.
 @export var placement_spread := Vector2(1.15, 3.6)
 @export var touch_spread := Vector2(0.85, 1.1)
+@export var safe_spread_ratio := 0.38
+@export var rescue_spread_ratio := 0.32
+@export var attack_spread_ratio := 1.12
+@export var cpu_spread_ratio := Vector3(1.15, 1.0, 0.8)
 
 ## Each pair is depth (m) and time (s). Drops use a floor-level reference
 ## duration and smashes specify maximum depth and duration.
