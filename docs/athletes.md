@@ -4,12 +4,12 @@ Open [athletes.blend](../art/blender/athletes.blend) in Blender 5.3.1. All four 
 
 | Player | Role | Racket hand | Triangles |
 | --- | --- | --- | ---: |
-| [Mint](../assets/models/athlete_mint.glb) | Near singles player | Right | 5,060 |
-| [Azure](../assets/models/athlete_azure.glb) | Mint’s doubles partner | Right | 5,260 |
-| [Gold](../assets/models/athlete_gold.glb) | Far singles player | Left | 5,060 |
-| [Coral](../assets/models/athlete_coral.glb) | Gold’s doubles partner | Left | 5,442 |
+| [Player 1](../assets/models/athlete_mint.glb) | Near singles player | Right | 5,060 |
+| [Player 3](../assets/models/athlete_azure.glb) | Player 1’s doubles partner | Right | 5,260 |
+| [Player 2](../assets/models/athlete_gold.glb) | Far singles player | Left | 5,060 |
+| [Player 4](../assets/models/athlete_coral.glb) | Player 2’s doubles partner | Left | 5,442 |
 
-The partners wear their teammate’s colour on the shoulders and headband. The blue and coral shirts, gold cuffs and distinct hair silhouettes identify the partners from either end of the court. Use `Athlete.new(Art.MINT, false, true)` for Azure and `Athlete.new(Art.GOLD, true, true)` for Coral. Omitting the final argument selects the singles kit.
+The partners wear their teammate’s colour on the shoulders and headband. The blue and coral shirts, gold cuffs and distinct hair silhouettes identify the partners from either end of the court. Use `Athlete.new(Art.MINT, false, true)` for Player 3 and `Athlete.new(Art.GOLD, true, true)` for Player 4. Omitting the final argument selects the singles kit.
 
 ## Try a pose
 

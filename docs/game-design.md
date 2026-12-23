@@ -4,7 +4,7 @@ An elevated camera shows the whole court. Move early enough to get behind the sh
 
 ## A singles match
 
-1. Choose **Play singles** and set the format, style and difficulty. Tap Space for a flick or hold it for at least 0.5 seconds and release for a high serve. K serves short. When receiving, Space accepts service. Tap with A or D for quick lateral placement. To preview the landing, hold Space or K and aim with WASD inside the diagonal box. A and D move the marker left and right. W aims deeper and S shorter. The flick marker switches to the high target when the bar fills. K stays short even with W. Keep the direction until you release the serve key. Holding longer adds no power. Held aim directions have a 180 ms grace period after racket contact. Change direction or release and press again to move immediately. The high forehand serve takes 0.40 seconds to prepare and the short backhand takes 0.15 seconds. The player recovers automatically after contact.
+1. Choose **Play → Single player → Singles** and set the format, style and difficulty. Tap Space for a flick or hold it for at least 0.5 seconds and release for a high serve. K serves short. When receiving, Space accepts service. Tap with A or D for quick lateral placement. To preview the landing, hold Space or K and aim with WASD inside the diagonal box. A and D move the marker left and right. W aims deeper and S shorter. The flick marker switches to the high target when the bar fills. K stays short even with W. Keep the direction until you release the serve key. Holding longer adds no power. Held aim directions have a 180 ms grace period after racket contact. Change direction or release and press again to move immediately. The high forehand serve takes 0.40 seconds to prepare and the short backhand takes 0.15 seconds. The player recovers automatically after contact.
 2. Move with WASD. Hold Shift to sprint. For a low return just out of reach, steer toward it and swing to [lunge](movement.md).
 3. Tap **Space** for a quick Hit, hold it to prepare a [charged return](#charging-a-return), or use a manual shot below. The shuttle must still come within reach at a legal height.
 4. A net fault or a shot falling short awards the receiver a point. A glancing tape hit stays live if it crosses. A legal landing on the receiving side awards the hitter a point. The winner serves next after a brief pause. When a game ends, press Space to continue. R restarts the match.
@@ -31,7 +31,7 @@ Move inside the return circle under a high clear or lift. Pressing L plants your
 
 For the strongest timing, tap or release within 150 ms of the shuttle’s highest point. An earlier tap can still queue a weaker jump smash. Your player peaks about 0.30 seconds after takeoff. A clean jump smash adds up to 16% speed and 3° of downward angle, limited by net clearance. If the shuttle is too low, you arrive late or you lack energy, you keep the normal grounded swing.
 
-In shared-keyboard singles, Mint uses H or Space and Gold uses L or Enter. The jump cue remains visible with the court guide disabled.
+In shared-keyboard singles, Player 1 uses H or Space and Player 2 uses L or Enter. The jump cue remains visible with the court guide disabled.
 
 ## Charging a return
 

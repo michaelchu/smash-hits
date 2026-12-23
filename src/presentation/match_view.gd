@@ -129,6 +129,10 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		frame.receiver_position(),
 		frame.doubles
 	)
+	if frame.local_second >= 0:
+		for i in 2:
+			var at := frame.position_of(0 if i == 0 else frame.local_second)
+			_hud.local_at[i] = camera.unproject_position(at + Vector3.UP * 2.12)
 	if frame.network_seat >= 0:
 		_hud.you_at = camera.unproject_position(
 			frame.position_of(frame.network_seat) + Vector3.UP * 2.1

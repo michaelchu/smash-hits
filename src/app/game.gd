@@ -24,6 +24,7 @@ var mode: StringName = &"singles"
 
 var _portrait := TitleStage.new()
 var _on_title := false
+var _free := false
 var _help_origin := &""
 var _selected := 0
 var _practice_speed := 0
@@ -34,7 +35,8 @@ var _saved := false
 
 func _ready() -> void:
 	options.restore(settings_path)
-	lobby.athlete = options.lineup(&"multiplayer")[0]
+	lobby.profiles = options.lineup(&"multiplayer")
+	lobby.athlete = lobby.profiles[0]
 	court.set_sound(options.sound)
 	add_child(court)
 	add_child(menu)
@@ -51,7 +53,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if _on_title:
-		_portrait.animate(dt, menu.page != &"four")
+		_portrait.animate(dt, menu.page != &"four" and menu.preview.is_empty())
 
 
 func _notification(what: int) -> void:
@@ -78,9 +80,9 @@ func _pair_page() -> void:
 	var details := PackedStringArray()
 	var rows: Array[Menu.Entry] = [Menu.Entry.new(&"back", "Back" if _on_title else "Leave match")]
 	match court.dual.state:
-		Dual.State.MINT:
+		Dual.State.PLAYER_1:
 			menu.paired_count = 0
-		Dual.State.GOLD:
+		Dual.State.PLAYER_2:
 			menu.paired_count = 1
 			message = "Now press Space on the other keyboard."
 		Dual.State.READY:
@@ -103,6 +105,12 @@ func _pair_page() -> void:
 			message = "Keyboard helper missing. Rebuild the Mac app."
 	if court.dual.state in [Dual.State.PERMISSION, Dual.State.LOST, Dual.State.MISSING]:
 		rows.push_front(Menu.Entry.new(&"pair_keys", "Try again"))
+	menu.pair_labels.clear()
+	for device in 2:
+		var player := device ^ int(lobby.swapped)
+		var name := Options.Selection.Roster.player(lobby.profiles[player]).title
+		var position := "Near" if player == 0 or menu.partners else "Far"
+		menu.pair_labels.append("Player %d   /   %s   /   %s" % [player + 1, name, position])
 	menu.show_page(&"pairing", "Two keyboards", message, rows, details)
 
 
@@ -144,7 +152,12 @@ func _input(event: InputEvent) -> void:
 		return
 	# Replay owns P (freeze) and T or Escape (return), even in a browser.
 	if not court.replay.active and menu.cancel_requested(event):
-		if _unsaved_result():
+		if court.training and court.training.complete:
+			var drill := court.training.drill
+			_home()
+			menu.trail = "HOME   /   PRACTICE"
+			_show_training(drill)
+		elif _unsaved_result():
 			_return_to_tour()
 		else:
 			_pause()
@@ -185,10 +198,13 @@ func _home() -> void:
 		_portrait.enter(court.view)
 		_on_title = true
 	_portrait.select_player(false)
+	_free = false
+	menu.trail = ""
 	Pages.home(menu, _selected)
 
 
 func _pause() -> void:
+	menu.trail = ""
 	if court.link:
 		court.network_blocked = true
 		court.controls.clear()
@@ -223,6 +239,7 @@ func _launch(game: Simulation, kind: StringName, practice: Training = null) -> v
 	court.competition = mode == &"tour"
 	var rival := game.cpu_feet.stats.id
 	court.view._hud.opponent = Options.Selection.Roster.player(rival).title if rival else "CPU"
+	court.swapped_keys = mode in [&"local", &"dual"] and lobby.swapped
 	court.start(game, practice, lobby.link if mode == &"network" else null)
 	_playing(true)
 
@@ -231,7 +248,7 @@ func _setup(page: StringName, selection: int) -> void:
 	_portrait.select_player(
 		page == &"doubles" and options.mixed and options.play_as_woman, options.lineup(page)[0]
 	)
-	Pages.setup(menu, options, selection, page)
+	Pages.setup(menu, options, selection, page, _free)
 
 
 func _profiles(id: StringName, direction: int) -> void:
@@ -247,7 +264,9 @@ func _profiles(id: StringName, direction: int) -> void:
 			if pick.origin == &"tour":
 				career.select_player(pick.draft[0])
 			pick.saved[pick.key] = pick.draft.duplicate()
-			lobby.athlete = options.lineup(&"multiplayer")[0]
+			if pick.origin == &"multiplayer":
+				lobby.profiles = pick.draft.duplicate()
+				lobby.athlete = lobby.profiles[0]
 			if options.save(settings_path) != OK:
 				push_warning("Lineup will be available only this session.")
 		_portrait.select_player(false)
@@ -274,7 +293,7 @@ func _profiles(id: StringName, direction: int) -> void:
 func _choose(id: StringName, direction: int) -> void:
 	if menu.page == &"four" and id != &"cancel":
 		if id == &"back" and not lobby.doubles.seat_picker:
-			lobby.show()
+			lobby.choose(&"cancel", 1)
 		else:
 			lobby.doubles.choose(
 				lobby.link as Lobby.Four.Room, &"done" if id == &"back" else id, direction
@@ -288,6 +307,7 @@ func _choose(id: StringName, direction: int) -> void:
 		get_tree().quit()
 		return
 	if menu.page == &"home":
+		menu.trail = "HOME"
 		_selected = menu.selected
 	court.sound.ui(id not in [&"home", &"back"])
 	match id:
@@ -306,7 +326,10 @@ func _choose(id: StringName, direction: int) -> void:
 		&"restart":
 			court.restart()
 			_resume()
+		&"play", &"practice", &"solo", &"free", &"locals":
+			Pages.branch(menu, id)
 		&"singles", &"doubles":
+			_free = menu.page == &"free"
 			_setup(id, 0)
 		&"format", &"style", &"difficulty", &"mixed", &"play_as_woman":
 			options.change(id, direction)
@@ -334,11 +357,21 @@ func _choose(id: StringName, direction: int) -> void:
 			)
 			game.board.rally_practice = id == &"practice_rally"
 			_launch(game, menu.page)
+		&"local_singles", &"together", &"versus":
+			lobby.local_mode = (
+				[&"local_singles", &"together", &"versus"].find(id) as Lobby.LocalMode
+			)
+			lobby.choose(&"local", 1)
+		&"online_singles", &"lan":
+			lobby.choose(id, direction)
 		&"multiplayer":
+			_free = false
 			lobby.show()
 		&"online_doubles", &"create_room", &"join_room", &"code", &"open_room", &"enter_room":
 			lobby.choose(id, direction)
-		&"dual", &"local", &"pair_format":
+		&"dual", &"local", &"devices", &"pair_format":
+			lobby.choose(id, direction)
+		&"swap_keys", &"first_keys", &"second_keys":
 			lobby.choose(id, direction)
 		&"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
 			lobby.choose(id, direction)
@@ -349,19 +382,18 @@ func _choose(id: StringName, direction: int) -> void:
 				court.dual.open()
 				_pair_page()
 		&"start_local":
-			_launch(
-				Simulation.new(
-					11,
-					null,
-					lobby.format,
-					1,
-					0,
-					Simulation.Kind.VERSUS,
-					Simulation.Lineup.Pair.OPEN,
-					options.lineup(&"multiplayer")
-				),
-				&"dual" if court.dual else &"local"
+			var together := lobby.local_mode == Lobby.LocalMode.TOGETHER
+			var doubles := lobby.local_mode != Lobby.LocalMode.SINGLES
+			var ids := lobby.profiles.duplicate()
+			if together:
+				ids.insert(1, 0)
+			var kind := Simulation.Kind.DOUBLES if doubles else Simulation.Kind.VERSUS
+			var game := Simulation.new(
+				11, null, lobby.format, 1, 0, kind, Simulation.Lineup.Pair.OPEN, ids
 			)
+			if doubles:
+				game.setup_local_doubles(together)
+			_launch(game, &"dual" if court.dual else &"local")
 		&"settings":
 			Pages.settings(menu, options, 0)
 		&"sound", &"guide":
@@ -371,6 +403,7 @@ func _choose(id: StringName, direction: int) -> void:
 			_help_origin = menu.page
 			Pages.help(menu)
 		&"training":
+			menu.trail = "HOME   /   PRACTICE"
 			_show_training()
 		&"speed":
 			_practice_speed = posmod(_practice_speed + direction, Training.SPEEDS.size())
@@ -406,10 +439,19 @@ func _back() -> void:
 				lobby.choose(&"dual", 1)
 			else:
 				_home()
-		&"dual", &"local", &"host", &"join", &"connecting", &"disconnected", &"create_room", &"join_room":
-			lobby.show()
-		&"doubles_online":
-			lobby.show()
+		&"singles", &"doubles":
+			_portrait.select_player(false)
+			Pages.branch(menu, &"free" if _free else &"solo", int(menu.page == &"doubles"))
+		&"solo", &"locals", &"multiplayer":
+			Pages.branch(menu, &"play", [&"solo", &"locals", &"multiplayer"].find(menu.page))
+		&"training", &"free":
+			Pages.branch(menu, &"practice", int(menu.page == &"training"))
+		&"local", &"dual":
+			Pages.branch(menu, &"locals", lobby.local_mode)
+		&"host", &"join", &"connecting", &"disconnected":
+			lobby.choose(&"cancel", 1)
+		&"create_room", &"join_room", &"lan", &"singles_online", &"doubles_online":
+			lobby.choose(&"cancel", 1)
 		&"standings", &"bracket":
 			_show_tour()
 		_:

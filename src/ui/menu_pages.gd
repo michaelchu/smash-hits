@@ -28,11 +28,9 @@ const DRILL_TIPS := [
 
 static func home(menu: Menu, selection: int) -> void:
 	var items: Array[Menu.Entry] = [
-		Menu.Entry.new(&"singles", "Play singles"),
-		Menu.Entry.new(&"doubles", "Play doubles", "Open / Mixed"),
-		Menu.Entry.new(&"training", "Training", "4 drills"),
-		Menu.Entry.new(&"tour", "World tour"),
-		Menu.Entry.new(&"multiplayer", "Multiplayer", "Online / Local"),
+		Menu.Entry.new(&"play", "Play", "Solo / Local / Online"),
+		Menu.Entry.new(&"practice", "Practice", "Free rally / Drills"),
+		Menu.Entry.new(&"tour", "World Tour"),
 		Menu.Entry.new(&"settings", "Settings"),
 		Menu.Entry.new(&"help", "How to play"),
 	]
@@ -43,13 +41,75 @@ static func home(menu: Menu, selection: int) -> void:
 	)
 
 
-static func setup(menu: Menu, options: Options, selection: int, mode: StringName) -> void:
+static func branch(menu: Menu, page: StringName, focus := 0) -> void:
+	var items: Array[Menu.Entry] = []
+	var title := "Single player"
+	var note := "Choose a match against the CPU."
+	menu.trail = "HOME   /   PLAY"
+	match page:
+		&"play":
+			menu.trail = "HOME"
+			title = "Play"
+			note = "Who’s playing?"
+			items.assign(
+				[
+					Menu.Entry.new(&"solo", "Single player", "Play against the CPU"),
+					Menu.Entry.new(&"locals", "Local multiplayer", "Two players on this device"),
+					Menu.Entry.new(
+						&"multiplayer", "Online multiplayer", "Private rooms with friends"
+					)
+				]
+			)
+		&"practice":
+			menu.trail = "HOME"
+			title = "Practice"
+			note = "Choose a way to train."
+			items.assign(
+				[
+					Menu.Entry.new(&"free", "Free rally", "Singles or doubles without scoring"),
+					Menu.Entry.new(
+						&"training", "Training drills", "Clears, drops, smashes and footwork"
+					)
+				]
+			)
+		&"locals":
+			title = "Local multiplayer"
+			note = "Choose how to play with a second player."
+			items.assign(
+				[
+					Menu.Entry.new(&"local_singles", "Singles", "Head to head"),
+					Menu.Entry.new(&"together", "Doubles together", "Against a CPU pair"),
+					Menu.Entry.new(&"versus", "Doubles versus", "CPU partners")
+				]
+			)
+		_:
+			if page == &"free":
+				menu.trail = "HOME   /   PRACTICE"
+				title = "Free rally"
+				note = "Keep the shuttle in play. No scoring."
+			items.assign(
+				[
+					Menu.Entry.new(&"singles", "Singles", "1 vs 1"),
+					Menu.Entry.new(&"doubles", "Doubles", "Open / Mixed")
+				]
+			)
+	items.append(Menu.Entry.new(&"back", "Back"))
+	menu.show_page(page, title, note, items, PackedStringArray(), focus)
+
+
+static func setup(
+	menu: Menu, options: Options, selection: int, mode: StringName, free := false
+) -> void:
+	menu.trail = "PRACTICE   /   FREE RALLY" if free else "PLAY   /   SINGLE PLAYER"
 	var doubles := mode == &"doubles"
 	var title := "Doubles" if doubles else "Singles"
 	var note := "Choose your opponent and match length"
 	var items: Array[Menu.Entry] = [Menu.Entry.new(&"start", "Start match")]
+	if free:
+		items[0] = Menu.Entry.new(&"practice_rally", "Start rally")
+		note = "Keep the shuttle in play. No scoring."
 	if doubles:
-		note = "You wear mint. Your teammate wears blue."
+		note = "You are Player 1. Your partner is Player 3."
 		items.append(
 			Menu.Entry.new(
 				&"mixed",
@@ -62,22 +122,23 @@ static func setup(menu: Menu, options: Options, selection: int, mode: StringName
 		if options.mixed:
 			title = "Mixed doubles"
 			if options.play_as_woman:
-				note = "You wear blue. Your teammate wears mint."
+				note = "You are Player 3. Your partner is Player 1."
 			items.append(
 				Menu.Entry.new(
 					&"play_as_woman",
 					"Play as",
-					"Woman   /   Blue" if options.play_as_woman else "Man   /   Mint",
+					"Woman   /   Player 3" if options.play_as_woman else "Man   /   Player 1",
 					"Both partners rotate. Profiles influence coverage.",
 					true
 				)
 			)
 	var roster := options.lineup(mode)
-	items.append(
-		Menu.Entry.new(
-			&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
+	if not free:
+		items.append(
+			Menu.Entry.new(
+				&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
+			)
 		)
-	)
 	if not roster[1] or (doubles and not roster[3]):
 		var label := "Opponents" if doubles else "Opponent"
 		if doubles and (roster[1] or roster[3]):
@@ -100,16 +161,13 @@ static func setup(menu: Menu, options: Options, selection: int, mode: StringName
 	if not doubles and roster[1]:
 		note = "%s   vs   %s" % [you, rival]
 	items.append(Menu.Entry.new(&"players", "Players", you, "Choose an athlete for each position."))
-	items.append(
-		Menu.Entry.new(
-			&"practice_rally",
-			"Practice rally",
-			"No score",
-			"Keep the shuttle going. Beat your longest rally."
-		)
-	)
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(mode, title, note, items, PackedStringArray(), selection)
+	for i in roster.size():
+		var role := "CPU"
+		if i == 0:
+			role = "Player 3" if doubles and options.mixed and options.play_as_woman else "Player 1"
+		menu.preview.append(role + "|" + Options.Selection.Roster.player(roster[i]).title)
 
 
 static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
@@ -182,8 +240,8 @@ static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> v
 	rows.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(
 		&"training",
-		"Training",
-		"Eight feeds. Tap on mint to play the shot.",
+		"Training drills",
+		"Eight feeds. Tap on green to play the shot.",
 		rows,
 		PackedStringArray(),
 		selection

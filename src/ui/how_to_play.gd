@@ -16,13 +16,13 @@ const LABELS := [
 
 
 static func shot_keys(action: StringName) -> Array[String]:
-	var mint: int = Shared.ACTIONS[0].find_key(action)
-	var gold: int = Shared.ACTIONS[1].find_key(action)
-	var standard := "Space" if action == &"serve" else "%c" % gold
+	var one: int = Shared.ACTIONS[0].find_key(action)
+	var two: int = Shared.ACTIONS[1].find_key(action)
+	var standard := "Space" if action == &"serve" else "%c" % two
 	return [
 		standard,
-		"Space" if mint == KEY_SPACE else "%c" % mint,
-		"Enter" if gold == KEY_ENTER else "%c" % gold
+		"Space" if one == KEY_SPACE else "%c" % one,
+		"Enter" if two == KEY_ENTER else "%c" % two
 	]
 
 
@@ -33,11 +33,11 @@ static func _key(c: Canvas, key: String, x: float, y: float, tint: Color) -> voi
 	c.center(key, x, y + 5, 16, tint, c.bold)
 
 
-static func _row(c: Canvas, title: String, keys: Array, y: float) -> void:
+static func _row(c: Canvas, title: String, keys: Array, y: float, tints: Array[Color]) -> void:
 	c.label(title, 80, y + 6, 18, Canvas.PAPER)
 	_key(c, keys[0], 389, y, Canvas.PAPER)
-	_key(c, keys[1], 546, y, Canvas.MINT)
-	_key(c, keys[2], 674, y, Canvas.GOLD)
+	_key(c, keys[1], 546, y, tints[0])
+	_key(c, keys[2], 674, y, tints[1])
 
 
 static func _group(c: Canvas, y: float, title: String, rows: Array) -> void:
@@ -48,7 +48,7 @@ static func _group(c: Canvas, y: float, title: String, rows: Array) -> void:
 		c.label(pair[1], 937, y + 6, 16, Canvas.PAPER)
 
 
-static func draw(c: Canvas, browser: bool) -> void:
+static func draw(c: Canvas, browser: bool, swapped: bool, partners: bool) -> void:
 	c.block(0, 0, 1280, 800, Canvas.INK)
 	c.wordmark(54, 50, 19)
 	c.label("How to play", 54, 105, 42, Canvas.PAPER, c.italic)
@@ -67,17 +67,30 @@ static func draw(c: Canvas, browser: bool) -> void:
 	c.label("ON COURT", 80, 187, 15, Canvas.MINT, c.bold)
 	c.center("STANDARD", 389, 187, 15, Canvas.PAPER, c.bold)
 	c.center("SHARED KEYBOARD", 610, 163, 13, Canvas.SOFT, c.bold)
-	c.center("MINT", 546, 187, 15, Canvas.MINT, c.bold)
-	c.center("GOLD", 674, 187, 15, Canvas.GOLD, c.bold)
+	var tints: Array[Color] = [Canvas.MINT, Color("81cdff") if partners else Canvas.GOLD]
+	if swapped:
+		tints.reverse()
+	c.center("PLAYER 2" if swapped else "PLAYER 1", 546, 187, 15, tints[0], c.bold)
+	c.center("PLAYER 1" if swapped else "PLAYER 2", 674, 187, 15, tints[1], c.bold)
 	c.block(80, 202, 638, 1, Canvas.LINE)
-	_row(c, "Move and aim", ["WASD", "WASD", "Arrows"], 228)
-	_row(c, "Aim deep / short", ["W / S", "W / S", "Down / Up"], 270)
-	_row(c, "Sprint", ["Shift", "C", "N"], 312)
+	_row(c, "Move and aim", ["WASD", "WASD", "Arrows"], 228, tints)
+	_row(
+		c,
+		"Aim deep / short",
+		[
+			"W / S",
+			"S / W" if swapped and not partners else "W / S",
+			"Up / Down" if partners or swapped else "Down / Up"
+		],
+		270,
+		tints
+	)
+	_row(c, "Sprint", ["Shift", "C", "N"], 312, tints)
 	for i in ACTIONS.size():
-		_row(c, LABELS[i], shot_keys(ACTIONS[i]), 354 + i * 42)
+		_row(c, LABELS[i], shot_keys(ACTIONS[i]), 354 + i * 42, tints)
 	c.block(80, 635, 638, 1, Canvas.LINE)
 	c.label("Tap serve for a flick. Hold for 0.5 seconds for a high serve.", 80, 665, 17)
-	c.label("Hold a shot to aim. Release when the cue turns mint.", 80, 691, 17)
+	c.label("Hold a shot to aim. Release when the cue turns green.", 80, 691, 17)
 	c.label("For a jump smash, stop in the ring and smash near the peak.", 80, 717, 17)
 	c.block(768, 132, 458, 602, Canvas.NAVY)
 	c.block(768, 132, 458, 3, Canvas.GOLD)
@@ -116,12 +129,16 @@ static func draw(c: Canvas, browser: bool) -> void:
 		]
 	)
 	c.label(
-		(
-			"Standard keys apply online and on separate keyboards. "
-			+ "For local two-player matches, use the pause menu for replay and restart."
-		),
+		"On separate keyboards, aim deep with W on the near court or S on the far court.",
 		54,
-		772,
+		760,
+		16,
+		Canvas.SOFT
+	)
+	c.label(
+		"Use standard keys online and on separate keyboards. Pause to replay locally.",
+		54,
+		784,
 		16,
 		Canvas.SOFT
 	)

@@ -44,6 +44,8 @@ func _check_pack() -> void:
 	)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
 	_serve(court)
 	# A tap can produce a fast flick. Check the rally at the return itself.
 	for tick in 190:
@@ -65,6 +67,8 @@ func _check_pack() -> void:
 	court._physics_process(DT)
 	var reset := court.frame.ready and court.simulation.score == [0, 0]
 	_home()
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
@@ -77,6 +81,8 @@ func _check_pack() -> void:
 	_home()
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	_press(KEY_SPACE)
 	court._physics_process(DT)
@@ -87,6 +93,9 @@ func _check_pack() -> void:
 	_press(KEY_ENTER)
 	var tour := court.competition and court.frame.ready and app.career.rank == 8
 	_home()
+	_press(KEY_UP)
+	_press(KEY_UP)
+	_press(KEY_ENTER)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)

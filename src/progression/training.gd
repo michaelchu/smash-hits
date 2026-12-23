@@ -70,7 +70,7 @@ func _set_up(restart_set := false) -> void:
 	target = Vector3(
 		side * (config.half_width - radius), 0, -minf(depth, config.half_length - radius)
 	)
-	_note = "Miss   •   Swing as the bar reaches mint"
+	_note = "Miss   •   Swing as the bar reaches green"
 
 
 func _feed() -> void:

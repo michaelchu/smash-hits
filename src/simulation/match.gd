@@ -87,12 +87,17 @@ var style: int:
 	get:
 		return _controller.style
 
+# Local doubles uses the same four-seat rules as online doubles.
+# Player 1 is always near. Player 2 occupies the near partner or far opener.
+var local_second := -1
+
 var _flight: Flight
 var _contacts: Contacts
 var _controller: Tactics
 var _feedback_time: float
 var _missed: StringName
 var _single := Command.new()
+var _local_inputs: Array[Command] = [null, null, null, null]
 var _pair: Array[Command] = [null, null]
 var _serve_wait := 0.0
 
@@ -370,14 +375,14 @@ func _finish(result: Rules.Outcome) -> void:
 	if lineup.four_seats:
 		label = "Team A point" if server == HUMAN else "Team B point"
 	elif kind == Kind.VERSUS:
-		label = "Mint point" if server == HUMAN else "Gold point"
+		label = "Point for Player %d" % (server + 1)
 	feedback += "   •   " + label
 	if board.game_over:
 		feedback = "You win" if server == HUMAN else "CPU wins"
 		if lineup.four_seats:
 			feedback = "Team A wins" if server == HUMAN else "Team B wins"
 		elif kind == Kind.VERSUS:
-			feedback = "Mint wins" if server == HUMAN else "Gold wins"
+			feedback = "Player %d wins" % (server + 1)
 		feedback += " the match" if board.winner >= 0 else " the game"
 	if board.changed_ends:
 		feedback += "   •   Change ends"
@@ -411,7 +416,22 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 	step_pair(dt, _single, null)
 
 
+func setup_local_doubles(together: bool) -> void:
+	assert(kind == Kind.DOUBLES)
+	local_second = Lineup.ALLY if together else CPU
+	_local_inputs.fill(null)
+	_local_inputs[HUMAN] = Command.new()
+	_local_inputs[local_second] = Command.new()
+	lineup.set_controls(_local_inputs, board)
+
+
 func step_pair(dt: float, near: Command, far: Command) -> void:
+	if local_second >= 0:
+		assert(near != null and far != null)
+		_local_inputs[HUMAN] = near
+		_local_inputs[local_second] = far
+		step_four(dt, _local_inputs)
+		return
 	_pair[0] = near
 	_pair[1] = far
 	_step(dt, _pair)

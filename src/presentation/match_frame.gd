@@ -19,6 +19,7 @@ var mixed := false
 var human_blue := false
 var dual := false
 var versus := false
+var local_second := -1
 var network_side := -1
 var network_seat := -1
 var active_seats := 0
@@ -208,7 +209,9 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	velocity = game.velocity
 	server = game.server
 	receiver = game.receiver
-	var observer := game.lineup.players[local_seat if local_seat >= 0 else receiver]
+	local_second = game.local_second
+	var focus := game.lineup.assigned if local_second >= 0 else receiver
+	var observer := game.lineup.players[local_seat if local_seat >= 0 else focus]
 	return_queued = (local_seat >= 0 or live) and observer.queue_age >= 0.0
 	swing_pending = observer.swing != &"" and (local_seat >= 0 or game.feedback.is_empty())
 	doubles = game.kind == Simulation.Kind.DOUBLES

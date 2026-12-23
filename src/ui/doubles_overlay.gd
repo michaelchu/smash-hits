@@ -4,7 +4,7 @@ extends "res://src/ui/canvas.gd"
 const Seats := preload("res://src/simulation/seats.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const COLORS := [MINT, GOLD, Color("81cdff"), Color("ff9185")]
-const NAMES := ["You", "Gold", "Azure", "Coral"]
+const Card := preload("res://src/ui/room_card.gd")
 
 var plan := Frame.DoublesPlan.new()
 var _blue := false
@@ -25,8 +25,12 @@ func sync(frame: Frame, camera: Camera3D) -> void:
 	queue_redraw()
 
 
+func _seat(id: int) -> int:
+	return Seats.partner_of(id) if _blue and Seats.team_of(id) == 0 else id
+
+
 func _color(id: int) -> Color:
-	return COLORS[Seats.partner_of(id) if _blue and Seats.team_of(id) == 0 else id]
+	return COLORS[_seat(id)]
 
 
 func _draw() -> void:
@@ -55,7 +59,7 @@ func _team(team: int, y: float) -> void:
 	for id in [team, team + 2]:
 		y += 32
 		_badge(id, Vector2(51, y - 5))
-		label("Mint" if _blue and id == 2 else NAMES[id], 71, y, 14, PAPER, bold)
+		label("You" if id == 0 else Card.PLAYERS[_seat(id)], 69, y, 13, PAPER, bold)
 		label(plan.roles[id], 129, y, 14, SOFT)
 		if id == _owner:
 			block(217, y - 16, 43, 21, _color(id))
@@ -66,4 +70,4 @@ func _badge(id: int, point: Vector2) -> void:
 	draw_circle(point, 12, INK, true, -1, true)
 	var owned := id == _owner
 	draw_circle(point, 10, _color(id), owned, -1 if owned else 2, true)
-	center(str(id + 1), point.x, point.y + 5, 13, INK if owned else _color(id), bold)
+	center(str(_seat(id) + 1), point.x, point.y + 5, 13, INK if owned else _color(id), bold)

@@ -19,6 +19,7 @@ var review_point := Vector2.INF
 var charge_point := Vector2.INF
 var show_contact := false
 var stalled := false
+var local_at := PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 var you_at := Vector2.ZERO
 var call_at := Vector2.ZERO
 
@@ -47,6 +48,13 @@ func _draw() -> void:
 			block((size.x - width) * 0.5, 24, width, 46, PANEL)
 			center(frame.hint, size.x * 0.5, 54, 18, MINT, bold)
 		return
+	if frame.local_second >= 0 and not frame.game_over:
+		for i in 2:
+			var seat := 0 if i == 0 else frame.local_second
+			var at := local_at[i]
+			var tint: Color = Card.COLORS[seat]
+			block(at.x - 17, at.y - 12, 34, 22, PANEL)
+			center("P%d" % (i + 1), at.x, at.y + 5, 14, tint, bold)
 	if frame.network_seat >= 0:
 		_four_overlay()
 	if frame.game_over:
@@ -71,7 +79,7 @@ func _draw() -> void:
 		return
 	if frame.live and frame.jump_queued:
 		return
-	if not frame.hint.is_empty() and frame.hint != frame.result:
+	if frame.summary.is_empty() and not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
 
 
@@ -79,7 +87,7 @@ func _four_overlay() -> void:
 	var seat := frame.network_seat
 	var tint: Color = Card.COLORS[seat]
 	block(24, 176, 252, 32, PANEL)
-	label("YOU   /   " + Card.KITS[seat].to_upper(), 38, 197, 14, tint, bold)
+	label("YOU   /   " + Card.PLAYERS[seat].to_upper(), 38, 197, 14, tint, bold)
 	var width := measure(frame.quality, 14, bold)
 	label(frame.quality, 262 - width, 197, 14, SOFT, bold)
 	if frame.game_over:
@@ -161,9 +169,12 @@ func _drill() -> void:
 		_meter()
 	if not frame.summary.is_empty():
 		var x := size.x * 0.5
-		block(x - 270, 300, 540, 132, PANEL)
+		block(x - 270, 300, 540, 184 if replay_progress < 0 else 132, PANEL)
 		center("Set complete", x, 355, 34, MINT, italic)
 		center(frame.summary, x, 401, 19, PAPER)
+		if replay_progress < 0:
+			block(x - 245, 425, 490, 1, LINE)
+			center("Space to continue     •     Esc to go back", x, 461, 19, MINT, bold)
 
 
 func _meter() -> void:
@@ -196,8 +207,8 @@ func _score_name(side: int) -> String:
 		return first + " / " + other
 	if frame.versus:
 		if not pose.profile_id:
-			first = "MINT" if side == 0 else "GOLD"
-		return first + ("   YOU" if frame.network_side == side else "")
+			first = Card.PLAYERS[side].to_upper()
+		return first + (" · YOU" if frame.network_side == side else "")
 	if pose.profile_id:
 		return first if side == 1 else "YOU · " + first
 	return "YOU" if side == 0 else opponent.to_upper()
@@ -231,12 +242,24 @@ func _score() -> void:
 		var tint := MINT if side == 0 else GOLD
 		var name_text := _score_name(side)
 		block(x, top, 4, 41, tint)
-		if side == serving:
+		if frame.local_second >= 0:
+			center("A" if side == 0 else "B", x + 17, top + 25, 13, tint, bold)
+		elif side == serving:
 			draw_circle(Vector2(x + 18, top + 21), 4.0, tint, true, -1.0, true)
-		if frame.network_seat >= 0:
+		if frame.network_seat >= 0 or frame.local_second >= 0:
 			_pair_score(side, x + 30, top)
 		else:
-			label(name_text, x + 32, top + 28, 19, PAPER, bold, HORIZONTAL_ALIGNMENT_LEFT, 130.0)
+			var font_size := 16 if measure(name_text, 19, bold) > 130 else 19
+			label(
+				name_text,
+				x + 32,
+				top + 28,
+				font_size,
+				PAPER,
+				bold,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				130.0
+			)
 		if frame.versus:
 			var energy := frame.energy(side)
 			var bar := tint if energy >= frame.fatigue_threshold else Color("ff8366")
@@ -249,7 +272,7 @@ func _score() -> void:
 			str(frame.score[side]), x + 225, top + 30, 26, INK if side == serving else PAPER, bold
 		)
 	block(x + 4, y + 73, 194, 1, LINE)
-	if not frame.versus and frame.network_seat < 0:
+	if not frame.versus and frame.network_seat < 0 and frame.local_second < 0:
 		block(x, y + 116, 252, 4, LINE)
 		block(
 			x,
@@ -277,13 +300,15 @@ func _pair_score(team: int, x: float, y: float) -> void:
 		var id := team + 2 * i
 		var pose: Frame.Pose = poses[id]
 		var tint: Color = Card.COLORS[id]
-		var text: String = Card.KITS[id]
+		var text: String = Card.PLAYERS[id]
 		if pose.profile_id:
 			text = Roster.player(pose.profile_id).title.get_slice(" ", 0)
 		if id == frame.network_seat:
 			text = "You"
 		if not frame.active_seats & (1 << id):
 			text = "CPU"
+		if frame.local_second >= 0:
+			text = "Player 1" if id == 0 else ("Player 2" if id == frame.local_second else "CPU")
 		label(text, x, y + 23, 14, tint, bold, HORIZONTAL_ALIGNMENT_LEFT, 65)
 		block(x, y + 30, 60, 3, LINE)
 		block(x, y + 30, pose.energy * 60, 3, tint)
@@ -295,10 +320,16 @@ func _shot() -> void:
 	if frame.ready:
 		block(x, 24, 232, 118, PANEL)
 		wordmark(x + 16, 52, 21)
+		if frame.local_second >= 0:
+			label("LOCAL DOUBLES", x + 18, 82, 15, SOFT, bold)
+			label(
+				"TOGETHER" if frame.local_second == 2 else "VERSUS", x + 18, 116, 18, PAPER, italic
+			)
+			return
 		if frame.network_seat >= 0:
 			label("MIXED DOUBLES" if frame.mixed else "ONLINE DOUBLES", x + 18, 82, 15, SOFT, bold)
 			label(
-				(Card.KITS[frame.server_id] + " serves").to_upper(),
+				(Card.PLAYERS[frame.server_id] + " serves").to_upper(),
 				x + 18,
 				116,
 				18,
@@ -313,13 +344,13 @@ func _shot() -> void:
 				else "SHARED KEYBOARD" if frame.network_side == -1 else "NETWORK"
 			)
 			label(mode, x + 18, 82, 15, SOFT, bold)
-			label("MINT    /    GOLD", x + 18, 116, 18, PAPER, italic)
+			label("PLAYER 1   /   PLAYER 2", x + 18, 116, 16, PAPER, italic)
 			return
 		label(Tactics.STYLES[frame.style], x + 18, 78, 15, PAPER)
 		label(Tactics.LEVELS[frame.difficulty], x + 18, 102, 15, PAPER)
 		if frame.mixed:
 			label(
-				"MIXED    /    YOU IN " + ("BLUE" if frame.human_blue else "MINT"),
+				"MIXED    /    PLAYER %d" % (3 if frame.human_blue else 1),
 				x + 18,
 				126,
 				13,
@@ -355,6 +386,8 @@ func _hint() -> void:
 	var width := measure(frame.hint, 18, bold) + 42
 	var side := frame.hint_side()
 	var tint := MINT if side == 0 else GOLD
+	if frame.local_second >= 0 and side >= 0:
+		tint = Card.COLORS[frame.assigned]
 	block(x - width * 0.5, y - 20, width, 40, tint if side >= 0 else PANEL)
 	center(frame.hint, x, y + 7, 18, INK if side >= 0 else PAPER, bold)
 
@@ -387,8 +420,8 @@ func _result() -> void:
 		return
 	block(x - 204, 300, 408, 1, LINE)
 	label("MATCH TOTALS", x - 194, 332, 14, SOFT, bold)
-	center("MINT", x + 87, 332, 14, MINT, bold)
-	center("GOLD", x + 165, 332, 14, GOLD, bold)
+	center("TEAM A" if frame.doubles else "PLAYER 1", x + 87, 332, 13, MINT, bold)
+	center("TEAM B" if frame.doubles else "PLAYER 2", x + 165, 332, 13, GOLD, bold)
 	var rows := {
 		METRIC.WINNERS: "Winners",
 		METRIC.FORCED: "Forced errors",

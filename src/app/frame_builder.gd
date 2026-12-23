@@ -15,8 +15,11 @@ var simulation: Simulation
 var _charge_forecast: ChargeForecast
 var _prompts: Prompts
 
+var _swapped := false
 
-func _init(game: Simulation, dual := false) -> void:
+
+func _init(game: Simulation, dual := false, swapped := false) -> void:
+	_swapped = swapped
 	simulation = game
 	_charge_forecast = ChargeForecast.new(game.config)
 	_prompts = Prompts.new(game, _charge_forecast)
@@ -55,6 +58,8 @@ func capture(
 
 func _capture_jump(frame: Frame, link: Session) -> void:
 	var side := link.side if link else simulation.receiver
+	if simulation.local_second >= 0:
+		side = simulation.lineup.assigned
 	if (
 		simulation.waiting
 		or simulation.receiver != Seats.team_of(side)
@@ -76,7 +81,7 @@ func _capture_jump(frame: Frame, link: Session) -> void:
 
 
 func _capture_charge(frame: Frame, link: Session) -> void:
-	var shared := frame.versus and not link and not frame.dual
+	var shared := (frame.versus or frame.local_second >= 0) and not link and not frame.dual
 	if simulation.serve_input == Simulation.ServeInput.AIMING:
 		var server := simulation.server_id
 		if link and link.side != server:
@@ -93,7 +98,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		frame.charging = true
 		frame.charge_key = _charge_key(
 			&"drop" if simulation.serve_short and not simulation.flicking() else &"hit",
-			server if shared else -1
+			_device(server) if shared else -1
 		)
 		frame.charge_target = _charge_forecast.predict(simulation, server)
 		frame.charge_ready = (
@@ -102,6 +107,10 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		)
 		return
 	var side := link.side if link is Four else simulation.receiver
+	if frame.local_second >= 0:
+		side = frame.assigned
+		if not simulation.lineup.players[side].human_controlled:
+			return
 	if simulation.waiting or (link and Seats.team_of(link.side) != simulation.receiver):
 		return
 	var feet := simulation.lineup.players[side]
@@ -111,7 +120,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	if feet.charge_time < feet.charge_threshold:
 		return
 	frame.charging = true
-	frame.charge_key = _charge_key(feet.charge_shot, side if shared else -1)
+	frame.charge_key = _charge_key(feet.charge_shot, _device(side) if shared else -1)
 	frame.charge = feet.charge_ratio
 	var lead := link.input_delay if link else 0.0
 	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
@@ -120,6 +129,10 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		frame.charge_target.is_finite()
 		and _charge_forecast.seconds <= lead + window - Simulation.MAX_INTERVAL
 	)
+
+
+func _device(seat: int) -> int:
+	return int(seat != 0) ^ int(_swapped)
 
 
 func _charge_key(shot: StringName, shared_side: int) -> String:

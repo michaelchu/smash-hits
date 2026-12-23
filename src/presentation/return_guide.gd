@@ -56,14 +56,13 @@ static func cue_color(frame: Frame, state: Phase) -> Color:
 
 func sync(frame: Frame) -> void:
 	var side := frame.network_side if frame.versus or frame.network_seat >= 0 else 0
-	if (
-		not enabled
-		or not frame.live
-		or (side >= 0 and frame.receiver != side)
-		or (
-			frame.assigned != frame.network_seat if frame.network_seat >= 0 else frame.assigned == 2
-		)
-	):
+	var covered := (
+		frame.assigned != frame.network_seat if frame.network_seat >= 0 else frame.assigned == 2
+	)
+	if frame.local_second >= 0:
+		side = -1
+		covered = frame.assigned not in [0, frame.local_second]
+	if not enabled or not frame.live or (side >= 0 and frame.receiver != side) or covered:
 		reset()
 		return
 	var feet := frame.receiver_position()

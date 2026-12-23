@@ -1,6 +1,6 @@
 # Play Smash Hits in a browser
 
-Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** twice to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
+Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
 
 Singles, doubles, mixed doubles, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
 

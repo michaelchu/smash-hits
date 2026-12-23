@@ -35,6 +35,8 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | `src/simulation/return_target.gd` | Forecast the return circle, opening and landing at launch and after a tape deflection. |
 | `src/presentation/return_guide.gd` | Draw the circle and timing cue from copied match state. |
 
+Local doubles maps two commands to four seats using the same simulation as a private doubles room. Player 1 occupies seat 0 and Player 2 occupies seat 2 for partners or seat 1 for opponents. The other seats receive null commands for CPU control. Keyboard assignment is independent of athlete selection and the match controller keeps it across restarts.
+
 The Mac two-keyboard controller needs physical device identity, which the game’s merged keyboard events lack. This is a platform integration. The [native helper](../tools/macos/keyboards.m) matches keyboard collections across transports and assigns the first two distinct Space presses. It sends only pairing status and game key transitions over a private pipe while the game is frontmost. It stores no keystrokes on disk. The [controller](../src/controllers/two_keyboards.gd) keeps separate held keys and shot buffers, clears them during menus and replay, and feeds the same local two-player simulation. The shell stops the helper when leaving the mode.
 
 ## Service timing
@@ -63,7 +65,7 @@ A caller driving the match at 60 Hz gets two bounded intervals. A net or racket 
 
 [Network play](network.md) passes both sides through the same command decoder. The host supplies a seed and format. Online singles uses a same-origin WebSocket relay for room membership, ordered records and rematch votes. The relay never simulates a point. The guest camera and input axes turn together, keeping the simulation in host coordinates. LAN peers continue to use TCP and a shared camera orientation. Both peers stop at a missing frame and can catch up once it arrives. A state mismatch ends the session. Only visible flight and public movement inform the delayed shot prompt.
 
-[Online doubles](network.md#online-doubles) uses a separate /doubles endpoint. The server owns seats, settings, the seed, readiness, the order of frames, reconnect tickets and rematch votes. Each client runs the same `step_four` call with athlete IDs in mint, gold, blue, coral order. An empty command is a human standing still. A null slot enables the seeded CPU. Only the presentation layer rotates Team B’s camera and translates local input into shared court coordinates. Player-specific guides read from the local seat. The simulator owns partner calls, handoffs, service and score.
+[Online doubles](network.md#online-doubles) uses a separate /doubles endpoint. The server owns seats, settings, the seed, readiness, the order of frames, reconnect tickets and rematch votes. Each client runs the same `step_four` call with athlete IDs in Player 1 through Player 4 order. An empty command is a human standing still. A null slot enables the seeded CPU. Only the presentation layer rotates Team B’s camera and translates local input into shared court coordinates. Player-specific guides read from the local seat. The simulator owns partner calls, handoffs, service and score.
 
 The [Mac build](packaging.md) stages only the game, assets and project data, then verifies the exported pack independently of the checkout. The editor cache, tests, Blender sources and save files stay outside the app.
 

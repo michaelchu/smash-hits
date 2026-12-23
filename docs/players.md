@@ -1,6 +1,6 @@
 # Player profiles
 
-In **Play singles** or **Play doubles**, open **Players**. Use left and right on **Position** to pick a team slot, then on **Player** to browse athletes. **Save lineup** applies the whole team. Esc discards edits. The colored tiles show both teams and the selected slot. Mixed lineups filter each position, and a named player can only occupy one slot on this screen.
+In **Play → Single player → Singles** or **Play → Single player → Doubles**, open **Players**. Use left and right on **Position** to pick a team slot, then on **Player** to browse athletes. **Save lineup** applies the whole team. Esc discards edits. The colored tiles show both teams and the selected slot. Mixed lineups filter each position, and a named player can only occupy one slot on this screen.
 
 **Classic** keeps the original movement, shot handling and full energy on every point. Try Eli for a steep attack, Rin for a long rally, or Jae for a tight reply at the tape. You still need to reach the shuttle, aim and time the release. Choosing a name on the CPU side selects their style. Difficulty remains a separate choice.
 
@@ -33,7 +33,7 @@ The AI uses the same profile motion settings as the simulated player. Style sets
 
 Lineups are saved per mode in settings. Open doubles and each mixed role remember separate selections. Training and World Tour have a **Player profile** row. The first recorded result in a Tour season locks the athlete until the next season. Maya fills the chosen rival's draw position. Classic keeps the original seven opponents.
 
-Under **Multiplayer → Players**, choose your own online athlete and the second local player. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
+Under **Play → Online multiplayer → Players**, choose your own online athlete and the second local player. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
 
 The [lineup selector](../src/players/selection.gd) filters both local and online choices. Online mixed doubles uses the same seat order as the local mixed lineup with a man in seat 0. Classic can occupy multiple seats. After changing the roster or mixed eligibility, run `godot --headless --script tools/relay/generate_roster.gd` from the project root and commit the generated Go seat masks with the roster. The profile tests check the generated file against every profile and seat.
 

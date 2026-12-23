@@ -13,7 +13,7 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 
 In **Smashes**, press L while running inside the circle to plant your feet. **Get set** means you can prepare a charge. Tap or release L on **NOW · Jump smash** as the shuttle approaches its peak. Release S and aim with A or D for a straight smash. **Ground smash** means the jump window has closed and you can still swing from the floor. Either smash can score.
 
-The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint. During a feed, tap or hold the shot key listed in How to play. Release on mint to practice a charged shot. Space chooses a shot automatically. The small marker forecasts your landing. The larger gold ring remains the drill target. Press **R** to reset a drill. **Space** repeats a completed set.
+The first three drills start each feed at centre court. Footwork carries your position into the next feed, so start recovering as soon as you strike. The [singles movement controls](movement.md) still apply, including Shift to sprint. During a feed, tap or hold the shot key listed in How to play. Release on mint to practice a charged shot. Space chooses a shot automatically. The small marker forecasts your landing. The larger gold ring remains the drill target. Press **R** to reset a drill. **Space** repeats a completed set. **Esc** returns to the drill list.
 
 ## Reading your results
 

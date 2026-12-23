@@ -31,7 +31,7 @@ func run(check: Callable, root: Window) -> bool:
 	var far := _return(court, [KEY_RIGHT, KEY_DOWN], KEY_J, true)
 	check.call(
 		far.is_equal_approx(Vector3(deep.x, deep.y, -deep.z)),
-		"Gold aims deep toward the bottom of the screen"
+		"Player 2 aims deep toward the bottom of the screen"
 	)
 	_serve_aim(check, court)
 	_recover(check, court)

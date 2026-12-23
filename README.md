@@ -8,18 +8,20 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 ## Start a rally
 
-[Play Smash Hits](https://smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. For online singles, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
+[Play Smash Hits](https://smash-hits.fly.dev/). Click **Play now** and press **Enter** four times for singles. For online singles, select **Play → Online multiplayer → Singles → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Play → Online multiplayer → Singles → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
 
-For **Practice rally**, open **Play singles** or **Play doubles**, choose your players and select **Practice rally**. CPU players aim clears and lifts toward the middle. In doubles, opponents feed your lane and can play a drop when you move up. The shot count includes the serve. Service rotates normally, but there is no score limit. Restart to reset your best rally.
+Open **Practice → Free rally**, choose **Singles** or **Doubles**, pick your players and select **Start rally**. CPU players aim clears and lifts toward the middle. In doubles, opponents feed your lane and can play a drop when you move up. The shot count includes the serve. Service rotates normally, but there is no score limit. Restart to reset your best rally.
 
-For [online doubles](docs/network.md#online-doubles), choose **Multiplayer → Online doubles → Create room**. Friends join from the same doubles menu with your code. Choose seats, then everyone selects **Ready up**. The host selects **Start match**. A CPU takes any remaining seat.
+For [local doubles](docs/network.md#local-doubles), choose **Play → Local multiplayer**. Choose **Doubles together** or **Doubles versus** and pick an athlete for each keyboard. On Mac, **Controls** switches between one shared keyboard and two separate keyboards.
+
+For [online doubles](docs/network.md#online-doubles), choose **Play → Online multiplayer → Doubles → Create room**. Friends join from the same doubles menu with your code. Choose seats, then everyone selects **Ready up**. The host selects **Start match**. A CPU takes any remaining seat.
 
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.
 
-1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
+1. Press **Enter** four times to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** for a flick, hold it for 0.5 seconds and release for a high serve, or use **K** for a short serve. Hold either key, aim with **WASD**, then release to serve at the marker. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.
 3. Inside the return circle, tap a shot or release a charge to queue it. A solid mint ring means the shot will wait for contact while you stay inside. Better timing gives you a stronger return. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For fast drives and smashes, [move toward the line and tap Space](docs/game-design.md#timing-a-hit) to defend. For a short drop, tap **Space** to return or **J** to lift. Hold **W** to approach from farther back. Near the net you can stand still and hit on key-down.
-4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
+4. Press **Esc** to pause. If you need more time to learn the swing, choose **Practice → Training drills → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 
 ## Controls
 
@@ -54,10 +56,10 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 
 - **[Players](docs/players.md)** lets you choose eight named athletes or Classic. In match setup, open **Players**, choose a position and player, then **Save lineup**.
 - **[Singles](docs/opponents.md#singles)** offers five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). Watch for a fast drop if you stay deep. On Normal and Hard, the CPU learns which corners give you trouble during the match.
-- **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Lineup → Mixed** to play as the woman in blue or the man in mint. Your teammate covers the net when you attack from the back and defends beside you after a lift.
+- **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Lineup → Mixed** to play as Player 3 (woman) or Player 1 (man). Your teammate covers the net when you attack from the back and defends beside you after a lift.
 - **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
-- **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. On Mac, [Two keyboards](docs/network.md#two-keyboards-on-mac) lets both players use WASD and identical shot keys. Singles also supports sharing a keyboard or playing over a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
+- **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. On Mac, [Two keyboards](docs/network.md#two-keyboards-on-mac) lets both players use WASD and identical shot keys. Singles and doubles support a shared keyboard. Singles also supports a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
 
 ## Develop on macOS
 

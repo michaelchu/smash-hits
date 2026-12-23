@@ -24,6 +24,9 @@ func run(check: Callable, root: Window) -> bool:
 	_charge(check)
 	_duel(check)
 	_menus(check, root)
+	for dual: bool in [false, true]:
+		for together: bool in [false, true]:
+			_doubles(check, root, dual, together)
 	return true
 
 
@@ -92,7 +95,7 @@ func _charge(check: Callable) -> void:
 	shared.capture(up)
 	check.call(
 		shared.command(0).action == &"release" and shared.command(1).action == &"hold",
-		"Mint can release while Gold keeps charging"
+		"Player 1 can release while Player 2 keeps charging"
 	)
 	shared.capture(_key(KEY_F))
 	shared.capture(_key(KEY_L))
@@ -121,7 +124,7 @@ func _duel(check: Callable) -> void:
 	var idle := Command.new()
 	var serve := Command.new(Vector2.ZERO, 0.0, &"serve")
 	game.step_pair(DT, idle, serve)
-	check.call(game.waiting, "Gold cannot serve on Mint's turn")
+	check.call(game.waiting, "Player 2 cannot serve on Player 1's turn")
 	game.step_pair(DT, serve, idle)
 	var hit := false
 	for tick in 260:
@@ -134,17 +137,20 @@ func _duel(check: Callable) -> void:
 			break
 	check.call(
 		hit and game.hitter == 1 and game.velocity.x < 0 and game.velocity.z > 0,
-		"Gold can return a serve without tactical AI"
+		"Player 2 can return a serve without tactical AI"
 	)
 	for tick in 450:
 		game.step_pair(DT, idle, idle)
-	check.call(game.score == [0, 1] and game.server == 1, "Unreturned Gold clear transfers service")
+	check.call(
+		game.score == [0, 1] and game.server == 1,
+		"An unreturned clear by Player 2 transfers service"
+	)
 	game.step_pair(DT, serve, idle)
-	check.call(game.waiting, "Mint cannot serve on Gold's turn")
+	check.call(game.waiting, "Player 1 cannot serve on Player 2's turn")
 	game.step_pair(game.config.service_windup.y, idle, Command.new(Vector2.ZERO, 0, &"drop"))
 	check.call(
 		game.serving and game.hitter == 1 and game.launch_speed < 20,
-		"Gold can choose short service"
+		"Player 2 can choose short service"
 	)
 	var a := game.human
 	var b := game.cpu
@@ -174,6 +180,7 @@ func _menus(check: Callable, root: Window) -> void:
 		"Enter a private address offline"
 	)
 	app._input(_key(KEY_ESCAPE))
+	app._choose(&"locals", 1)
 	app._input(_key(KEY_ENTER))
 	app._input(_key(KEY_ENTER))
 	var court := app.court
@@ -187,14 +194,14 @@ func _menus(check: Callable, root: Window) -> void:
 		court._physics_process(DT)
 	check.call(
 		court.frame.aiming_serve and court.frame.charge_key == "SPACE" and court.frame.strokes == 0,
-		"Mint can hold service beyond the windup"
+		"Player 1 can hold service beyond the windup"
 	)
 	var release := _key(KEY_SPACE)
 	release.pressed = false
 	court._unhandled_input(release)
 	for tick in roundi(court.simulation.serve_remaining / DT):
 		court._physics_process(DT)
-	check.call(court.frame.live and court.frame.strokes == 1, "Mint starts a local match")
+	check.call(court.frame.live and court.frame.strokes == 1, "Player 1 starts a local match")
 	app._input(_key(KEY_ESCAPE))
 	check.call(
 		app.menu.page == &"pause" and not court.is_physics_processing(), "Local match can pause"
@@ -241,7 +248,7 @@ func _dual(check: Callable, root: Window) -> void:
 	app.career_path = ""
 	root.add_child(app)
 	var court := app.court
-	keys.state = App.Dual.State.MINT
+	keys.state = App.Dual.State.PLAYER_1
 	court.dual = keys
 	app._pair_page()
 	app._input(_key(KEY_SPACE))
@@ -250,7 +257,7 @@ func _dual(check: Callable, root: Window) -> void:
 	app._physics_process(DT)
 	check.call(
 		app.menu.paired_count == 1 and app.menu.rows[0].id == &"back",
-		"Show Gold's turn before offering Start"
+		"Show Player 2's turn before offering Start"
 	)
 	keys.status = 2
 	app._physics_process(DT)
@@ -277,7 +284,7 @@ func _dual(check: Callable, root: Window) -> void:
 			break
 	check.call(
 		court.frame.strokes >= 2 and game.hitter == 1,
-		"Mint serves and Gold clears on separate keyboards"
+		"Player 1 serves and Player 2 clears on separate keyboards"
 	)
 	app._input(_key(KEY_ESCAPE))
 	app._choose(&"restart", 1)
@@ -302,5 +309,123 @@ func _dual(check: Callable, root: Window) -> void:
 	app._input(_key(KEY_ENTER))
 	check.call(
 		court.is_physics_processing() and court.simulation == game, "Re-pair resumes the same match"
+	)
+	app.free()
+
+
+func _doubles(check: Callable, root: Window, dual: bool, together: bool) -> void:
+	var app := Main.instantiate() as App
+	app.settings_path = ""
+	app.career_path = ""
+	root.add_child(app)
+	var court := app.court
+	app._choose(&"play", 1)
+	app._choose(&"locals", 1)
+	app._choose(&"together" if together else &"versus", 1)
+	if dual:
+		app._choose(&"dual", 1)
+	check.call(app.menu.page == (&"dual" if dual else &"local"), "Correct keyboard setup")
+	app._choose(&"first_keys", 1)
+	app._choose(&"second_keys", 1)
+	app._choose(&"swap_keys", 1)
+	check.call(
+		app.menu.rows[2].value == "Teo Park" and app.menu.rows[3].value == "Rin Vale",
+		"Swap keyboards preserves distinct player choices"
+	)
+	var second := 2 if together else 1
+	check.call(
+		app.menu.preview[second] == "Player 2|Teo Park", "Court places Player 2 on the correct team"
+	)
+	if dual:
+		court.dual = TestKeys.new()
+		court.dual.receive(1)
+		court.dual.receive(2)
+		app._pair_page()
+		check.call(
+			app.menu.pair_labels[0].begins_with("Player 2"),
+			"Pairing order follows swapped controls"
+		)
+	app._choose(&"start_local", 1)
+	var game := court.simulation
+	check.call(
+		court.frame.doubles and court.frame.local_second == second and not court.link,
+		"Local doubles starts offline"
+	)
+	for id in 4:
+		var feet := game.lineup.players[id]
+		check.call(
+			(
+				feet.human_controlled == (id in [0, second])
+				and feet.stats.id == (1 if id == 0 else (2 if id == second else 0))
+			),
+			"Only selected seats are human"
+		)
+	# First device controls Player 2 after the swap.
+	if dual:
+		court.dual.receive(0x96)
+	else:
+		court._unhandled_input(_key(KEY_SPACE))
+	court._physics_process(DT)
+	check.call(game.waiting, "Only the designated server may start")
+	if dual:
+		court.dual.receive(0x86)
+		court.dual.receive(0xb6)
+	else:
+		var release := _key(KEY_SPACE)
+		release.pressed = false
+		court._unhandled_input(release)
+		court._unhandled_input(_key(KEY_ENTER))
+	for tick in 6:
+		court._physics_process(DT)
+	check.call(
+		court.frame.aiming_serve and court.frame.charge_key == ("SPACE" if dual else "ENTER"),
+		"Swapped serve uses the correct keyboard"
+	)
+	if dual:
+		court.dual.receive(0xa6)
+	else:
+		var release := _key(KEY_ENTER)
+		release.pressed = false
+		court._unhandled_input(release)
+	for tick in 160:
+		court._physics_process(DT)
+		if game.strokes > 0:
+			break
+	check.call(
+		game.hitter == 0 and court.view.guide.visible == (not together),
+		"Guide follows the human receiver only"
+	)
+	if dual:
+		court.dual.receive(0x91)
+		court.dual.receive(0xb0)
+	else:
+		court._unhandled_input(_key(KEY_D))
+		court._unhandled_input(_key(KEY_LEFT))
+	for tick in 5:
+		court._physics_process(DT)
+	check.call(
+		game.human_feet.velocity.x < 0 and game.lineup.players[second].velocity.x > 0,
+		"Both humans move independently"
+	)
+	court.restart()
+	check.call(
+		court.frame.ready and court.swapped_keys and game.local_second == second,
+		"Restart retains local seats and devices"
+	)
+	game.board.award(1)
+	game.board.award(0)
+	if not together:
+		game.board.award(1)
+	game.reset_point()
+	check.call(game.server_id == second, "Service rotates to Player 2")
+	if dual:
+		court.dual.receive(0x96)
+	else:
+		court._unhandled_input(_key(KEY_SPACE))
+	for tick in 4:
+		court._physics_process(DT)
+	check.call(
+		court.frame.aiming_serve and court.frame.charge_key == "SPACE",
+		"Player 2 can aim a serve from either team"
 	)
 	app.free()

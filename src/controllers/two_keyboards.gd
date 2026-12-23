@@ -1,11 +1,11 @@
 extends RefCounted
 
-enum State { MINT, GOLD, READY, PERMISSION, LOST, MISSING }
+enum State { PLAYER_1, PLAYER_2, READY, PERMISSION, LOST, MISSING }
 const Human := preload("res://src/controllers/human.gd")
 const Command := preload("res://src/simulation/player_command.gd")
 const SHOTS := [&"serve", &"clear", &"drop", &"smash", &"drive", &"slice"]
 
-var state := State.MINT
+var state := State.PLAYER_1
 var _process: Dictionary = {}
 var _held: Array[int] = [0, 0]
 var _buttons: Array[Human.Buttons] = [Human.Buttons.new(), Human.Buttons.new()]
@@ -22,7 +22,7 @@ func open() -> void:
 		state = State.MISSING
 		return
 	_process = OS.execute_with_pipe(path, [], false)
-	state = State.LOST if _process.is_empty() else State.MINT
+	state = State.LOST if _process.is_empty() else State.PLAYER_1
 
 
 func close() -> void:
@@ -55,7 +55,7 @@ func receive(byte: int) -> void:
 	if byte < 128:
 		match byte:
 			1:
-				state = State.GOLD
+				state = State.PLAYER_2
 			2:
 				state = State.READY
 			3:

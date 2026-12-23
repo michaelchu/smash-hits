@@ -93,8 +93,8 @@ func _init(
 		controllers[1].configure_singles(players[1], players[0])
 
 
-## Named pairs compare skills. Classic mixed teams favor Azure and Gold. IDs stay
-## attached to the controls, even when the human chooses Azure.
+## Named pairs compare skills. Classic mixed teams favor Players 3 and 2 at the net. IDs stay
+## attached to the controls, even when the human chooses Player 3.
 func net_specialist(team: int) -> int:
 	var first := players[team].stats.id
 	var second := players[team + 2].stats.id

@@ -18,6 +18,8 @@ func run(check: Callable, root: Window) -> bool:
 		app.menu.page == &"home" and not court.is_physics_processing(), "Title holds the court"
 	)
 	_press(KEY_ENTER)
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
 	check.call(app.menu.page == &"singles", "Keyboard opens singles setup")
 	_press(KEY_DOWN)
 	_press(KEY_LEFT)
@@ -72,10 +74,12 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_ENTER)
 	check.call(app.menu.page == &"home", "Main menu restores title presentation")
 	var click := InputEventMouseButton.new()
-	click.position = Vector2(app.menu.LEFT + 28, app.menu.FIRST + app.menu.ROW * 2 + 15)
+	click.position = Vector2(app.menu.LEFT + 28, app.menu.FIRST + app.menu.ROW + 15)
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	app._input(click)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
 	_press(KEY_UP)
 	_press(KEY_UP)
 	_press(KEY_LEFT)
@@ -93,9 +97,20 @@ func run(check: Callable, root: Window) -> bool:
 		court.frame.live and court.frame.drill == 0 and court.frame.hint.contains("Watch"),
 		"Training serves a live feed"
 	)
+	for attempt in 2:
+		for tick in 800:
+			court._physics_process(0.1)
+			if court.training.complete:
+				break
+		check.call(not court.frame.summary.is_empty(), "Completed set offers practice controls")
+		if attempt == 0:
+			_press(KEY_SPACE)
+			court._physics_process(DT)
+			check.call(court.frame.live and court.frame.summary.is_empty(), "Space repeats the set")
 	_press(KEY_ESCAPE)
-	_press(KEY_UP)
-	_press(KEY_ENTER)
+	check.call(app.menu.page == &"training", "Esc returns to drills after the set")
+	_press(KEY_ESCAPE)
+	_press(KEY_ESCAPE)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
 	check.call(app.menu.page == &"tour" and app.career.rank == 8, "Tour opens from the title")
@@ -150,6 +165,9 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_UP)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	_press(KEY_ENTER)
 	check.call(
 		(
 			app.mode == &"doubles"
@@ -197,6 +215,9 @@ func _mixed(app: Game, check: Callable) -> void:
 	var mint := actors._human
 	var blue := actors._ally
 	_press(KEY_ENTER)
+	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
 	_press(KEY_DOWN)
 	_press(KEY_RIGHT)
 	check.call(
@@ -217,7 +238,7 @@ func _mixed(app: Game, check: Callable) -> void:
 			and actors._human == blue
 			and actors._ally == mint
 		),
-		"Blue plays as the human with a mint partner"
+		"Player 3 plays with Player 1"
 	)
 	_press(KEY_SPACE)
 	for tick in 255:
@@ -245,7 +266,7 @@ func _mixed(app: Game, check: Callable) -> void:
 	app._choose(&"start", 1)
 	check.call(
 		court.frame.mixed and actors._human == mint and blue.visible,
-		"Mint can play with blue in mixed doubles"
+		"Player 1 can play with Player 3 in mixed doubles"
 	)
 	app._home()
 	app._choose(&"singles", 1)
@@ -257,10 +278,12 @@ func _mixed(app: Game, check: Callable) -> void:
 func _practice_rally(app: Game, check: Callable) -> void:
 	var court := app.court
 	for mode: StringName in [&"singles", &"doubles", &"doubles"]:
+		app._choose(&"practice", 1)
+		app._choose(&"free", 1)
 		app._choose(mode, 1)
-		_press(KEY_UP)
-		_press(KEY_UP)
 		check.call(app.menu.rows[app.menu.selected].id == &"practice_rally", "Practice entry")
+		for row in app.menu.rows:
+			check.call(row.id != &"format", "No scoring controls during free rally")
 		_press(KEY_ENTER)
 		var game := court.simulation
 		check.call(
@@ -284,6 +307,9 @@ func _practice_rally(app: Game, check: Callable) -> void:
 			court.frame.best_rally >= 2 and court.frame.strokes == 0,
 			"Best rally survives a new serve"
 		)
+		_press(KEY_ESCAPE)
+		check.call(app.menu.page == &"pause", "Esc still pauses between free rallies")
+		_press(KEY_ESCAPE)
 		for rally in 35:
 			game.board.award(0)
 		check.call(
@@ -322,6 +348,7 @@ func _shared_controls(app: Game, check: Callable) -> void:
 		"A mouse click in the address field keeps keyboard focus"
 	)
 	_press(KEY_ESCAPE)
+	app._choose(&"locals", 1)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	_press(KEY_SPACE)
@@ -411,15 +438,13 @@ func _browser(root: Window, check: Callable) -> void:
 	app._choose(&"multiplayer", 1)
 	check.call(
 		(
-			app.menu.rows.size() == 6
-			and app.menu.rows[0].id == &"local"
-			and app.menu.rows[1].id == &"create_room"
-			and app.menu.rows[2].id == &"join_room"
-			and app.menu.rows[3].id == &"online_doubles"
-			and app.menu.rows[4].id == &"players"
-			and app.menu.rows[5].id == &"back"
+			app.menu.rows.size() == 4
+			and app.menu.rows[0].id == &"online_singles"
+			and app.menu.rows[1].id == &"online_doubles"
+			and app.menu.rows[2].id == &"players"
+			and app.menu.rows[3].id == &"back"
 		),
-		"Web multiplayer offers private rooms, local play and profiles without LAN actions"
+		"Web offers private rooms without LAN"
 	)
 	app._choose(&"host", 1)
 	check.call(
@@ -427,9 +452,10 @@ func _browser(root: Window, check: Callable) -> void:
 	)
 	_doubles_room(app, check)
 	_private_rooms(app, check)
+	app._choose(&"locals", 1)
 	_press(KEY_ENTER)
 	check.call(
-		app.menu.rows[2].id == &"help" and app.menu.details.is_empty(),
+		app.menu.rows[-2].id == &"help" and app.menu.details.is_empty(),
 		"Shared controls are available in How to play"
 	)
 	_press(KEY_ENTER)
@@ -482,6 +508,10 @@ func _doubles_room(app: Game, check: Callable) -> void:
 		app.menu.subtitle.contains("doubles"), "Joining a doubles game uses its own code entry"
 	)
 	_press(KEY_ESCAPE)
+	check.call(
+		app.menu.page == &"doubles_online" and app.menu.selected == 1,
+		"Back restores Join room in online doubles"
+	)
 	var room := Game.Court.Four.new()
 	room.online = true
 	room.room_code = "FEATHR"
@@ -521,17 +551,18 @@ func _doubles_room(app: Game, check: Callable) -> void:
 	)
 	_press(KEY_ESCAPE)
 	check.call(
-		room.ended and not app.lobby.link and app.menu.page == &"multiplayer",
+		room.ended and not app.lobby.link and app.menu.page == &"doubles_online",
 		"Leaving closes the room"
 	)
 
 
 func _private_rooms(app: Game, check: Callable) -> void:
+	_press(KEY_ESCAPE)
 	app._choose(&"players", 1)
 	_press(KEY_RIGHT)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
-	_press(KEY_DOWN)
+	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	var name := Game.Menu.Roster.player(app.lobby.athlete).title
 	check.call(
@@ -551,7 +582,6 @@ func _private_rooms(app: Game, check: Callable) -> void:
 		"Changing the room format stays in online setup"
 	)
 	_press(KEY_ESCAPE)
-	_press(KEY_DOWN)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)

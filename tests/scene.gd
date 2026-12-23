@@ -54,7 +54,7 @@ func run(check: Callable, root: Window) -> bool:
 	)
 	check.call(root.get_camera_3d() != null, "Match camera is active")
 	var hud: Court.MatchView.MatchHud = court.view._hud
-	for winner: String in ["You win", "CPU wins", "Mint wins", "Gold wins"]:
+	for winner: String in ["You win", "CPU wins", "Player 1 wins", "Player 2 wins"]:
 		var result := winner + " the game   •   Change ends"
 		check.call(
 			hud.measure(result, hud._result_size(result), hud.italic) <= 420,
@@ -285,14 +285,26 @@ func _angles(check: Callable, court: Court) -> void:
 func _versus(check: Callable, court: Court) -> void:
 	var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS)
 	court.start(game)
+	check.call(
+		(
+			court.frame.hint == "Player 1 serves"
+			and court.view._hud._score_name(0) == "PLAYER 1"
+			and court.view._hud._score_name(1) == "PLAYER 2"
+		),
+		"Player numbers agree across serve cue and scoreboard"
+	)
 	_keys([KEY_SPACE], true)
 	for tick in 176 + SERVE_TICKS:
 		if tick == 60:
 			_keys([KEY_SPACE], false)
 		court._physics_process(DT)
 	check.call(
-		court.frame.hint_side() == 1 and court.frame.hint.contains("Smash"),
-		"Shared Gold gets a highlighted smash while the contact is high"
+		(
+			court.frame.hint_side() == 1
+			and court.frame.hint.begins_with("PLAYER 2")
+			and court.frame.hint.contains("Smash")
+		),
+		"Shared Player 2 gets a highlighted smash while the contact is high"
 	)
 
 	# Reuse the same frame on each side of an offline session. A shot
@@ -313,7 +325,7 @@ func _versus(check: Callable, court: Court) -> void:
 	)
 	check.call(
 		court.frame.energy(0) == 0.84 and court.frame.energy(1) == 0.23,
-		"Guest scoreboard tracks separate Mint and Gold energy"
+		"Guest scoreboard tracks separate Player 1 and Player 2 energy"
 	)
 	peer.side = 0
 	court.start(game, null, peer)
@@ -334,13 +346,13 @@ func _versus(check: Callable, court: Court) -> void:
 			and not court.frame.hint.contains("Slice")
 			and not court.frame.hint.contains("Smash")
 		),
-		"Shared Gold's low return offers the correct stroke types"
+		"Shared Player 2's low return offers the correct stroke types"
 	)
 	_tap(court, KEY_J)
 	court._physics_process(DT)
 	check.call(
 		game.cpu_feet.stroke == &"lift" and court.frame.hint_side() == -1,
-		"Gold can play the advertised lift and the cue clears on contact"
+		"Player 2 can play the advertised lift and the cue clears on contact"
 	)
 
 	game.board.restart(1)
@@ -356,7 +368,7 @@ func _versus(check: Callable, court: Court) -> void:
 			and court.frame.hint.contains("Clear")
 			and court.frame.hint.contains("Smash")
 		),
-		"Shared Mint receives the left keyboard controls"
+		"Shared Player 1 receives the left keyboard controls"
 	)
 	court.start(game, null, peer)
 	check.call(
@@ -387,7 +399,8 @@ func _versus(check: Callable, court: Court) -> void:
 	check.call(court.frame.hint == "Rematch", "Shared results show the rematch action")
 	_tap(court, KEY_ENTER)
 	check.call(
-		court.frame.ready and court.frame.score == Vector2i.ZERO, "Gold can restart a shared match"
+		court.frame.ready and court.frame.score == Vector2i.ZERO,
+		"Player 2 can restart a shared match"
 	)
 
 
@@ -399,7 +412,7 @@ func _online(check: Callable, court: Court) -> void:
 	var game := link.create_match()
 	court.start(game, null, link)
 	var camera := court.view.camera
-	check.call(camera.position.z < 0, "Guest watches from the Gold baseline")
+	check.call(camera.position.z < 0, "Guest watches from the Player 2 baseline")
 	_keys([KEY_D, KEY_W], true)
 	var input := court._network_command()
 	_keys([KEY_D, KEY_W], false)

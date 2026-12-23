@@ -42,13 +42,21 @@ func _hint() -> String:
 		return ""
 	if simulation.waiting:
 		return _waiting_hint()
+	if simulation.local_second >= 0:
+		return _local_hint()
 	if link is Four:
 		return _four_hint(link)
 	if simulation.kind == Simulation.Kind.VERSUS:
 		return _versus_hint()
-	if simulation.receiver != Simulation.HUMAN:
-		return _recovery_hint()
-	return _return_hint()
+	return _return_hint() if simulation.receiver == Simulation.HUMAN else _recovery_hint()
+
+
+func _local_hint() -> String:
+	var assigned := simulation.lineup.assigned
+	if not simulation.lineup.players[assigned].human_controlled:
+		return "CPU covering"
+	var hint := _stroke_hint(assigned)
+	return _local_name(assigned) + ("   ·   " + hint if not hint.is_empty() else " to return")
 
 
 func _four_hint(room: Four) -> String:
@@ -97,10 +105,21 @@ func _waiting_hint() -> String:
 func _versus_serve_hint() -> String:
 	if link:
 		return "Your serve" if simulation.server == link.side else "Waiting for service"
-	return "Mint serves" if simulation.server == 0 else "Gold serves"
+	return "Player %d serves" % (simulation.server + 1)
+
+
+func _local_name(seat: int) -> String:
+	if seat == 0:
+		return "Player 1"
+	return "Player 2" if seat == simulation.local_second else "CPU"
 
 
 func _serve_hint() -> String:
+	if simulation.local_second >= 0:
+		return (
+			"%s serves   ·   %s receives"
+			% [_local_name(simulation.server_id), _local_name(simulation.lineup.assigned)]
+		)
 	if link is Four:
 		return _four_serve()
 	if simulation.kind == Simulation.Kind.DOUBLES:
@@ -168,7 +187,7 @@ func _stroke_hint(side: int) -> String:
 		return "Hit"
 	var options := PackedStringArray()
 	if versus:
-		options.append("MINT" if side == 0 else "GOLD")
+		options.append("PLAYER %d" % (side + 1))
 	if _options.hit_only:
 		options.append("Hit")
 	else:

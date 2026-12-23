@@ -24,6 +24,7 @@ const Camera := preload("res://src/presentation/match_camera.gd")
 var competition := false
 var link: Session
 var dual: Dual
+var swapped_keys := false
 var keyboard := Keyboard.new()
 var network_blocked := false
 var training: Training
@@ -65,7 +66,7 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	view._hud.stalled = false
 	training = practice
 	simulation = game
-	_builder = FrameBuilder.new(game, dual != null)
+	_builder = FrameBuilder.new(game, dual != null, swapped_keys)
 	view.guide.configure(game.config, link.input_delay if link else 0.0)
 	replay.clear()
 	sound.reset()
@@ -102,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		view.toggle_tactics(frame.doubles)
 		_capture_tactics()
 		return
-	if simulation.kind == Simulation.Kind.VERSUS and not link:
+	if (simulation.kind == Simulation.Kind.VERSUS or simulation.local_second >= 0) and not link:
 		if not dual:
 			keyboard.capture(event)
 		return
@@ -186,7 +187,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			stop_replay()
 		return
-	if link or simulation.kind == Simulation.Kind.VERSUS:
+	if link or simulation.kind == Simulation.Kind.VERSUS or simulation.local_second >= 0:
 		_paired_tick(delta)
 		return
 	var action := controls.take_action()
@@ -232,10 +233,18 @@ func _network_command() -> Command:
 
 func _paired_tick(dt: float) -> void:
 	if not link:
-		if dual:
-			simulation.step_pair(dt, dual.command(0), dual.command(1))
-		else:
-			simulation.step_pair(dt, keyboard.command(0), keyboard.command(1))
+		var first := int(swapped_keys)
+		var one := dual.command(first) if dual else keyboard.command(first)
+		var two := dual.command(1 - first) if dual else keyboard.command(1 - first)
+		if (
+			simulation.board.winner >= 0
+			and simulation.local_second >= 0
+			and simulation.pause <= 0
+			and (one.action == &"serve" or two.action == &"serve")
+		):
+			restart()
+			return
+		simulation.step_pair(dt, one, two)
 		_present(dt)
 		return
 	var rematch := _network.poll(link, dt)

@@ -140,7 +140,7 @@ func _lunges(check: Callable) -> bool:
 
 
 func _swing_endpoints(check: Callable) -> bool:
-	# A wide high serve enters Gold's reach inside the last lunge tick,
+	# A wide high serve enters Player 2's reach inside the last lunge tick,
 	# after the 160 ms window has expired. No second stroke may launch.
 	var game := Match.new(11, null, Match.Board.Format.QUICK, 1, 0, Match.Kind.VERSUS)
 	var idle := Command.new()

@@ -2,6 +2,12 @@ extends RefCounted
 
 ## Room codes and LAN addresses stay in memory. Opening the setup menus
 ## never creates a socket. Only an explicit create or join action does.
+enum LocalMode { SINGLES, TOGETHER, VERSUS }
+const MODES := ["Singles", "Doubles together", "Doubles versus"]
+const MODE_TIPS := [
+	"One player on each side.", "Both players face a CPU pair.", "Each player has a CPU partner."
+]
+const Selection := preload("res://src/players/selection.gd")
 const Menu := preload("res://src/ui/menu.gd")
 const Pages := preload("res://src/ui/menu_pages.gd")
 const SessionBase := preload("res://src/network/session_base.gd")
@@ -9,6 +15,9 @@ const Session := preload("res://src/network/session.gd")
 const Four := preload("res://src/app/doubles_lobby.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
+var local_mode := LocalMode.SINGLES
+var swapped := false
+var profiles := PackedInt32Array([0, 0])
 var menu: Menu
 var doubles: Four
 var athlete := 0
@@ -27,59 +36,81 @@ func _init(overlay: Menu) -> void:
 	doubles = Four.new(menu)
 
 
-func show() -> void:
+func show(focus := 0) -> void:
 	close()
 	code = ""
 	_four = false
+	menu.trail = "HOME   /   PLAY"
 	var items: Array[Menu.Entry] = [
-		Menu.Entry.new(&"local", "Share a keyboard", "", "Play together on one keyboard."),
-		Menu.Entry.new(
-			&"create_room", "Create room", "Singles", "Get a private code to share with a friend."
-		),
-		Menu.Entry.new(
-			&"join_room", "Join room", "Singles", "Enter a friend’s six-character code."
-		),
-		Menu.Entry.new(
-			&"online_doubles",
-			"Online doubles",
-			"2–4 players",
-			"Create or join a private doubles room."
-		),
+		Menu.Entry.new(&"online_singles", "Singles", "2 players"),
+		Menu.Entry.new(&"online_doubles", "Doubles", "2–4 players")
 	]
 	if not menu.browser:
-		if OS.has_feature("macos"):
-			items.insert(
-				1,
-				Menu.Entry.new(
-					&"dual", "Two keyboards", "", "Use the same controls on both keyboards."
-				)
-			)
-		items.append(
-			Menu.Entry.new(
-				&"host", "Host a match", "LAN", "Invite a player on your private network."
-			)
-		)
-		items.append(
-			Menu.Entry.new(
-				&"join", "Join a match", "LAN", "Connect using the host’s local IPv4 address."
-			)
-		)
+		items.append(Menu.Entry.new(&"lan", "LAN", "Singles"))
 	items.append(
 		Menu.Entry.new(
-			&"players", "Players", _player_name(), "Choose your online player and local P2."
+			&"players", "Players", _player_name(), "Choose your online athlete and local Player 2."
 		)
 	)
 	items.append(Menu.Entry.new(&"back", "Back"))
-	menu.show_page(&"multiplayer", "Multiplayer", "Singles and doubles", items)
+	menu.show_page(
+		&"multiplayer",
+		"Online multiplayer",
+		"Choose a private match.",
+		items,
+		PackedStringArray(),
+		focus
+	)
 
 
 func choose(action: StringName, direction: int) -> void:
-	if menu.browser and action in [&"host", &"bind", &"join", &"address", &"listen", &"connect"]:
+	if (
+		menu.browser
+		and action in [&"lan", &"host", &"bind", &"join", &"address", &"listen", &"connect"]
+	):
 		return
 	match action:
 		&"local", &"dual":
 			_keyboard(0, action == &"dual")
+		&"devices":
+			_keyboard(menu.selected, menu.page != &"dual")
+		&"swap_keys", &"first_keys", &"second_keys":
+			if action == &"swap_keys":
+				swapped = not swapped
+			else:
+				var player := int(action == &"second_keys") ^ int(swapped)
+				profiles[player] = Selection.next_profile(
+					&"multiplayer", profiles, player, direction
+				)
+			_keyboard(menu.selected, menu.page == &"dual")
+		&"lan", &"online_singles":
+			_four = false
+			code = ""
+			menu.trail = "PLAY   /   ONLINE MULTIPLAYER"
+			if action == &"lan":
+				menu.show_page(
+					&"lan",
+					"LAN singles",
+					"Play on the same local network.",
+					[
+						Menu.Entry.new(&"host", "Host a match"),
+						Menu.Entry.new(&"join", "Join a match"),
+						Menu.Entry.new(&"cancel", "Back")
+					]
+				)
+			else:
+				menu.show_page(
+					&"singles_online",
+					"Online singles",
+					"Play a private match with a room code.",
+					[
+						Menu.Entry.new(&"create_room", "Create room"),
+						Menu.Entry.new(&"join_room", "Join room"),
+						Menu.Entry.new(&"cancel", "Back")
+					]
+				)
 		&"online_doubles":
+			menu.trail = "PLAY   /   ONLINE MULTIPLAYER"
 			_four = true
 			code = ""
 			menu.show_page(
@@ -153,7 +184,17 @@ func choose(action: StringName, direction: int) -> void:
 				PackedStringArray(["Address|" + address, "TCP port|" + str(pair.port)])
 			)
 		&"cancel":
-			show()
+			var joining := menu.page in [&"join", &"join_room"]
+			close()
+			match menu.page:
+				&"host", &"join":
+					choose(&"lan", 1)
+					menu.selected = int(joining)
+				&"join_room", &"create_room", &"four":
+					choose(&"online_doubles" if _four else &"online_singles", 1)
+					menu.selected = int(joining)
+				_:
+					show(maxi(0, [&"singles_online", &"doubles_online", &"lan"].find(menu.page)))
 
 
 func _player_name() -> String:
@@ -239,30 +280,61 @@ func refresh_room() -> void:
 
 
 func _keyboard(index: int, dual := false) -> void:
-	(
-		menu
-		. show_page(
-			&"dual" if dual else &"local",
-			"Two keyboards" if dual else "Two players",
-			(
-				"Pair each keyboard with Space, then select Start match."
-				if dual
-				else "Shared court. Both players move in screen directions."
-			),
-			[
-				(
-					Menu.Entry.new(&"pair_keys", "Pair keyboards")
-					if dual
-					else Menu.Entry.new(&"start_local", "Start match")
-				),
-				Menu.Entry.new(&"pair_format", "Format", Pages.FORMATS[format], "", true),
-				Menu.Entry.new(&"help", "How to play"),
-				Menu.Entry.new(&"cancel", "Back"),
-			],
-			PackedStringArray(),
-			index
+	menu.swapped_keys = swapped
+	menu.partners = local_mode == LocalMode.TOGETHER
+	var items: Array[Menu.Entry] = [
+		(
+			Menu.Entry.new(&"pair_keys", "Pair keyboards")
+			if dual
+			else Menu.Entry.new(&"start_local", "Start match")
+		),
+		Menu.Entry.new(
+			&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true
+		),
+	]
+	for device in 2:
+		var player := device ^ int(swapped)
+		var input := "Keyboard %d" % (device + 1) if dual else ("WASD" if device == 0 else "Arrows")
+		var name := Selection.Roster.player(profiles[player]).title
+		var title := "%s   /   Player %d" % [input, player + 1]
+		var hint := "Choose the athlete for Player %d." % (player + 1)
+		items.append(
+			Menu.Entry.new(
+				&"first_keys" if device == 0 else &"second_keys", title, name, hint, true
+			)
+		)
+	items.append(
+		Menu.Entry.new(
+			&"swap_keys", "Swap controls", "", "Switch the two players without changing teams."
 		)
 	)
+	if not menu.browser and OS.has_feature("macos"):
+		items.append(
+			Menu.Entry.new(
+				&"devices",
+				"Controls",
+				"Two keyboards" if dual else "Shared keyboard",
+				"Pair two devices or share one keyboard.",
+				true
+			)
+		)
+	items.append(Menu.Entry.new(&"help", "How to play"))
+	items.append(Menu.Entry.new(&"back", "Back"))
+	menu.show_page(
+		&"dual" if dual else &"local",
+		MODES[local_mode],
+		MODE_TIPS[local_mode],
+		items,
+		PackedStringArray(),
+		index
+	)
+	menu.trail = "PLAY   /   LOCAL MULTIPLAYER"
+	var second := "Player 2|" + Selection.Roster.player(profiles[1]).title
+	menu.preview.append("Player 1|" + Selection.Roster.player(profiles[0]).title)
+	menu.preview.append("CPU|Classic" if menu.partners else second)
+	if local_mode != LocalMode.SINGLES:
+		menu.preview.append(second if menu.partners else "CPU|Classic")
+		menu.preview.append("CPU|Classic")
 
 
 func _host(index: int) -> void:

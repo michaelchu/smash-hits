@@ -210,7 +210,7 @@ func _paired_aim(check: Callable) -> void:
 		if kind == Game.Kind.VERSUS:
 			check.call(
 				builder.capture(replay, null, null, false, true).charge_key == "ENTER",
-				"Shared Gold sees Enter"
+				"Shared Player 2 sees Enter"
 			)
 		game.restart()
 		check.call(

@@ -109,7 +109,7 @@ func _notice(room: Room) -> String:
 		return room.status
 	var from := room.swaps.find(room.side)
 	if from >= 0:
-		return Card.KITS[from] + " wants to swap. Select their seat to accept."
+		return Card.PLAYERS[from] + " wants to swap. Select their seat to accept."
 	if room.humans == 1 << room.side:
 		return "Invite at least one other player to start."
 	if room.ready_mask == room.humans:
@@ -131,7 +131,7 @@ func _rows(room: Room) -> Array[Menu.Entry]:
 		Menu.Entry.new(
 			&"seats",
 			"Choose seat",
-			Card.TEAMS[room.side % 2] + "  /  " + Card.KITS[room.side],
+			Card.TEAMS[room.side % 2] + "  /  " + Card.PLAYERS[room.side],
 			"Move teams, swap places or manage CPU seats."
 		),
 		Menu.Entry.new(
@@ -172,7 +172,7 @@ func _seat_rows(room: Room) -> Array[Menu.Entry]:
 			value = "Accept swap" if room.swaps[id] == room.side else "Request swap"
 		elif room.cpu & (1 << id):
 			value = "CPU seat"
-		rows.append(Menu.Entry.new(&"seat", Card.TEAMS[id % 2] + " / " + Card.KITS[id], value))
+		rows.append(Menu.Entry.new(&"seat", Card.TEAMS[id % 2] + " / " + Card.PLAYERS[id], value))
 	_vacant.clear()
 	if room.host_seat == room.side:
 		for id in 4:
@@ -183,7 +183,7 @@ func _seat_rows(room: Room) -> Array[Menu.Entry]:
 			rows.append(
 				Menu.Entry.new(
 					&"reserve",
-					Card.KITS[id] + " seat",
+					Card.PLAYERS[id] + " seat",
 					value,
 					"Reserve an empty seat for the CPU or reopen it.",
 					true

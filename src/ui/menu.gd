@@ -34,8 +34,13 @@ var athlete_id := 0
 var slot := 0
 var team := PackedInt32Array()
 var blue_first := false
+var swapped_keys := false
+var partners := false
+var pair_labels := PackedStringArray()
 var paired_count := -1
 var page: StringName
+var trail := ""
+var preview := PackedStringArray()
 var heading: String
 var subtitle: String
 var rows: Array[Entry] = []
@@ -47,9 +52,6 @@ var _arrival := 0.0
 
 func _ready() -> void:
 	super()
-	if page == &"help":
-		Help.draw(self, browser)
-		return
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.31, 0.42, 0.58, 1.0])
 	fade.colors = PackedColorArray(
@@ -77,6 +79,7 @@ func show_page(
 ) -> void:
 	if page != id:
 		_arrival = 0.0
+	preview.clear()
 	page = id
 	heading = title
 	subtitle = note
@@ -94,7 +97,9 @@ func _process(delta: float) -> void:
 
 
 func _spacing() -> float:
-	return 49.0 if rows.size() >= 9 else ROW
+	if page in [&"play", &"practice"]:
+		return 106.0
+	return 45.0 if rows.size() >= 10 else (49.0 if rows.size() >= 9 else ROW)
 
 
 func _row_y() -> float:
@@ -178,7 +183,7 @@ func _draw() -> void:
 	if rows.is_empty():
 		return
 	if page == &"help":
-		Help.draw(self, browser)
+		Help.draw(self, browser, swapped_keys, partners)
 		return
 	var fade := 1.0 - pow(1.0 - _arrival, 3.0)
 	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)
@@ -187,6 +192,9 @@ func _draw() -> void:
 		wordmark(LEFT, 139, 56)
 	else:
 		wordmark(LEFT, 69, 22)
+		label(trail, 300, 67, 15, MINT, bold)
+		if not preview.is_empty():
+			_preview()
 		label(heading, LEFT, 144, 45, PAPER, italic)
 	label(subtitle, LEFT + 2, 182, 18, SOFT)
 	if page == &"players":
@@ -244,15 +252,8 @@ func _pairing_cards() -> void:
 		var ready := paired_count > side
 		block(LEFT, y, WIDTH, 84, NAVY if active else PANEL)
 		block(LEFT, y, 5, 84, tint if active or ready else LINE)
-		label(
-			"PLAYER 1   /   MINT" if side == 0 else "PLAYER 2   /   GOLD",
-			LEFT + 21,
-			y + 31,
-			16,
-			tint,
-			bold
-		)
-		label("Near court" if side == 0 else "Far court", LEFT + 21, y + 60, 17, SOFT)
+		label("KEYBOARD %d" % (side + 1), LEFT + 21, y + 31, 16, tint, bold)
+		label(pair_labels[side], LEFT + 21, y + 60, 17, SOFT)
 		if active:
 			block(LEFT + WIDTH - 176, y + 21, 155, 42, tint)
 			label("Press SPACE", LEFT + WIDTH - 157, y + 49, 18, INK, bold)
@@ -272,6 +273,19 @@ func _row(entry: Entry, y: float, active: bool) -> void:
 	var accent := INK if active else SOFT
 	var left := LEFT + 1.0
 	var right := LEFT + WIDTH
+	if page in [&"play", &"practice"] and entry.id != &"back":
+		block(left, y, WIDTH, 94, MINT if active else NAVY)
+		var number := rows.find(entry) + 1
+		draw_circle(Vector2(left + 44, y + 47), 23, Color(fg, 0.12))
+		center("0%d" % number, left + 44, y + 53, 17, fg, bold)
+		label(entry.title, left + 86, y + 41, 24, fg, bold)
+		label(entry.value, left + 86, y + 68, 16, accent)
+		_chevron(right - 26, y + 47, 1, fg)
+		return
+	if entry.id in [&"start", &"start_local", &"pair_keys", &"practice_rally"] and not active:
+		block(left, y, WIDTH, _spacing() - 5, NAVY)
+		block(left, y, 4, _spacing() - 5, MINT)
+		fg = MINT
 	if page == &"pairing" and paired_count in [0, 1]:
 		label(entry.title, left + 24, y + 36, 19, SOFT, bold)
 		return
@@ -336,3 +350,28 @@ func _ratings() -> void:
 		block(LEFT + 128, y - 10, 260, 7, LINE)
 		block(LEFT + 128, y - 10, 2.6 * rating, 7, accent)
 		center(str(rating), LEFT + 425, y, 16, accent, bold)
+
+
+func _preview() -> void:
+	block(682, 146, 496, 498, PANEL)
+	label("COURT LINEUP", 710, 186, 17, MINT, bold)
+	label("FAR SIDE", 1064, 186, 14, SOFT, bold)
+	block(710, 209, 440, 368, Color("10665f"))
+	var paint := Color(PAPER, 0.47)
+	for x in [710, 735, 1124, 1149]:
+		block(x, 209, 2, 368, paint)
+	for y in [209, 233, 343, 442, 551, 575]:
+		block(710, y, 440, 2, paint)
+	for y in [209, 442]:
+		block(929, y, 2, 135, paint)
+	block(701, 390, 458, 6, PAPER)
+	label("NEAR SIDE", 710, 616, 14, SOFT, bold)
+	for i in preview.size():
+		var info := preview[i].split("|")
+		var x := 930 if preview.size() == 2 else (833 if i < 2 else 1027)
+		var y := 490 if i % 2 == 0 else 289
+		var tint := GOLD if i % 2 else MINT
+		block(x - 88, y - 36, 176, 72, INK)
+		block(x - 88, y - 36, 176, 3, tint)
+		center(info[0], x, y - 6, 16, tint, bold)
+		center(info[1], x, y + 20, 18, PAPER, bold)

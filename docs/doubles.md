@@ -7,11 +7,13 @@
 | 0 | 0 human, 2 partner | +Z |
 | 1 | 1 opponent, 3 partner | −Z |
 
+The UI numbers seats from 1 to 4. Online, Player 1 corresponds to ID 0. In local mixed doubles, choosing Player 3 swaps the two near-side kits while the human still controls ID 0.
+
 Use `id % 2` for the team and `id ^ 2` for the partner. `board.server` names a team. `server_id()` and `receiver_id()` identify the two people on the service diagonal.
 
 ## Online doubles
 
-Online [private rooms](network.md) use the same service order and doubles boundaries. Mint (0) and Blue (2) play for Team A. Gold (1) and Coral (3) play for Team B. Each camera looks up the court from behind the local team. In mixed rooms, Mint and Coral take the men's seats and Blue and Gold take the women's seats.
+Online [private rooms](network.md) use the same service order and doubles boundaries. Players 1 and 3 play for Team A. Players 2 and 4 play for Team B. Each camera looks up the court from behind the local team. In mixed rooms, Players 1 and 4 take the men's seats and Players 2 and 3 take the women's seats.
 
 The server taps **Space** for a flick, holds it for 0.5 seconds and releases for high service or **K** for short service. CPU servers take their own turn after 1.25 seconds. Only the designated receiver can legally return a serve. After that, either partner can play an incoming shot. Press **Q** to call “Mine!” or **E** to call “Yours!” while your pair receives. The call lasts up to 1.2 seconds or until the next shot. A CPU teammate responds to the call. A human teammate keeps full control. If both call on the same tick, the lower athlete ID has priority. Neither call changes racket reach or starts a swing.
 
@@ -19,9 +21,9 @@ The server taps **Space** for a flick, holds it for 0.5 seconds and releases for
 
 ## Mixed doubles
 
-In **Play doubles**, change **Lineup** from **Open** to **Mixed**. Each team has one woman and one man. **Play as** selects the woman in blue or the man in mint. Your partner takes the other kit. The opponents are the woman in gold and the man in coral. The choice lasts for this session and applies to all three scoring formats.
+In **Play → Single player → Doubles**, change **Lineup** from **Open** to **Mixed**. Each team has one woman and one man. **Play as** selects Player 3 (woman) or Player 1 (man). Your partner takes the other kit. The opponents are Player 2 (woman) and Player 4 (man). The choice lasts for this session and applies to all three scoring formats.
 
-With Classic players in mixed play, blue and gold have priority on net shots and drops, and mint and coral on clears and lifts, only when both partners can intercept at the same time and are nearly the same distance away. For named [players](players.md), the greater relative advantage in net play and agility breaks these ties at the front, and the other partner gets priority at the back. Either player can rotate, cover an open lane or make a legal interception. The designated receiver still takes the serve. Individual energy and recovery follow each player's actions. Kit choice does not change physical attributes.
+With Classic players in mixed play, Players 2 and 3 have priority on net shots and drops, and Players 1 and 4 on clears and lifts, only when both partners can intercept at the same time and are nearly the same distance away. For named [players](players.md), the greater relative advantage in net play and agility breaks these ties at the front, and the other partner gets priority at the back. Either player can rotate, cover an open lane or make a legal interception. The designated receiver still takes the serve. Individual energy and recovery follow each player's actions. Kit choice does not change physical attributes.
 
 ## Serving
 
@@ -35,23 +37,23 @@ The doubles court extends to `|x| = 3.05 m` and `|z| = 6.70 m`. During service o
 
 These rules follow Diagram A and Laws 1, 9, 11 and 13 in the [BWF 2025 edition](https://extranet.bwf.sport/docs/document-system/81/1466/1470/Section%204.1%20-%20Laws%20of%20Badminton%20-%2026%20April%202025%20V5.0%20%282%29%20.pdf) and the [BWF edition effective 4 January 2027](https://extranet.bwf.sport/docs/document-system/81/1466/1470/Section%204.1%20-%20Laws%20of%20Badminton%20-%2004%20January%202027%20V6.0.pdf). The three scoring formats are shared with singles.
 
-## Playing with Azure
+## Playing with Player 3
 
-Choose **Play doubles**. You wear mint. Azure, your teammate in blue, is an all-rounder at Normal skill. The difficulty and style controls change both opponents. Use the singles controls, including **Space** for Hit and **K** for a short serve. Leave a serve meant for Azure alone. After the serve you can intercept any legal return.
+Choose **Play → Single player → Doubles**. You are Player 1. Your partner, Player 3, is an all-rounder at Normal skill. The difficulty and style controls change both opponents. Use the singles controls, including **Space** for Hit and **K** for a short serve. Leave a serve meant for Player 3 alone. After the serve you can intercept any legal return.
 
 | When you… | Watch for… |
 | --- | --- |
-| Serve short | Azure guards the back and middle while you cover a short return. |
-| Lift or clear | Azure retreats to defend beside you. Take the open half. |
-| Smash straight from the rear | Azure moves toward that channel to cut off a block. |
-| Block low and move forward | Azure guards the rear unless already established at the net. |
-| Chase a wide reply | Azure protects the remaining court. A reachable swing lets Azure know you are taking the shot. |
+| Serve short | Player 3 guards the back and middle while you cover a short return. |
+| Lift or clear | Player 3 retreats to defend beside you. Take the open half. |
+| Smash straight from the rear | Player 3 moves toward that channel to cut off a block. |
+| Block low and move forward | Player 3 guards the rear unless already established at the net. |
+| Chase a wide reply | Player 3 protects the remaining court. A reachable swing lets Player 3 know you are taking the shot. |
 
 These two consecutive shots from the [showcase](../tools/showcase.gd) illustrate a change in roles. The markers show where each player is heading.
 
-| You lift and defend side by side | Gold clears and Azure goes back to attack |
+| You lift and defend side by side | Player 2 clears and Player 3 goes back to attack |
 | --- | --- |
-| ![Your pair splits the width as the far pair prepares to attack](screenshots/doubles-defense.png) | ![Mint guards the net and Azure covers the rear left corner](screenshots/doubles-attack.png) |
+| ![Your pair splits the width as the far pair prepares to attack](screenshots/doubles-defense.png) | ![Player 1 guards the net and Player 3 covers the rear left corner](screenshots/doubles-attack.png) |
 
 ## How the pair makes decisions
 
