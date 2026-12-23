@@ -21,6 +21,10 @@ anti_aliasing/quality/msaa_3d=2
 common/physics_ticks_per_second=120
 
 [input]
+fine_position={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194325)]
+}
 move_left={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":65)]

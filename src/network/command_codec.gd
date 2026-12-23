@@ -48,14 +48,18 @@ static func encode(command: Command, index: int, actions := ACTIONS) -> PackedBy
 	bytes.encode_s16(10, roundi(move.y * SCALE))
 	bytes.encode_s16(12, roundi(clampf(command.aim, -1, 1) * SCALE))
 	bytes[14] = action
-	bytes[15] = int(command.sprint)
+	bytes[15] = 2 if command.fine else int(command.sprint)
 	return bytes
 
 
 static func decode(bytes: PackedByteArray, actions := ACTIONS) -> Command:
 	var move := Vector2(bytes.decode_s16(8), bytes.decode_s16(10)) / SCALE
 	return Command.new(
-		move, float(bytes.decode_s16(12)) / SCALE, actions[bytes[14]], bytes[15] == 1
+		move,
+		float(bytes.decode_s16(12)) / SCALE,
+		actions[bytes[14]],
+		bytes[15] == 1,
+		bytes[15] == 2
 	)
 
 
@@ -69,7 +73,7 @@ static func valid(
 		or bytes[3] != INPUT
 	):
 		return false
-	if bytes.decode_u32(4) != index or bytes[14] >= actions.size() or bytes[15] > 1:
+	if bytes.decode_u32(4) != index or bytes[14] >= actions.size() or bytes[15] > 2:
 		return false
 	var x := bytes.decode_s16(8)
 	var y := bytes.decode_s16(10)

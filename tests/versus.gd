@@ -53,7 +53,19 @@ func _inputs(check: Callable) -> void:
 		keys.command(0).action == &"hold" and keys.command(1).action == &"hold",
 		"Each keyboard consumes only one press"
 	)
+	var left := _key(KEY_SHIFT)
+	left.location = KEY_LOCATION_LEFT
+	var right := _key(KEY_SHIFT)
+	right.location = KEY_LOCATION_RIGHT
+	keys.capture(left)
+	check.call(keys.command(0).fine and not keys.command(1).fine, "Left Shift belongs to WASD")
+	keys.capture(right)
+	check.call(keys.command(0).fine and keys.command(1).fine, "Simultaneous shared fine steps")
+	left.pressed = false
+	keys.capture(left)
+	check.call(not keys.command(0).fine and keys.command(1).fine, "Right Shift belongs to arrows")
 	keys.clear()
+	check.call(not keys.command(1).fine, "Pause clears held modifiers")
 	check.call(keys.command(0).movement == Vector2.ZERO, "Pause clears held local movement")
 
 
@@ -238,9 +250,19 @@ func _dual(check: Callable, root: Window) -> void:
 	for side in 2:
 		var cmd := keys.command(side)
 		check.call(
-			not cmd.sprint and cmd.movement == Vector2.UP and cmd.action == &"charge_smash",
-			"Both keyboards ignore Shift while holding W and L"
+			(
+				cmd.fine
+				and not cmd.sprint
+				and cmd.movement == Vector2.UP
+				and cmd.action == &"charge_smash"
+			),
+			"Both keyboards use Shift for fine steps while holding W and L"
 		)
+	keys.receive(0x95)
+	keys.receive(0x84)
+	check.call(keys.command(0).fine, "Other Shift on the same device stays held")
+	keys.receive(0x85)
+	check.call(not keys.command(0).fine and keys.command(1).fine, "Independent Shift releases")
 	keys.receive(0x82)
 	keys.receive(0x89)
 	var mint := keys.command(0)

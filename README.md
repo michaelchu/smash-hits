@@ -30,6 +30,7 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | During play | Keys |
 | --- | --- |
 | Move | WASD, hold a direction to sprint automatically |
+| Fine positioning | Hold Shift while moving for smaller steps. On a shared keyboard use Left Shift with WASD and Right Shift with the arrows. |
 | Aim during a swing | A / D left or right, W / S deeper or shorter |
 | Aim a serve | Hold Space or K, aim with WASD, release |
 | Receive, quick Hit or continue | Tap Space |

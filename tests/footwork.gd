@@ -10,6 +10,7 @@ const ORIGIN := Vector3(0, 0, 4.1)
 
 func run(check: Callable, _root: Window) -> bool:
 	_stamina(check)
+	_fine(check)
 	_sprint_chase(check)
 	var config := Config.new()
 	var feet := Footwork.new(config, 1, config.human_speed)
@@ -300,6 +301,27 @@ func _stamina(check: Callable) -> void:
 	check.call(feet.recovery > fresh, "Fatigue prolongs recovery for the same contact")
 
 
+func _fine(check: Callable) -> void:
+	var game := Match.new()
+	var feet := game.human_feet
+	feet.reset(ORIGIN)
+	var move := Vector2(1, -1)
+	feet.preview(move, DT, true, true)
+	feet.commit()
+	var scale := game.config.fine_speed_ratio
+	check.call(
+		is_equal_approx(feet.velocity.length(), game.config.acceleration * DT * scale),
+		"Fine taps scale the first step"
+	)
+	for tick in 32:
+		feet.preview(move, DT, true, true)
+		feet.commit()
+	check.call(
+		is_equal_approx(feet.velocity.length(), feet.top_speed * scale),
+		"No diagonal or sprint bonus in fine mode"
+	)
+
+
 func _sprint_chase(check: Callable) -> void:
 	var game := Match.new()
 	var runner := game.human_feet
@@ -310,7 +332,7 @@ func _sprint_chase(check: Callable) -> void:
 	_run(cpu, Vector2.DOWN, 12, true)
 	check.call(
 		is_equal_approx(-runner.velocity.z, 3.84) and is_equal_approx(cpu.velocity.z, 3.2),
-		"Shift improves the first step without accelerating the CPU"
+		"Sprint improves the first step without accelerating the CPU"
 	)
 	runner.reset(ORIGIN)
 	runner.energy = 0
@@ -318,7 +340,7 @@ func _sprint_chase(check: Callable) -> void:
 	check.call(
 		is_equal_approx(-runner.velocity.z, 3.2), "Exhaustion removes the sprint acceleration bonus"
 	)
-	# Same drop, approach and release. Only Shift changes.
+	# Same drop, approach and release. Only sprint changes.
 	for sprint in [false, true]:
 		game = Match.new()
 		game.cpu_enabled = false

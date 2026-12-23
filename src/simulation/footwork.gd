@@ -457,22 +457,28 @@ func strike(kind: StringName, point: Vector3) -> void:
 
 
 ## Preview just the next bounded interval. A racket hit can split it partway.
-func preview(input: Vector2, dt: float, sprint: bool = false) -> Vector3:
+func preview(input: Vector2, dt: float, sprint: bool = false, fine := false) -> Vector3:
 	_interval = dt
 	# A short chase keeps its initial direction while WASD aims.
 	if pickup and not lunging() and recovery <= 0.0:
 		input = approach
 		sprint = true
+		fine = false
 	var direction := Vector3(input.x, 0.0, input.y).limit_length()
-	var speed := top_speed
-	_sprinting = sprint and not airborne() and not lunging() and not direction.is_zero_approx()
+	# Scale the first step as well as the steady pace. Keep full braking,
+	# aim, committed lunges and airborne momentum.
+	var pace := _config.fine_speed_ratio if fine else 1.0
+	var speed := top_speed * pace
+	_sprinting = (
+		sprint and not fine and not airborne() and not lunging() and not direction.is_zero_approx()
+	)
 	if direction.z * _side > 0.0:
 		speed *= lerpf(1.0, _config.backpedal_ratio, direction.z * _side)
 	if _sprinting:
 		speed *= sprint_limit
 	var target := direction * speed * lerpf(1.0, _config.recovery_ratio, recovery)
 	var braking := target.dot(velocity) < velocity.length_squared()
-	var acceleration := sprint_acceleration if _sprinting else _config.acceleration
+	var acceleration := sprint_acceleration if _sprinting else _config.acceleration * pace
 	if braking:
 		acceleration = _config.braking
 	if lunging():

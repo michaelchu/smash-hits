@@ -151,6 +151,7 @@ func _advance() -> bool:
 		if before != peer.round_id:
 			games[i] = peer.create_match()
 		var command := Command.new()
+		command.fine = peer.frame < 24
 		if peer.side == 0 and peer.frame == 5:
 			command.action = &"serve"
 		elif peer.side == 2 and peer.frame == 35:

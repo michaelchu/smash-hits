@@ -405,14 +405,17 @@ func _after_point(dt: float) -> void:
 			reset_point()
 
 
-func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint := false) -> void:
+func step(
+	dt: float, movement: Vector2, aim: float, action: StringName, sprint := false, fine := false
+) -> void:
 	if action == &"restart":
 		restart()
 		return
 	_single.movement = movement
 	_single.aim = aim
 	_single.action = action
-	_single.sprint = sprint
+	_single.sprint = sprint and not fine
+	_single.fine = fine
 	step_pair(dt, _single, null)
 
 

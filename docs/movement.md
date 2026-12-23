@@ -5,6 +5,7 @@ Both sides use the same [movement model](../src/simulation/footwork.gd). Each pl
 ## Playing
 
 - Move with WASD. Tap for small steps. Sprint starts automatically when speed along the requested direction reaches 70% of normal running speed. Releasing the keys applies brakes. Start slowing down before you reach the ideal hitting position.
+- Hold Shift with a direction to disable automatic sprinting and reduce ground speed and acceleration to 35% of normal. A Default player can move forward at 1.96 m/s this way. Braking and shot aim retain full strength. Committed lunges, pickup runs and jumps keep their momentum. Release Shift to run again.
 - Move toward a low shuttle just outside reach and tap Space, J or K. A committed lunge keeps its direction even if you aim across court. The shuttle still needs to enter the normal moving reach cylinder before landing.
 - Hold Space or any manual shot key to brake and [charge](game-design.md#charging-a-return). Release to lock your aim and swing. A new direction resumes movement on grounded charged shots. During a queued jump smash, WASD keeps aiming through contact. The original aim direction resumes movement after contact or expiry.
 - During a normal quick tap, WASD controls [placement](game-design.md#aiming-during-a-swing). Your feet carry their momentum and brake on the ground. Movement input resumes at contact or when the swing expires.

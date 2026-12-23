@@ -140,6 +140,21 @@ func _rooms(check: Callable) -> void:
 
 
 func _records(check: Callable) -> void:
+	var step := Command.new(Vector2.UP, 1, &"hold", false, true)
+	var wire := Lockstep.Codec.encode(step, 0)
+	var decoded := Lockstep.Codec.decode(wire)
+	check.call(
+		(
+			Lockstep.Codec.valid(wire, 0)
+			and decoded.fine
+			and not decoded.sprint
+			and decoded.aim == 1
+			and decoded.depth_aim(0) == 1
+		),
+		"Fine positioning keeps both aim axes online"
+	)
+	wire[15] = 3
+	check.call(not Lockstep.Codec.valid(wire, 0), "Reject conflicting movement modes")
 	for mode in Board.Format.size():
 		var hello := Lockstep.hello(42, mode)
 		check.call(

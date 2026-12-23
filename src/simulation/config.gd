@@ -62,6 +62,7 @@ const INTERVAL := 1.0 / RATE
 @export_group("Footwork")
 @export var acceleration := 32.0
 @export var braking := 43.0
+@export var fine_speed_ratio := 0.35
 @export var auto_sprint_threshold := 0.7
 @export var sprint_ratio := 1.27
 @export var sprint_acceleration_ratio := 1.20

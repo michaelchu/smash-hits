@@ -16,13 +16,17 @@ var movement: Vector2
 var aim: float
 var action: StringName
 var sprint: bool
+var fine: bool
 
 
-func _init(move := Vector2.ZERO, target := 0.0, shot: StringName = &"", fast := false) -> void:
+func _init(
+	move := Vector2.ZERO, target := 0.0, shot: StringName = &"", fast := false, precise := false
+) -> void:
 	movement = move.limit_length()
 	aim = clampf(target, -1.0, 1.0)
 	action = shot
-	sprint = fast
+	fine = precise
+	sprint = fast and not fine
 
 
 func depth_aim(team: int) -> float:

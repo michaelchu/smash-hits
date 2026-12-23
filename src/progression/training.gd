@@ -88,7 +88,9 @@ func _feed() -> void:
 	)
 
 
-func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint := false) -> void:
+func step(
+	dt: float, movement: Vector2, aim: float, action: StringName, sprint := false, fine := false
+) -> void:
 	if action == &"restart":
 		restart()
 		return
@@ -112,7 +114,8 @@ func step(dt: float, movement: Vector2, aim: float, action: StringName, sprint :
 	_input.movement = movement
 	_input.aim = aim
 	_input.action = action
-	_input.sprint = sprint
+	_input.sprint = sprint and not fine
+	_input.fine = fine
 	while dt > Simulation.TIME_EPSILON and (not complete or _game.pause > 0):
 		dt = _court.advance(dt, _input)
 		match _court.event:

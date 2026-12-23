@@ -20,6 +20,7 @@ skirt_rest_angle = 1.31
 skirt_spin_gain = 1.5
 skirt_acceleration = 95.0
 min_rock_speed = 0.65
+fine_speed_ratio = 0.35
 auto_sprint_threshold = 0.7
 sprint_ratio = 1.27
 sprint_acceleration_ratio = 1.20

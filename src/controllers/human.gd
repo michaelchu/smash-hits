@@ -83,11 +83,15 @@ func aim() -> float:
 	return Input.get_axis(&"move_left", &"move_right")
 
 
+func fine_position() -> bool:
+	return Input.is_action_pressed(&"fine_position")
+
+
 func command() -> Command:
 	var action := take_action()
 	if action in [&"format", &"restart", &"style", &"level"]:
 		action = &""
-	return Command.new(movement(), aim(), action)
+	return Command.new(movement(), aim(), action, false, fine_position())
 
 
 ## Use speed along the requested direction so a tap or a reversal starts at normal pace.

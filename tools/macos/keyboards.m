@@ -5,8 +5,8 @@
 #import <IOKit/hidsystem/IOHIDLib.h>
 #include <unistd.h>
 
-// HID usages in wire order: A D W S (two reserved slots) Space J K L I O.
-static const uint32_t keys[] = {4, 7, 26, 22, 0, 0, 44, 13, 14, 15, 12, 18};
+// HID usages in wire order: A D W S LeftShift RightShift Space J K L I O.
+static const uint32_t keys[] = {4, 7, 26, 22, 225, 229, 44, 13, 14, 15, 12, 18};
 static IOHIDDeviceRef seats[2];
 static pid_t parent;
 

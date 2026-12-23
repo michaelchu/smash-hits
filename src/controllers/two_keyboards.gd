@@ -66,7 +66,7 @@ func receive(byte: int) -> void:
 		return
 	var side := (byte >> 5) & 1
 	var index := byte & 15
-	if state != State.READY or index in [4, 5] or index >= 12:
+	if state != State.READY or index >= 12:
 		return
 	var bit := 1 << index
 	var down := bool(byte & 16)
@@ -83,4 +83,4 @@ func receive(byte: int) -> void:
 func command(side: int) -> Command:
 	var keys := _held[side]
 	var move := Vector2(((keys >> 1) & 1) - (keys & 1), ((keys >> 3) & 1) - ((keys >> 2) & 1))
-	return Command.new(move, move.x, _buttons[side].take_action())
+	return Command.new(move, move.x, _buttons[side].take_action(), false, bool(keys & 0x30))

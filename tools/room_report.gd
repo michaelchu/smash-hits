@@ -88,6 +88,7 @@ func _tick(link: Session) -> bool:
 			matches[side].score[0] = 10
 	var game := matches[side]
 	var command := Command.new()
+	command.fine = link.frame < 24
 	if game.board.winner == 0 and game.pause == 0:
 		completed |= 1 << side
 		if side == 0 or link.offered:

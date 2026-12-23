@@ -52,7 +52,7 @@ Directions follow the screen. When playing together both players aim deep toward
 
 Connect the Bluetooth keyboard to the Mac first. Choose **Play → Local multiplayer**, choose a mode, switch **Controls** to **Two keyboards**, select the format and choose **Pair keyboards**. Press **Space** on each keyboard in the order shown. When both players show **Ready**, click **Start match** or press **Enter**. Press Space again to serve.
 
-Both players use **WASD** to move and aim, **Space** to serve or hit, **K** to serve short and **J K L I O** for clear, drop, smash, drive and slice. Directions follow the screen, so near players approach the net with W and far players with S. Use Esc for pause, restart and replay.
+Either Shift key slows only the player using that keyboard. Both players use **WASD** to move and aim, **Space** to serve or hit, **K** to serve short and **J K L I O** for clear, drop, smash, drive and slice. Directions follow the screen, so near players approach the net with W and far players with S. Use Esc for pause, restart and replay.
 
 If macOS asks, allow the requesting app under **System Settings → Privacy & Security → Input Monitoring**. Reopen the game if prompted and try pairing again. If a paired keyboard disconnects, reconnect it and select **Try again**. Pair both keyboards, then select **Resume match**. Restart keeps the same assignments.
 
@@ -63,6 +63,7 @@ Choose **Play → Local multiplayer → Singles**, select a format and start the
 | Action | Player 1, near | Player 2, far |
 | --- | --- | --- |
 | Move and aim | WASD | Arrow keys |
+| Fine positioning | Left Shift with WASD | Right Shift with arrows |
 | Aim deeper or shorter | W, S | ↓, ↑ |
 | Tap to flick, hold 0.5 s for high, Hit during rallies | Space | Enter |
 | Short serve | G | K |
@@ -85,9 +86,9 @@ Networking starts only when a player hosts or joins a match. The default address
 
 [Lockstep](../src/network/lockstep.gd) schedules commands 12 ticks ahead for online rooms (100 ms at 120 Hz) and six ticks ahead on LAN (50 ms). Each queue starts with neutral frames for that duration. Both peers apply the same decoded commands in frame order, including their own movement and aim. When a command is missing, both athletes and the shuttle wait. Play resumes automatically once both commands for that frame are available.
 
-A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
+A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and movement mode with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 25, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 26, so both peers need the updated build.
 
 A LAN host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 
@@ -100,7 +101,7 @@ A LAN host waits for a guest until cancelled. After connecting, eight seconds wi
 
 ## Singles protocol and checks
 
-Each record is 20 bytes. The initial exchange confirms the protocol, ruleset, seed, scoring format, tick rate, input lead, comparison interval and both profile IDs. The interval occupies bytes 16–17. The host sets its profile at byte 18 and the guest supplies byte 19 in the reply. Each seat byte stores the roster ID in bits 0–3. Bit 4 forces left-handed play and bit 5 forces right-handed play. With neither flag set, the athlete uses their natural hand. Conflicting flags, unknown bits and unknown roster IDs are invalid. Doubles uses the same values for room profiles and checks eligibility and duplicates by roster ID alone. Profiles and endurance contribute to the state tag. Input records carry a 32-bit frame number, signed 16-bit movement and aim axes, a stroke ID, sprint flag and state tag. Each incoming queue holds at most 26 records online or 14 on LAN. The receiver rejects duplicate, skipped and malformed frames. Update the ruleset number when simulation changes affect playback.
+Each record is 20 bytes. The initial exchange confirms the protocol, ruleset, seed, scoring format, tick rate, input lead, comparison interval and both profile IDs. The interval occupies bytes 16–17. The host sets its profile at byte 18 and the guest supplies byte 19 in the reply. Each seat byte stores the roster ID in bits 0–3. Bit 4 forces left-handed play and bit 5 forces right-handed play. With neither flag set, the athlete uses their natural hand. Conflicting flags, unknown bits and unknown roster IDs are invalid. Doubles uses the same values for room profiles and checks eligibility and duplicates by roster ID alone. Profiles and endurance contribute to the state tag. Input records carry a 32-bit frame number, signed 16-bit movement and aim axes, a stroke ID, movement mode (byte 15 holds 0 for normal, 1 for sprint or 2 for fine positioning) and state tag. Each incoming queue holds at most 26 records online or 14 on LAN. The receiver rejects duplicate, skipped and malformed frames. Update the ruleset number when simulation changes affect playback.
 
 Every 240 frames, both players include a 32-bit comparison of shuttle, footwork and scoring state. The check runs before applying the corresponding delayed command pair. A mismatch ends play with the sampled frame number. The comparison is a diagnostic. It cannot prove complete agreement or guarantee identical physics across platforms.
 

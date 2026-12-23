@@ -11,6 +11,7 @@ func run(check: Callable, root: Window) -> bool:
 	var court := preload("res://scenes/matches/singles.tscn").instantiate() as Court
 	root.add_child(court)
 	court.set_sound(false)
+	_fine_steps(check, court)
 	_backcourt(check, court)
 	for key: Key in [KEY_J, KEY_K, KEY_L, KEY_I, KEY_O, KEY_SPACE]:
 		_manual(check, court, key)
@@ -70,6 +71,32 @@ func _jump_while_charging(check: Callable, court: Court, key: Key) -> void:
 	)
 
 
+func _fine_steps(check: Callable, court: Court) -> void:
+	var game := _feed()
+	court.start(game)
+	_keys._keys([KEY_SHIFT, KEY_D], true)
+	var sample := court.controls.command()
+	check.call(
+		sample.fine and sample.aim == 1 and sample.movement == Vector2.RIGHT,
+		"Shift preserves full aim"
+	)
+	for tick in 30:
+		court._physics_process(DT)
+	var feet := game.human_feet
+	var pace := feet.top_speed * game.config.fine_speed_ratio
+	check.call(is_equal_approx(feet.velocity.x, pace), "Shift sets fine positioning speed")
+	_keys._keys([KEY_SHIFT], false)
+	for tick in 24:
+		court._physics_process(DT)
+	check.call(feet.velocity.x > feet.top_speed, "Release Shift resumes automatic sprint")
+	_keys._keys([KEY_SHIFT], true)
+	for tick in 20:
+		court._physics_process(DT)
+	check.call(is_equal_approx(feet.velocity.x, pace), "Shift brakes out of sprint")
+	_keys._keys([KEY_D, KEY_SHIFT], false)
+	court.restart()
+
+
 func _backcourt(check: Callable, court: Court) -> void:
 	var game := _feed()
 	court.start(game)
@@ -78,6 +105,7 @@ func _backcourt(check: Callable, court: Court) -> void:
 	_keys._keys([KEY_SPACE, KEY_A, KEY_S], true)
 	for tick in 24:
 		court._physics_process(DT)
+	_keys._keys([KEY_SHIFT], true)
 	var first := court.frame.charge_target
 	check.call(
 		(
@@ -96,6 +124,7 @@ func _backcourt(check: Callable, court: Court) -> void:
 		court._physics_process(DT)
 		if court.frame.charge_ready and not court.frame.jump_available:
 			break
+	_keys._keys([KEY_SHIFT], false)
 	var target := court.frame.charge_target
 	check.call(
 		court.frame.charge_ready and court.frame.charge == 1 and target.x > 0 and target.z < 0,

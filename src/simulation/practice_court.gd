@@ -55,7 +55,9 @@ func advance(seconds: float, command: Command) -> float:
 		var interval := minf(seconds, Game.MAX_INTERVAL)
 		var resting := _game.waiting
 		last_position = _game.human
-		_game.step(interval, command.movement, command.aim, command.action, command.sprint)
+		_game.step(
+			interval, command.movement, command.aim, command.action, command.sprint, command.fine
+		)
 		command.action = Command.continued_action(command.action)
 		seconds -= interval
 		if not resting and _game.waiting:

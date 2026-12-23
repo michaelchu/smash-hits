@@ -20,7 +20,7 @@ import (
 const (
 	doublesCapacity = 64
 	// Match Lockstep.RULESET and the last index of CommandCodec.FOUR_ACTIONS.
-	doublesRuleset   = "25"
+	doublesRuleset   = "26"
 	maxDoublesAction = 16
 	reconnectTime    = 30 * time.Second
 	historySize      = 40 * 120
@@ -547,7 +547,7 @@ func (c *court) input(p *visitor, msg message) bool {
 	if b[2] != byte(c.Round) {
 		return c.Round > 1 && b[2] == byte(c.Round-1)
 	}
-	if len(p.pending) >= 64 || binary.LittleEndian.Uint32(b[4:]) != c.Frame+uint32(len(p.pending)) || b[14] > maxDoublesAction || b[15] > 1 {
+	if len(p.pending) >= 64 || binary.LittleEndian.Uint32(b[4:]) != c.Frame+uint32(len(p.pending)) || b[14] > maxDoublesAction || b[15] > 2 {
 		return false
 	}
 	x := int64(int16(binary.LittleEndian.Uint16(b[8:])))

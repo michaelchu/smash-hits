@@ -395,6 +395,7 @@ func prepare(
 		if players[id].serve_direction != Vector2.ZERO:
 			command.movement = filter_serve_movement(players[id], sample.movement)
 		command.sprint = sample.sprint
+		command.fine = sample.fine
 		command.aim = sample.aim
 		command.action = sample.action if new_press else &""
 		if Seats.team_of(id) == team:
@@ -405,6 +406,7 @@ func prepare(
 		if id < inputs.size() and inputs[id] != null:
 			continue
 		var command := _commands[id]
+		command.fine = false
 		if not cpu_enabled:
 			command.movement = Vector2.ZERO
 			command.action = &""
@@ -471,7 +473,7 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 	for id in players.size():
 		var feet := players[id]
 		var command := _commands[id]
-		feet.preview(command.movement, time, command.sprint)
+		feet.preview(command.movement, time, command.sprint, command.fine)
 	if _coverage:
 		_separate(players[0], players[2])
 		_separate(players[1], players[3])
