@@ -6,6 +6,7 @@ const Roster := preload("res://src/players/roster.gd")
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
+const METRIC := preload("res://src/simulation/match_stats.gd").Metric
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const KEYS := [
 	["Space", "Hit / Charge"],
@@ -419,21 +420,44 @@ func _result_size(text: String) -> int:
 
 func _result() -> void:
 	var x := 0.5 * size.x
-	block(x - 238, 248, 476, 214, PANEL)
-	block(x - 238, 248, 476, 4, MINT if frame.server == 0 else GOLD)
+	block(x - 238, 156, 476, 462, PANEL)
+	block(x - 238, 156, 476, 4, MINT if frame.server == 0 else GOLD)
 	center(
 		"GAME %d    /    %s" % [frame.game_number, FORMATS[frame.format].to_upper()],
 		x,
-		296,
+		194,
 		15,
 		SOFT,
 		bold
 	)
-	center(frame.result, x, 355, _result_size(frame.result), PAPER, italic)
+	center(frame.result, x, 239, _result_size(frame.result), PAPER, italic)
 	var scores := PackedStringArray()
 	for points in frame.history:
 		scores.append("%d – %d" % [points.x, points.y])
-	center("      ".join(scores), x, 419, 26, MINT, bold)
+	center("      ".join(scores), x, 280, 26, MINT, bold)
+	if frame.totals.is_empty():
+		return
+	block(x - 204, 300, 408, 1, LINE)
+	label("MATCH TOTALS", x - 194, 332, 14, SOFT, bold)
+	center("MINT", x + 87, 332, 14, MINT, bold)
+	center("GOLD", x + 165, 332, 14, GOLD, bold)
+	var rows := {
+		METRIC.WINNERS: "Winners",
+		METRIC.FORCED: "Forced errors",
+		METRIC.UNFORCED: "Unforced errors",
+		METRIC.WIDE: "Wide",
+		METRIC.LONG: "Long",
+		METRIC.NET: "Into net",
+		METRIC.MISREAD: "AI line misreads",
+		METRIC.FAULTS: "Service / receiver faults"
+	}
+	var y := 370
+	for row: int in rows:
+		var total := frame.totals[row]
+		label(rows[row], x - 194, y, 16, PAPER)
+		center(str(total.x), x + 87, y, 16, MINT, bold)
+		center(str(total.y), x + 165, y, 16, GOLD, bold)
+		y += 31
 
 
 func _marker() -> void:

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Stats := preload("res://src/simulation/match_stats.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const Lineup := preload("res://src/simulation/lineup.gd")
 const Command := preload("res://src/simulation/player_command.gd")
@@ -21,6 +22,7 @@ const CPU := 1
 const MAX_INTERVAL := Config.INTERVAL
 const TIME_EPSILON := 0.0000001
 
+var stats: Stats
 var config: Config
 var cpu_enabled := true
 var practice := false
@@ -109,12 +111,14 @@ func _init(
 
 
 func restart() -> void:
+	stats = Stats.new()
 	lineup.restart()
 	board.restart(HUMAN)
 	reset_point()
 
 
 func reset_point() -> void:
+	stats.pressured = false
 	landing = null
 	serve_remaining = 0.0
 	serve_short = false
@@ -234,6 +238,16 @@ func _return_shot(player: int) -> void:
 		&"" if feet.charge_armed else incoming_stroke(),
 		placement_sample(player)
 	)
+	var projected := lineup.target.landing
+	var played_out := (
+		not feet.human_controlled
+		and projected != Vector3.ZERO
+		and (
+			Rules.court_landing(projected, receiver, board, serving, config)
+			in [Rules.Outcome.OUT, Rules.Outcome.SERVICE]
+		)
+	)
+	stats.returned(receiver, feet.lunging() or config.is_attack(incoming_stroke()), played_out)
 	feet.quality = shot.quality
 	feet.backhand = shot.backhand
 	hit(player, shot.target_x, shot.path.x, shot.path.y, shot.kind, shot.pace)
@@ -247,6 +261,10 @@ func _finish(result: Rules.Outcome) -> void:
 	outcome = result
 	point_contact = bird
 	var winner := Rules.winner(result, receiver)
+	var left_in := (
+		cpu_enabled and lineup.leaving and not lineup.players[lineup.assigned].human_controlled
+	)
+	stats.finish(result, receiver, bird, board, config, left_in)
 	board.award(winner)
 	lineup.rest(board.game_over)
 	if _controller.singles:

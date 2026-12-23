@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Frame := preload("res://src/presentation/match_frame.gd")
+const METRIC := preload("res://src/simulation/match_stats.gd").Metric
 const Match := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Rules := preload("res://src/simulation/rules.gd")
@@ -11,6 +13,7 @@ func run(check: Callable, _root: Window) -> bool:
 	_services(check)
 	_calls(check)
 	_match(check)
+	_statistics(check)
 	return true
 
 
@@ -116,6 +119,9 @@ func _match(check: Callable) -> void:
 			reliable and game.board.games == [number + 1, 0] and game.board.game_over,
 			"One point per rally, game %d" % (number + 1)
 		)
+		check.call(
+			game.stats.totals[METRIC.WINNERS].x == 21 * (number + 1), "Totals span changes of ends"
+		)
 		if number == 0:
 			game.step(DT, Vector2.ZERO, 0, &"serve")
 			check.call(
@@ -146,4 +152,44 @@ func _match(check: Callable) -> void:
 	check.call(
 		game.board.format == Board.Format.CLASSIC and game.score == [0, 1],
 		"Mid-match format changes are ignored"
+	)
+
+
+func _statistics(check: Callable) -> void:
+	var game := Match.new()
+	game.waiting = false
+	game.bird = Vector3(2.8, 0.003, -5)
+	game.velocity = Vector3.DOWN
+	game.step(DT, Vector2.ZERO, 0, &"")
+	var frame := Frame.new()
+	frame.capture(game, "")
+	var stats := game.stats
+	check.call(
+		stats.totals[METRIC.UNFORCED].x == 1 and stats.totals[METRIC.WIDE].x == 1,
+		"A wide error counts once for its striker"
+	)
+	stats.returned(1, true, true)
+	stats.finish(Rules.Outcome.NET, 0, Vector3.ZERO, game.board, game.config, false)
+	check.call(
+		(
+			stats.totals[METRIC.FORCED].y == 1
+			and stats.totals[METRIC.NET].y == 1
+			and stats.totals[METRIC.MISREAD].y == 1
+		),
+		"A forced net error and playing an out shuttle have independent counts"
+	)
+	stats.finish(Rules.Outcome.DOWN, 1, Vector3.ZERO, game.board, game.config, true)
+	check.call(
+		(
+			stats.totals[METRIC.MISREAD].y == 2
+			and stats.totals[METRIC.UNFORCED].y == 1
+			and stats.totals[METRIC.WINNERS].x == 0
+		),
+		"Leaving an in shot counts as a judgment error"
+	)
+	check.call(frame.totals[METRIC.MISREAD] == Vector2i.ZERO, "Replay keeps its original totals")
+	game.restart()
+	check.call(
+		game.stats.totals[METRIC.WIDE] == Vector2i.ZERO and not game.stats.pressured,
+		"Match restart clears statistics"
 	)

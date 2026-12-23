@@ -102,3 +102,9 @@ Movement and contact depend on metres and seconds. Reach is a swept geometric mo
 Rally shots can drift wide or long. A rushed, tired, late or stretched contact increases the spread around the intended shot. Accuracy ratings affect both axes. Clean contact retains the intended placement. The charge preview uses the same match-seeded sample as the return. Serves and training drills retain their original placement so repeated technique exercises give consistent feedback.
 
 Aiming through the middle gives more margin than full lateral or depth input. Fast attacks amplify placement errors. Reflex blocks and assisted pickups reduce them. The CPU uses the same contact model, with more spread on Easy and less on Hard. Opponent difficulty never changes your own accuracy.
+
+## Match totals
+
+The results panel totals each side across games. An untouched in shot counts as a winner, except when the assigned AI deliberately leaves it. That counts as an unforced error and a line misread. Returning a projected fault also counts as a misread, even if the rally continues.
+
+Forced errors estimate pressure from a lunge or a reply to a drive, smash or kill. Other shots into the net, short or out count as unforced. Wide, long and net counts describe those same errors. A corner miss counts once as wide. Service-box and receiver faults are separate. Restarting the match clears the totals.

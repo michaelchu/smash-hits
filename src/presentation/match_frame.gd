@@ -46,6 +46,7 @@ var velocity: Vector3
 var near_pose := Pose.new()
 var far_pose := Pose.new()
 var fatigue_threshold: float
+var totals: Array[Vector2i] = []
 var score: Vector2i
 var games: Vector2i
 var game_number: int
@@ -232,6 +233,8 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	difficulty = game.difficulty
 	style = game.style
 	score = Vector2i(board.score[0], board.score[1])
+	if totals != game.stats.totals:
+		totals.assign(game.stats.totals)
 	games = Vector2i(board.games[0], board.games[1])
 	game_over = board.game_over
 	game_number = board.history.size() + (0 if game_over else 1)
