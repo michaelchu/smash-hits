@@ -12,6 +12,8 @@ The Opponent group in [match settings](../data/match.tres) uses one triplet per 
 | Normal | 220 ms | 105 ms | 0.36 m | ±15% |
 | Hard | 145 ms | 65 ms | 0.13 m | ±6% |
 
+Against smashes, jump smashes, half smashes and kills, defenders react in 75% of their usual time. They check whether the flight will pass beside them and use the same lateral lunge and reflex block as human players when stretched. Balanced receivers retain their tactical shot choices.
+
 Reaction varies by up to 10% for each incoming shot. During the delay, the CPU continues recovering toward its previous goal. A read error shifts the intended interception on the court and can delay the swing until the shuttle descends farther. The error is sampled once per incoming shot. Aim error is measured against the configured lateral shot width. These values are gameplay settings.
 
 After reacting, the controller forecasts a descending interception from the visible shuttle position and velocity. It samples the [flight model](physics.md) at 30 Hz for up to three seconds and checks how far the athlete could travel. A high overhead shot requires the athlete to stand closer to the shuttle than a waist-high return. The CPU requests a sprint if running is unlikely to suffice. A low return outside ordinary reach can trigger a lunge. The next forecast starts from the new observation, so a tape deflection can catch the player wrong-footed.
@@ -68,7 +70,7 @@ The three AI players share the [doubles tactics](doubles.md#how-the-pair-makes-d
 | Normal | 80% | 200 ms | 70% |
 | Hard | 90% | 120 ms | 95% |
 
-The same awareness setting governs how often the player reads gaps before aiming. On fast returns, the player may need longer than the initial reaction time to prepare a swing. The nominal total preparation times at full pace are 560, 455 and 405 ms, varied by up to 15% per shot. The player can move after the ordinary reaction delay. No tier changes the shuttle physics or racket reach.
+The same awareness setting governs how often the player reads gaps before aiming. On fast returns, the player may need longer than the initial reaction time to prepare a swing. The nominal total preparation times at full pace are 560, 455 and 405 ms, varied by up to 15% per shot. Against the smash family, preparation takes 62% of those times. The player can move after the applicable reaction delay. No tier changes the shuttle physics or racket reach.
 
 ## Integration and checks
 

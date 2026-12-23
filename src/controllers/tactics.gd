@@ -134,11 +134,18 @@ func choose_serve(sign_x := 1.0) -> StringName:
 
 
 func observe(
-	dt: float, receiving: bool, bird: Vector3, velocity: Vector3, own: Vector3, opponent: Vector3
+	dt: float,
+	receiving: bool,
+	bird: Vector3,
+	velocity: Vector3,
+	own: Vector3,
+	opponent: Vector3,
+	incoming: StringName = &""
 ) -> void:
 	wants_jump = false
 	if singles:
 		singles.observe(bird, velocity, receiving)
+	var defending := _config.is_smash(incoming)
 	var position := Vector2(own.x, own.z)
 	if not receiving:
 		_receiving = false
@@ -158,6 +165,8 @@ func observe(
 	if not _receiving:
 		_receiving = true
 		_reaction = _config.cpu_reaction[difficulty] * _rng.randf_range(0.9, 1.1)
+		if defending:
+			_reaction *= _config.cpu_smash_reaction_ratio
 		_replan = 0.0
 		# One consistent read error per shot, so repeated samples don't
 		# average it away or send a player zigzagging.
@@ -179,6 +188,8 @@ func observe(
 			var preparation := (
 				_config.doubles_defense_time[difficulty] * _rng.randf_range(0.85, 1.15)
 			)
+			if defending:
+				preparation *= _config.cpu_smash_preparation_ratio
 			_ready_time = maxf(0, preparation - _reaction) * pace
 		if _goal == Vector2.ZERO:
 			_goal = position
@@ -209,7 +220,7 @@ func observe(
 		and -_goal.y > _config.net_play_depth
 		and _feet.energy >= _config.jump_cost + _config.cpu_jump_reserve
 	)
-	_prepare_swing(position, bird, velocity)
+	_prepare_swing(position, bird, velocity, defending)
 
 
 func _steer(position: Vector2, urgent: bool) -> void:
@@ -256,7 +267,19 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 		interception = Vector3(_goal.x, 0, _goal.y)
 
 
-func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
+func _will_enter_reach(offset: Vector2, height: float, velocity: Vector3, defending: bool) -> bool:
+	var remaining := (height - _config.min_contact) / maxf(-velocity.y, 0.1)
+	var travel := Vector2(velocity.x, velocity.z) * minf(0.12, remaining * 0.6)
+	if defending:
+		# Closing depth alone cannot bring a wide smash within reach.
+		var closest := Geometry2D.get_closest_point_to_segment(
+			Vector2.ZERO, offset, offset + travel
+		)
+		return closest.length() <= _config.reach
+	return -offset.normalized().dot(travel) > offset.length() - _config.reach
+
+
+func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, defending: bool) -> void:
 	var jump := _feet.jump_height
 	if bird.z > -Movement.NET_GAP or bird.y < _config.min_contact or bird.y > _height + jump:
 		return
@@ -272,15 +295,14 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void
 	var distance := offset.length()
 	var lunging := distance > _config.reach
 	if lunging:
-		if distance > _config.reach + _config.lunge_distance or bird.y > _config.lunge_height:
+		var step := _config.lunge_distance
+		if defending and absf(offset.x) >= absf(offset.y):
+			step += _config.defense_lunge_distance
+		if distance > _config.reach + step or bird.y > _config.lunge_height:
 			return
 		if jump > 0 or velocity.y >= 0.0:
 			return
-		# A fast return coming straight toward us will enter normal reach.
-		# Save a lunge for shuttles that would fall before we can intercept.
-		var inbound := -offset.normalized().dot(Vector2(velocity.x, velocity.z))
-		var remaining := (bird.y - _config.min_contact) / maxf(-velocity.y, 0.1)
-		if inbound * minf(0.12, remaining * 0.6) > distance - _config.reach:
+		if _will_enter_reach(offset, bird.y, velocity, defending):
 			return
 		direction = offset.normalized()
 		sprint = false
@@ -288,7 +310,12 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3) -> void
 		Vector3(position.x, 0.0, position.y), bird - Vector3.UP * jump, _config
 	):
 		return
-	if singles:
+	if defending and lunging:
+		action = &"hit"
+		planned_shot = &"block"
+		var error := _config.cpu_aim_error[difficulty]
+		aim = clampf(-position.x / _config.half_width + _rng.randf_range(-error, error), -1.0, 1.0)
+	elif singles:
 		action = singles.choose(bird, velocity, lunging, _rng)
 		planned_shot = action
 		aim = singles.aim

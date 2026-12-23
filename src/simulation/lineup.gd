@@ -238,7 +238,9 @@ func next_shot(
 	# A tape clip can move the target partway through the same flight.
 	target.plan(bird, velocity, players[assigned].position, players[hitter])
 	for id in players.size():
-		players[id].return_center = target.center if Seats.team_of(id) == team else Vector3.INF
+		var receiving := Seats.team_of(id) == team
+		players[id].return_center = target.center if receiving else Vector3.INF
+		players[id].low_forecourt = receiving and target.low_forecourt
 
 
 ## Let the partner fill in when the human hasn't covered a reachable lane.
@@ -348,7 +350,7 @@ func prepare(
 			command.action = &""
 			command.sprint = false
 			continue
-		_observe(id, dt, team, bird, velocity, command)
+		_observe(id, dt, team, bird, velocity, command, incoming)
 		var feet := players[id]
 		if command.action != &"":
 			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
@@ -361,7 +363,13 @@ func movement(id: int) -> Vector2:
 
 
 func _observe(
-	id: int, dt: float, team: int, bird: Vector3, velocity: Vector3, out: Command
+	id: int,
+	dt: float,
+	team: int,
+	bird: Vector3,
+	velocity: Vector3,
+	out: Command,
+	incoming: StringName
 ) -> void:
 	var ai := controllers[id]
 	var receiving := id == assigned if _coverage else id == team
@@ -370,7 +378,9 @@ func _observe(
 	# The tactical model reads a far-side court. Mirror only longitudinal
 	# coordinates for a near-side partner. X is still screen right.
 	var mirror := Vector3(1, 1, -1) if Seats.team_of(id) == 0 else Vector3.ONE
-	ai.observe(dt, receiving, bird * mirror, velocity * mirror, own * mirror, other * mirror)
+	ai.observe(
+		dt, receiving, bird * mirror, velocity * mirror, own * mirror, other * mirror, incoming
+	)
 	out.movement = Vector2(ai.direction.x, ai.direction.y * mirror.z)
 	out.sprint = ai.sprint
 	out.action = ai.action if receiving and ai.wants_swing else &""

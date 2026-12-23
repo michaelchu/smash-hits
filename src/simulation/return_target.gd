@@ -9,6 +9,7 @@ const Config := preload("res://src/simulation/config.gd")
 const STEP := 1.0 / 60.0
 
 var center := Vector3.INF
+var low_forecourt := false
 var landing := Vector3.ZERO
 var opens := INF
 var _hitter: Feet
@@ -78,6 +79,8 @@ func plan(bird: Vector3, velocity: Vector3, feet: Vector3, hitter: Feet) -> void
 		if cost < best:
 			best = cost
 			center = spot
+	# Classify the actual flight on the receiving side, including tape deflections.
+	low_forecourt = not high and landing.z * side > 0.0 and absf(landing.z) <= _config.pickup_zone
 	if not center.is_finite():
 		return
 	for index in path.size():

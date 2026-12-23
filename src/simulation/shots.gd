@@ -155,7 +155,7 @@ static func automatic(
 ) -> StringName:
 	# A quick defensive tap absorbs a downward attack. A flat drive
 	# still leaves the receiver free to counter-drive from a good stance.
-	if config.is_attack(incoming) and incoming != &"drive" and point.y < config.smash_height:
+	if config.is_smash(incoming) and point.y < config.smash_height:
 		return &"block"
 	var offset := Vector2(point.x - body.x, point.z - body.z)
 	if (

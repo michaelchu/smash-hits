@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Game := preload("res://src/simulation/match.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Flight := preload("res://src/simulation/flight.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
@@ -14,11 +15,36 @@ const HIGH := Vector3(0, 2.25, -3.5)
 
 func run(check: Callable, _root: Window) -> bool:
 	_reaction(check)
+	_smash_defense(check)
 	_prediction(check)
 	_placement(check)
 	_court_position(check)
 	_styles(check)
 	return true
+
+
+func _smash_defense(check: Callable) -> void:
+	for kind in [Game.Kind.SINGLES, Game.Kind.DOUBLES]:
+		for lane: float in [0.0, 1.2, 1.75, 2.25]:
+			var level := Tactics.Difficulty.NORMAL if lane <= 1.2 else Tactics.Difficulty.HARD
+			var game := Game.new(1, null, Game.Board.Format.CLASSIC, level, 0, kind)
+			game.cpu = OWN
+			if kind == Game.Kind.DOUBLES:
+				game.lineup.players[3].position = Vector3(-2, 0, -2)
+			game.bird = Vector3(lane, 2.65, 4)
+			game.hit(0, lane, 5.9, 0.48, &"smash")
+			game.step(1.05, Vector2.ZERO, 0, &"")
+			if lane == 2.25:
+				check.call(game.strokes == 1, "A wide smash can still beat a central defender")
+			else:
+				check.call(
+					game.strokes == 2 and game.bird.z > 0,
+					"CPU returns smash in lane %s in mode %s" % [lane, kind]
+				)
+				if lane == 1.75:
+					check.call(
+						game.cpu_feet.stroke == &"block", "Stretched defender lunges into a block"
+					)
 
 
 func _singles(

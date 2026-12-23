@@ -74,6 +74,7 @@ const INTERVAL := 1.0 / RATE
 @export var overhead_window := 0.15
 @export var drop_window := 0.25
 @export var pickup_window := 0.4
+@export var forward_pickup_window := 0.6
 @export var pickup_min_height := 0.10
 @export var pickup_zone := 3.5
 @export var pickup_tap := 0.14
@@ -192,6 +193,8 @@ const INTERVAL := 1.0 / RATE
 
 @export_group("Opponent")
 ## Each triplet is Easy, Normal, Hard. Reaction and replanning use seconds.
+@export var cpu_smash_reaction_ratio := 0.75
+@export var cpu_smash_preparation_ratio := 0.62
 @export var cpu_reaction := Vector3(0.32, 0.22, 0.145)
 @export var cpu_replan := Vector3(0.19, 0.105, 0.065)
 ## Interception error in metres and aim error as a fraction of shot width.
@@ -220,12 +223,18 @@ const INTERVAL := 1.0 / RATE
 @export var practice_smash_height := 2.25
 
 
-func is_soft(incoming: StringName) -> bool:
+func is_soft(incoming: StringName, low_forecourt := false) -> bool:
+	if low_forecourt and not is_attack(incoming):
+		return true
 	return incoming in [&"fast_drop", &"drop", &"net", &"slice", &"block"]
 
 
 func is_attack(incoming: StringName) -> bool:
-	return incoming in [&"drive", &"smash", &"half_smash", &"jump_smash", &"kill"]
+	return incoming == &"drive" or is_smash(incoming)
+
+
+func is_smash(incoming: StringName) -> bool:
+	return incoming in [&"smash", &"half_smash", &"jump_smash", &"kill"]
 
 
 func tape_height(x: float) -> float:

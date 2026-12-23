@@ -46,11 +46,11 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 	var elapsed := 0.0
 	# Leave one simulation tick of margin for steering between samples.
 	hit_window = player.hit_window(simulation.incoming_stroke(), point)
-	if config.is_soft(simulation.incoming_stroke()):
+	if config.is_soft(simulation.incoming_stroke(), player.low_forecourt):
 		auto_shot = _charge_forecast.pickup(simulation, side, point, velocity)
 		if auto_shot != &"":
 			pickup = true
-			hit_window = config.pickup_window
+			hit_window = _charge_forecast.pickup_window
 			return
 	var horizon := maxf(0.0, hit_window - Simulation.MAX_INTERVAL)
 	var jump := player.height_after(lead)

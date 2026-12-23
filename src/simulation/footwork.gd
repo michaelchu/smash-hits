@@ -53,6 +53,7 @@ var charge_ratio: float:
 
 var approach := Vector2.ZERO
 var pickup := false
+var low_forecourt := false
 var return_center := Vector3.INF
 var in_circle: bool:
 	get:
@@ -65,9 +66,9 @@ var queue_age := -1.0
 var jump_pending := false
 var jump_error := 0.0
 var plant_speed := 0.0
+var tap_window := 0.0
 var _swing_time := 0.0
 var _pickup_press := false
-var _tap_window := 0.0
 var _air_time := 0.0
 var _sprinting := false
 
@@ -91,6 +92,7 @@ func _init(config: Config, court_side: float, speed: float, modifiers: Modifiers
 
 func reset(at: Vector3) -> void:
 	position = at
+	low_forecourt = false
 	return_center = Vector3.INF
 	velocity = Vector3.ZERO
 	cancel_swing()
@@ -121,6 +123,8 @@ func copy_motion(other: RefCounted) -> void:
 	_config = stats.motion
 	top_speed = other.top_speed
 	human_controlled = other.human_controlled
+	low_forecourt = other.low_forecourt
+	return_center = other.return_center
 	endurance = other.endurance
 	position = other.position
 	velocity = other.velocity
@@ -211,9 +215,12 @@ func hit_window(incoming: StringName, bird: Vector3, planted := false) -> float:
 
 
 func _base_window(incoming: StringName, bird: Vector3, planted: bool) -> float:
+	if not planted and human_controlled and _config.is_smash(incoming):
+		# Count the full defensive window from key-down, including any lunge.
+		return _config.defense_rescue_window
 	if not planted and _config.is_attack(incoming):
 		return _config.defense_window
-	if _config.is_soft(incoming):
+	if _config.is_soft(incoming, low_forecourt):
 		return _config.drop_window
 	if bird.y - jump_height >= _config.smash_height:
 		return _config.overhead_window
@@ -232,8 +239,8 @@ func try_rescue(bird: Vector3, move: Vector2, incoming: StringName = &"") -> voi
 	var defending := _config.is_attack(incoming)
 	if start_lunge(bird, move, defending) and not pickup:
 		var window := _config.defense_rescue_window if defending else _config.rescue_window
-		_swing_time += maxf(0.0, window - _tap_window)
-		_tap_window = window
+		_swing_time += maxf(0.0, window - tap_window)
+		tap_window = window
 
 
 func _can_pickup(move: Vector2, action: StringName, bird: Vector3, incoming: StringName) -> bool:
@@ -241,7 +248,7 @@ func _can_pickup(move: Vector2, action: StringName, bird: Vector3, incoming: Str
 	return (
 		human_controlled
 		and action in [&"hit", &"clear", &"drop"]
-		and _config.is_soft(incoming)
+		and _config.is_soft(incoming, low_forecourt)
 		and move.y * _side < 0.0
 		and offset.y * _side < 0.0
 		and offset.length() > _config.reach
@@ -256,9 +263,9 @@ func _quick_net(shot: StringName, bird: Vector3, incoming: StringName) -> bool:
 	return (
 		human_controlled
 		and shot in [&"hit", &"clear"]
-		and _config.is_soft(incoming)
+		and _config.is_soft(incoming, low_forecourt)
 		and bird.z * _side > 0.0
-		and absf(bird.z) <= _config.net_play_depth
+		and (low_forecourt or absf(bird.z) <= _config.net_play_depth)
 		and bird.y <= _config.lunge_height
 		and absf(position.z) <= _config.pickup_zone
 		and not airborne()
@@ -280,10 +287,20 @@ func begin_charge(
 		return
 	# A low shuttle can fall during a normal key press. Commit now
 	# so holding or releasing the key cannot swing twice.
-	if _quick_net(shot, bird, incoming):
+	var forward_hit := (
+		shot == &"hit"
+		and bird.z * _side > 0.0
+		and not in_circle
+		and _can_pickup(move, shot, bird, incoming)
+	)
+	if forward_hit or _quick_net(shot, bird, incoming):
 		prepare(shot, 0.0, bird, move, incoming)
 		return
 	if swing != &"":
+		return
+	# A smash can cross the entire racket during a normal key press.
+	if human_controlled and shot == &"hit" and _config.is_smash(incoming):
+		prepare(shot, 0.0, bird, move, incoming)
 		return
 	_pickup_press = _can_pickup(move, shot, bird, incoming)
 	_plant_smash(shot)
@@ -348,28 +365,38 @@ func prepare(
 	# Remember the approach for delayed rescues. Steering during the
 	# swing can then change the target without redirecting the step.
 	approach = move
-	_tap_window = hit_window(incoming, bird) if action == &"hit" else _config.swing_window
+	tap_window = hit_window(incoming, bird) if action == &"hit" else _config.swing_window
 	# The circle already identifies an interception. Stay planted instead
 	# of chasing a shuttle that is still travelling toward the receiver.
 	if in_circle:
-		queue_age = 0.0
 		pickup = not planted and _quick_net(action, bird, incoming)
+		# Honor a forward Hit when the shuttle is already one step away.
+		if (
+			pickup
+			and action == &"hit"
+			and _can_pickup(move, action, bird, incoming)
+			and start_lunge(bird, move)
+		):
+			tap_window = _config.forward_pickup_window
+		else:
+			queue_age = 0.0
 		approach = Vector2.ZERO
-		_swing_time = _tap_window
+		_swing_time = tap_window
 		return
 	# A forward tap commits the original approach. Holding a shot to
 	# charge passes zero movement and always keeps the planted stance.
 	pickup = _can_pickup(move, action, bird, incoming)
-	if not planted and not pickup and _quick_net(action, bird, incoming):
+	if pickup:
+		tap_window = _config.forward_pickup_window
+	elif not planted and _quick_net(action, bird, incoming):
 		# Without a forward approach only a stationary step is assisted.
 		pickup = (
 			move.is_zero_approx() or (bird - position).slide(Vector3.UP).length() <= _config.reach
 		)
 		if pickup:
 			approach = Vector2.ZERO
-	if pickup:
-		_tap_window = _config.pickup_window
-	_swing_time = _tap_window
+			tap_window = _config.pickup_window
+	_swing_time = tap_window
 	if action == &"hit" or pickup:
 		try_rescue(bird, approach, incoming)
 	elif action in [&"clear", &"drop"]:

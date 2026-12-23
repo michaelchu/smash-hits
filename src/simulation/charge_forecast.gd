@@ -13,6 +13,7 @@ const Movement := preload("res://src/simulation/movement.gd")
 const FLOOR_STEP := 1.0 / 30.0
 
 var seconds := INF
+var pickup_window := 0.0
 var _config: Config
 var _flight: Flight
 var _path: Contacts
@@ -75,6 +76,7 @@ func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringN
 		feet.release_charge(point, incoming)
 	if not feet.pickup:
 		return &""
+	pickup_window = feet.tap_window
 	var contact := _contact(point, velocity, feet, _config.pickup_min_height, incoming)
 	if not contact.is_finite():
 		return &""

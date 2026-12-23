@@ -9,7 +9,9 @@ const DT := 1.0 / 120.0
 func run(check: Callable, root: Window) -> bool:
 	_windows(check)
 	_defense(check)
+	_reflex(check)
 	_pickups(check)
+	_serve_returns(check)
 	_timing(check)
 	var court := preload("res://scenes/matches/singles.tscn").instantiate() as Court
 	court.set_sound(false)
@@ -211,19 +213,55 @@ func _shared(check: Callable, court: Court) -> void:
 		)
 
 
+func _reflex(check: Callable) -> void:
+	for x: float in [-1.2, 0.0, 1.2, 1.8]:
+		var game := Game.new()
+		game.cpu_enabled = false
+		game.human = Vector3(0, 0, 3.5)
+		game.bird = Vector3(x, 2.65, -4)
+		game.hit(1, x, 5.9, 0.48, &"smash")
+		game.step(30 * DT, Vector2.ZERO, 0, &"")
+		game.step(DT, Vector2.ZERO, 0, &"serve")
+		if x == 1.8:
+			game.step(0.4, Vector2.ZERO, 0, &"hold")
+			check.call(game.strokes == 1, "A stationary block cannot reach a wide smash")
+			continue
+		check.call(
+			game.strokes == 2 and game.human_feet.stroke == &"block",
+			"Block on press as the smash passes at x=%s" % x
+		)
+		game.step(12 * DT, Vector2.ZERO, 0, &"hold")
+		game.step(DT, Vector2.ZERO, 0, &"release")
+		check.call(
+			game.strokes == 2 and game.human_feet.swing == &"",
+			"Releasing a reflex block cannot swing again"
+		)
+
+
 func _defense(check: Callable) -> void:
 	var game := Game.new()
 	var feet := game.human_feet
 	var low := feet.position + Vector3(0, 1, 0)
-	for kind: StringName in [&"drive", &"smash", &"jump_smash", &"kill", &"half_smash"]:
-		feet.prepare(&"hit", 0, low, Vector2.ZERO, kind)
+	for kind: StringName in [&"smash", &"jump_smash", &"kill", &"half_smash"]:
+		feet.begin_charge(Vector2.ZERO, &"hit", low, kind)
 		check.call(
-			feet.swing_active_at(0.235) and not feet.swing_active_at(0.236),
-			"Quick defense against %s lasts 235 ms" % kind
+			(
+				feet.swing == &"hit"
+				and not feet.charging
+				and feet.swing_active_at(0.31)
+				and not feet.swing_active_at(0.311)
+			),
+			"Space guards against %s from key-down for 310 ms" % kind
 		)
+		feet.cancel_swing()
+	feet.prepare(&"hit", 0, low, Vector2.ZERO, &"drive")
+	check.call(
+		feet.swing_active_at(0.235) and not feet.swing_active_at(0.236),
+		"Quick defense against drives lasts 235 ms"
+	)
 	feet.preview(Vector2.ZERO, 0.2)
 	feet.commit()
-	feet.try_rescue(low + Vector3.RIGHT * 2.1, Vector2.RIGHT, &"smash")
+	feet.try_rescue(low + Vector3.RIGHT * 2.1, Vector2.RIGHT, &"drive")
 	check.call(
 		feet.lunging() and feet.swing_active_at(0.11) and not feet.swing_active_at(0.111),
 		"Delayed defensive step preserves the 310 ms deadline"
@@ -300,7 +338,81 @@ func _sideline(kind: StringName, side: int, stride: int) -> Game:
 	return game
 
 
+func _serve_returns(check: Callable) -> void:
+	var idle := Game.Command.new()
+	for short in [true, false]:
+		var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS)
+		game.board.restart(1)
+		game.reset_point()
+		game.step_pair(DT, idle, Game.Command.new(Vector2.ZERO, 0, &"drop" if short else &"serve"))
+		game.step_pair(game.serve_remaining, idle, idle)
+		game.step_pair(83 * DT, idle, idle)
+		game.step_pair(12 * DT, Game.Command.new(Vector2.UP), idle)
+		var feet := game.human_feet
+		var before := feet.velocity.z
+		game.step_pair(DT, Game.Command.new(Vector2.UP, 0, &"serve"), idle)
+		if not short:
+			check.call(
+				feet.charging and not feet.pickup, "A high serve still allows a charged return"
+			)
+			continue
+		check.call(
+			feet.lunging() and feet.velocity.z < before,
+			"Hit accelerates into a short serve on press"
+		)
+		game.step_pair(11 * DT, Game.Command.new(Vector2.UP, 0, &"hold"), idle)
+		game.step_pair(DT, Game.Command.new(Vector2.UP, 0, &"release"), idle)
+		game.step_pair(0.5, idle, idle)
+		check.call(
+			game.strokes == 2 and game.bird.z < 0,
+			"A running 100 ms tap returns a short serve across the net"
+		)
+	for kind: StringName in [&"drop", &"fast_drop", &"slice", &"net", &"block", &"clear"]:
+		var drop := Game.new()
+		drop.cpu_enabled = false
+		drop.human = Vector3(0, 0, 4.5)
+		# Same low flight, including a mishit clear with no soft-shot tag.
+		drop.bird = Vector3(0, 1, -4)
+		drop.hit(1, 0, 2.25, 1.0, kind)
+		drop.step(65 * DT, Vector2.ZERO, 0, &"")
+		drop.step(10 * DT, Vector2.UP, 0, &"")
+		var speed := drop.human_feet.velocity.z
+		drop.step(DT, Vector2.UP, 0, &"serve")
+		check.call(
+			drop.human_feet.pickup and drop.human_feet.velocity.z < speed,
+			"Forward Hit keeps running at a low %s" % kind
+		)
+		drop.step(0.6, Vector2.UP, 0, &"hold")
+		check.call(drop.strokes == 2, "Running Hit returns a low %s" % kind)
+
+
 func _pickups(check: Callable) -> void:
+	var inside := Game.new().human_feet
+	inside.reset(Vector3(0, 0, 2.8))
+	inside.return_center = inside.position
+	inside.begin_charge(Vector2.UP, &"hit", Vector3(0, 1, 1), &"net")
+	check.call(
+		inside.lunging() and inside.pickup and inside.queue_age < 0,
+		"A forward Hit inside the circle lunges for a nearby net shot"
+	)
+	for action: StringName in [&"serve", &"charge_clear", &"charge_drop"]:
+		var early := _drop(12)
+		early.human = Vector3(0, 0, 5.7)
+		early.step(20 * DT, Vector2.UP, 0, &"")
+		early.step(DT, Vector2.UP, 0, action)
+		early.step(6 * DT, Vector2.UP, 0, &"hold")
+		early.step(DT, Vector2.UP, 0, &"release")
+		early.step(0.4, Vector2.UP, 0, &"")
+		check.call(
+			early.strokes == 1 and early.human_feet.pickup,
+			"Early %s stays armed during the approach" % action
+		)
+		early.step(0.2, Vector2.UP, 0, &"")
+		check.call(
+			early.strokes == 2 and early.human_feet.contact.y > 0,
+			"Early %s returns the drop before it lands" % action
+		)
+
 	for action: StringName in [&"serve", &"charge_clear"]:
 		for depth: float in [3.5, 4.9, 5.7]:
 			var game := Game.new()
@@ -321,14 +433,20 @@ func _pickups(check: Callable) -> void:
 			if action == &"charge_clear" and depth == 5.7:
 				check.call(game.human_feet.stroke == &"lift", "J lifts the low backcourt rescue")
 	var feet := Game.new().human_feet
+	feet.reset(Vector3(0, 0, 3.0))
+	feet.prepare(&"hit", 0, Vector3(0, 1, 1), Vector2.ZERO, &"drop")
+	check.call(
+		feet.pickup and feet.swing_active_at(0.4) and not feet.swing_active_at(0.401),
+		"Standing pickups keep their shorter deadline"
+	)
 	feet.reset(Vector3(0, 0, 4.5))
 	var bird := Vector3(0, 1, 1)
 	feet.begin_charge(Vector2.UP, &"clear", bird, &"net")
 	feet.charge_time = 0.12
 	feet.release_charge(bird, &"net")
 	check.call(
-		feet.pickup and feet.swing_active_at(0.4) and not feet.swing_active_at(0.401),
-		"A 120 ms forward tap queues one 400 ms pickup"
+		feet.pickup and feet.swing_active_at(0.6) and not feet.swing_active_at(0.601),
+		"A 120 ms forward tap queues one 600 ms pickup"
 	)
 	feet.cancel_swing()
 	feet.begin_charge(Vector2.UP, &"clear", bird, &"net")
