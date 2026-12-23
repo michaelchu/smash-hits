@@ -5,6 +5,8 @@ extends RefCounted
 const Pose := preload("res://src/presentation/player_pose.gd")
 const Stroke := preload("res://src/presentation/stroke_motion.gd")
 
+var spinning := false
+var spin_direction := 0.0
 var hips := 0.0
 var shoulders := 0.0
 var retreat := 0.0
@@ -13,6 +15,7 @@ var loading := 0.0
 var rear_chase := false
 var pivoting := false
 var _rear_side := 0.0
+var _chase_angle := 0.0
 
 
 func read(
@@ -68,7 +71,9 @@ func read(
 	yaw = lerpf(yaw, 1.06 - reach.x * hand * 0.7, net)
 	var load := maxf(stroke.overhead, 1.0 - smoothstep(0.04, 0.25, pose.takeoff_in))
 	var phase := pose.jump_progress
-	if phase > 0.0:
+	if stroke.reverse:
+		load = 0.0
+	elif phase > 0.0:
 		yaw = lerpf(-1.10, 0.63, smoothstep(0.22, 0.76, phase))
 		load = 0.0
 	elif (
@@ -87,7 +92,49 @@ func read(
 		desired = hand * maxf(hand * desired, hand * stroke.pivot)
 	if pose.serving:
 		desired = 0.0
+	if _jump_turn(pose, shuttle, flight, hand, stroke, dt):
+		return
 	var rate := 16.0 if rear_chase else 12.0
 	hips = desired if dt == 0 else move_toward(hips, desired, rate * dt)
 	pivoting = rear_chase and hips * hand < 1.80
 	shoulders = hips + hand * (0.18 * advance - 0.21 * retreat)
+
+
+func _jump_turn(
+	pose: Pose, shuttle: Vector3, flight: Vector3, hand: float, stroke: Stroke, dt: float
+) -> bool:
+	# A rear chase has already turned toward the backhand corner. Commit
+	# to that direction before the incoming shuttle changes direction.
+	# Keep the full angle until landing so the second half never unwinds.
+	var phase := pose.jump_progress
+	var was_spinning := spinning and dt > 0.0
+	var struck := pose.stroke == &"jump_smash" and pose.stroke_age < Stroke.RELEASE
+	spinning = false
+	if struck:
+		spinning = stroke.reverse
+	elif flight.z > 0.0 and (phase > 0.0 or is_finite(pose.takeoff_in)):
+		var lead := clampf(-shuttle.z / flight.z, 0.0, 0.35)
+		var across := -(shuttle.x + flight.x * lead) * hand
+		spinning = across > (0.15 if was_spinning else 0.25)
+	if spinning:
+		if not was_spinning:
+			_chase_angle = maxf(0.0, hips * hand) if dt > 0 and _rear_side > 0 else 0.0
+			spin_direction = hand if _chase_angle > 0.0 else -hand
+		var progress := minf(phase, 0.5)
+		if struck:
+			progress = 0.5 + 0.5 * minf(1.0, pose.stroke_age / 0.30)
+		elif is_finite(pose.takeoff_in):
+			progress = -0.12 * clampf(pose.takeoff_in / 0.20, 0.0, 1.0)
+		var fraction := smoothstep(-0.12, 1.0, progress)
+		if _chase_angle > 0.0:
+			fraction *= fraction
+		var desired := spin_direction * lerpf(_chase_angle, TAU, fraction)
+		hips = desired if dt == 0 else move_toward(hips, desired, 18.0 * dt)
+		shoulders = hips
+		if _chase_angle > 0.0:
+			shoulders = hand * lerpf(_chase_angle + 0.62, TAU, pow(fraction, 1.25))
+		pivoting = false
+		return true
+	if was_spinning:
+		hips = wrapf(hips, -PI, PI)
+	return false

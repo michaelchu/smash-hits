@@ -127,12 +127,16 @@ func run(check: Callable, root: Window) -> bool:
 	var contacts := 0
 	var max_error := 0.0
 	var last_contact := Vector3.INF
+	var roll := PalmRoll.new()
 	for tick in 1040 + SERVE_TICKS:
 		if RALLY.has(tick):
 			_keys(held, false)
 			held = RALLY[tick]
 			_keys(held, true)
+		var actors: Court.MatchView.Actors = court.view._actors
+		var before := [actors._human.kit.palms[1].basis, actors._cpu.kit.palms[0].basis]
 		court._physics_process(DT)
+		roll.sample(check, court, before)
 		if court.frame.strokes > contacts:
 			contacts = court.frame.strokes
 			var near: bool = court.frame.receiver == 1
@@ -503,3 +507,36 @@ func _keys(keys: Array, pressed: bool) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+# The seeded point has a right-handed clear, net touch and smash and a left-handed lift.
+class PalmRoll:
+	var angle := 0.0
+	var frames := 0
+
+	func sample(check: Callable, court: Court, before: Array) -> void:
+		var frame := court.frame
+		if frame.impact:
+			angle = 0.0
+			frames = 13 if frame.strokes in [3, 5, 6, 7] else 0
+		if frames == 0:
+			return
+		var near := frame.receiver == 1
+		var actor := court.view._actors._human if near else court.view._actors._cpu
+		var index := 1 if near else 0
+		var old: Basis = before[1 - index]
+		var change := (actor.kit.palms[index].basis * old.inverse()).get_rotation_quaternion()
+		if change.w < 0:
+			change = -change
+		if frame.strokes == 5:
+			check.call(change.get_angle() < 0.35, "Net grip rolls without snapping at contact")
+		# Project the palm's incremental rotation onto the elbow-to-wrist axis.
+		var axis := -actor.kit.forearms[index].basis.y
+		var axial := Vector3(change.x, change.y, change.z).dot(axis)
+		angle += 2.0 * atan2(axial, change.w) * actor._hand
+		frames -= 1
+		if frames == 0:
+			if frame.strokes == 7:
+				check.call(angle < -0.15, "Forehand smash pronates")
+			else:
+				check.call(angle > 0.15, "Backhand stroke %d supinates" % frame.strokes)

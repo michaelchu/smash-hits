@@ -3,6 +3,10 @@ extends RefCounted
 enum Grip { FOREHAND, THUMB, BEVEL, PANHANDLE }
 const Pose := preload("res://src/presentation/player_pose.gd")
 
+const FINISH := 0.175
+const RELEASE := 0.37
+
+var reverse := false
 var grip := Grip.FOREHAND
 var backhand := 0.0
 var rear := 0.0
@@ -13,7 +17,16 @@ var twist := 0.0
 var winding := 0.0
 var overhead := 0.0
 var step_lift := 0.0
+var _last_twist := 0.0
+var _returning := false
 var _face := Vector3.BACK
+
+
+static func stroke_weight(pose: Pose, strike: Vector3, hand: float) -> float:
+	if pose.stroke == &"":
+		return 0.0
+	var hold := FINISH if pose.stroke != &"serve" and -strike.x * hand > 0.25 else 0.14
+	return 1.0 - smoothstep(hold, RELEASE, pose.stroke_age)
 
 
 func read(
@@ -48,7 +61,7 @@ func read(
 		or (weight > 0 and pose.stroke == &"jump_smash")
 	)
 	grip = Grip.FOREHAND
-	if across > 0.25 and not jump and intent > 0.0:
+	if across > 0.25 and intent > 0.0:
 		grip = Grip.BEVEL if behind else Grip.THUMB
 	elif (
 		target.z < -0.55
@@ -58,7 +71,7 @@ func read(
 		and (pose.stroke == &"kill" or (incoming and target.y < 2.05))
 	):
 		grip = Grip.PANHANDLE
-	var reverse := grip in [Grip.BEVEL, Grip.THUMB]
+	reverse = grip in [Grip.BEVEL, Grip.THUMB]
 	var rear_goal := intent if grip == Grip.BEVEL else 0.0
 	var blend := 1.0 if dt == 0 else 1.0 - exp(-24.0 * dt)
 	backhand = lerpf(backhand, intent if reverse else 0.0, blend)
@@ -78,15 +91,13 @@ func read(
 	# Grounded overhead forehands also show a side-on preparation.
 	overhead = prep if high_contact and grip == Grip.FOREHAND and not jump else 0.0
 	var impact := weight > 0.0 and pose.stroke_age <= dt
-	var change := 1.0 if impact else blend
-	roll = lerpf(roll, rotate * intent, change)
-	thumb = lerpf(thumb, extend * intent, change)
+	var grip_blend := 1.0 if dt == 0 else 1.0 - exp(-40.0 * dt)
+	roll = lerpf(roll, rotate * intent, grip_blend)
+	thumb = lerpf(thumb, extend * intent, grip_blend)
 	# The racket foot steps round the non-racket foot in the rear court.
 	# In front, keep the chest much more square for a short defensive swing.
 	var step := 0.42 + 0.65 * smoothstep(0.5, 1.0, across)
 	var angle := 2.32 if grip == Grip.BEVEL else step
-	if weight > 0:
-		angle *= 1.0 - smoothstep(0.04, 0.29, pose.stroke_age)
 	var desired := hand * angle * intent if reverse else 0.0
 	var previous := pivot
 	pivot = desired if dt == 0 else move_toward(pivot, desired, dt * 13.0)
@@ -95,13 +106,19 @@ func read(
 	step_lift = 0.0 if impact else lerpf(step_lift, lifting, blend)
 	# Pronation for forehands, supination for backhands. Both pass
 	# through a square string bed at contact, then turn in opposite directions.
-	var strength := 1.0 if high_contact else 0.54
-	if weight > 0 and pose.stroke in [&"drop", &"fast_drop", &"net", &"block", &"slice", &"serve"]:
+	var strength := 1.0 if high_contact or (weight > 0 and pose.stroke == &"lift") else 0.54
+	if weight > 0 and point.y < 1.05 and pose.stroke in [&"net", &"block"]:
+		strength = 0.46
+	elif (
+		weight > 0 and pose.stroke in [&"drop", &"fast_drop", &"net", &"block", &"slice", &"serve"]
+	):
 		strength *= 0.35
 	if impact or dt == 0:
 		_face = -flight.normalized() if flight.z < 0 else Vector3.BACK
 	var finish := smoothstep(0.0, 0.105, pose.stroke_age) * weight
-	twist = hand * (-1.0 if reverse else 1.0) * strength * (finish - forearm_prep)
+	_returning = weight > 0 and pose.stroke != &"serve"
+	_last_twist = twist
+	twist = hand * (1.0 if reverse else -1.0) * strength * (finish - forearm_prep)
 
 
 ## Keep defensive touches compact and let overhead attacks swing through.
@@ -125,8 +142,22 @@ func racket_basis(rod: Vector3, old: Basis, weight: float, dt: float, impact: bo
 		face = Vector3.RIGHT.slide(rod)
 	face = face.normalized().rotated(rod, twist)
 	if not impact and dt > 0.0:
-		var previous := old.z.slide(rod).normalized()
-		if not previous.is_zero_approx():
-			var angle := previous.signed_angle_to(face, rod)
-			face = previous.rotated(rod, clampf(angle, -26.0 * dt, 26.0 * dt))
+		var previous := Quaternion(old.y, rod) * old.z
+		# Carry the contact face along the moving shaft through the finish.
+		var angle := previous.signed_angle_to(face, rod)
+		if _returning:
+			angle = lerp_angle(angle, twist - _last_twist, weight)
+			angle = wrapf(angle, -PI, PI)
+		face = previous.rotated(rod, clampf(angle, -26.0 * dt, 26.0 * dt))
 	return Basis(rod.cross(face), rod, face)
+
+
+# On a bent wrist the shaft can be nearly perpendicular to the forearm.
+# Keep the swing toward the target but replace its axial roll with the stroke's.
+func finish_roll(old: Basis, goal: Basis, axis: Vector3, age: float) -> Basis:
+	var q := (goal * old.inverse()).get_rotation_quaternion()
+	if q.w < 0:
+		q = -q
+	var roll := 2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w)
+	var correction := (twist - _last_twist - roll) * (1.0 - smoothstep(0.105, FINISH, age))
+	return Basis(axis, correction)

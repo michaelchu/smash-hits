@@ -341,7 +341,7 @@ func _strokes(check: Callable, player: Athlete, hand: float) -> void:
 		for t in 14:
 			pose.stroke_age += DT
 			player.sync(Vector3.ZERO, point + outgoing * pose.stroke_age, outgoing, DT, pose)
-		var sign_turn := -hand if point.x < 0 else hand
+		var sign_turn := hand if point.x < 0 else -hand
 		check.call(
 			wind * sign_turn < 0 and player._stroke.twist * sign_turn > 0,
 			"Reverse the forearm roll through %s contact" % pose.stroke

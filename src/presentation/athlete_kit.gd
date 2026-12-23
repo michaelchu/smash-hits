@@ -128,14 +128,29 @@ func equip(id: int, preview := -1) -> void:
 
 
 # Turn the hand around the shaft without changing the racket face.
-func wrap_handle(i: int, roll: float, extension: float) -> void:
+func wrap_handle(i: int, roll: float, extension: float, dt := 0.0) -> void:
 	var side := -1.0 if i == 0 else 1.0
 	var palm := _grips[i].transform
 	palm.basis *= Basis(Vector3.UP, side * roll)
+	if dt > 0.0:
+		var old := palms[i].basis
+		var rod := palm.basis.y
+		var previous := Quaternion(old.y, rod) * old.x
+		var angle := previous.signed_angle_to(palm.basis.x, rod)
+		palm.basis = Basis(rod, clampf(angle, -22.0 * dt, 22.0 * dt) - angle) * palm.basis
 	palms[i].transform = palm
 	var base := palm * Vector3(-side * 0.044, 0.008, -0.029)
 	var fold := lerpf(0.96, 0.06, extension)
 	thumbs[i].transform = Transform3D(palm.basis * Basis(Vector3.FORWARD, side * fold), base)
+
+
+# Keep the thumb and grip fixed to the hand while rolling about the wrist.
+func turn_grip(i: int, turn: Basis) -> void:
+	var wrist := racket.position
+	racket.basis = turn * racket.basis
+	palms[i].basis = turn * palms[i].basis
+	thumbs[i].basis = turn * thumbs[i].basis
+	thumbs[i].position = wrist + turn * (thumbs[i].position - wrist)
 
 
 func apply(forearm_length: float, capture: Pose = null) -> void:
