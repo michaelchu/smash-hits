@@ -198,6 +198,7 @@ const INTERVAL := 1.0 / RATE
 @export var cpu_reaction := Vector3(0.32, 0.22, 0.145)
 @export var cpu_replan := Vector3(0.19, 0.105, 0.065)
 ## Interception error in metres and aim error as a fraction of shot width.
+@export var cpu_line_error := Vector3(0.35, 0.18, 0.08)
 @export var cpu_read_error := Vector3(0.72, 0.36, 0.13)
 @export var cpu_aim_error := Vector3(0.30, 0.15, 0.06)
 

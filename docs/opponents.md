@@ -22,6 +22,8 @@ After reacting, the controller forecasts a descending interception from the visi
 
 The receiving AI checks the projected first floor contact against the active court and service box. Both doubles partners honor one call and recover when leaving a shot. A tape deflection triggers a new forecast. Humans retain control, and only the actual landing decides the point.
 
+The line estimate uses a match-seeded error per axis, bounded by 35 cm on Easy, 18 cm on Normal and 8 cm on Hard. Small errors are more likely than large ones. A pair shares a read for the flight, including after a deflection. This error never moves the actual court lines.
+
 ## Singles
 
 ### Styles

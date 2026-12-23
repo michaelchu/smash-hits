@@ -40,4 +40,33 @@ func run(check: Callable, _root: Window) -> bool:
 		game.bird = Vector3(0, 1, 4)
 		game.hit(0, -game.board.service_sign(1) * 1.5, 4.5, 1.5, &"serve")
 		check.call(game.lineup.leaving, "Leave a serve to the wrong box")
+	_uncertainty(check)
 	return true
+
+
+func _uncertainty(check: Callable) -> void:
+	var close := 0
+	var played_out := 0
+	for i in 40:
+		var game := Game.new(i)
+		var sample := game.lineup.sample(game.board, 1, 1, &"line")
+		check.call(
+			(
+				sample == game.lineup.sample(game.board, 1, 1, &"line")
+				and sample.abs().x <= 1
+				and sample.abs().y <= 1
+			),
+			"Bounded, stable read per stroke"
+		)
+		for delta: float in [-0.01, 0.01]:
+			game.restart()
+			game.bird = Vector3(0, 2.5, 4)
+			game.hit(0, game.config.half_width + delta, 5.6, 1.45)
+			if delta < 0:
+				close += int(game.lineup.leaving)
+			else:
+				played_out += int(not game.lineup.leaving)
+	check.call(
+		close > 0 and close < 40 and played_out > 0 and played_out < 40,
+		"Close calls can be misread both ways"
+	)

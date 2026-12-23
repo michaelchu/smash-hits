@@ -59,6 +59,7 @@ smash_plant_penalty = 0.1
 doubles_serve_delay = 1.25
 doubles_call_duration = 1.2
 doubles_shift = Vector3(0.35, 0.7, 1.0)
+cpu_line_error = Vector3(0.35, 0.18, 0.08)
 cpu_smash_reaction_ratio = 0.75
 cpu_smash_preparation_ratio = 0.62
 doubles_defense_time = Vector3(0.56, 0.455, 0.405)

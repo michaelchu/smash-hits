@@ -207,8 +207,41 @@ func cover_target(id: int) -> Vector3:
 	return _strategy.goals[id]
 
 
+## Address each draw by rally and stroke. Replanning after a tape clip
+## and sampling the same shot for a guide never consume another draw.
+func sample(board: Board, stroke_index: int, seat: int, purpose: StringName) -> Vector2:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([_seed, board.history.size(), board.score, stroke_index, seat, purpose])
+	return Vector2(rng.randf() - rng.randf(), rng.randf() - rng.randf())
+
+
+func _leave_forecast(team: int, board: Board, serving: bool, stroke_index: int) -> bool:
+	if target.landing == Vector3.ZERO:
+		return false
+	var reader := team
+	if players[team].human_controlled:
+		if not _coverage or players[team + 2].human_controlled:
+			return false
+		reader += 2
+	var error := (
+		sample(board, stroke_index, team, &"line")
+		* _config.cpu_line_error[controllers[reader].difficulty]
+	)
+	var perceived := target.landing + Vector3(error.x, 0, error.y)
+	return (
+		Rules.court_landing(perceived, team, board, serving, _config)
+		in [Rules.Outcome.OUT, Rules.Outcome.SERVICE]
+	)
+
+
 func next_shot(
-	team: int, bird: Vector3, velocity: Vector3, board: Board, serving: bool, hitter: int
+	team: int,
+	bird: Vector3,
+	velocity: Vector3,
+	board: Board,
+	serving: bool,
+	hitter: int,
+	stroke_index := 0
 ) -> void:
 	var possession_changed := Seats.team_of(assigned) != team
 	assigned = team
@@ -240,14 +273,7 @@ func next_shot(
 
 	# A tape clip can move the target partway through the same flight.
 	target.plan(bird, velocity, players[assigned].position, players[hitter])
-	# A missing floor forecast (for example a net collision) is not a line call.
-	leaving = (
-		target.landing != Vector3.ZERO
-		and (
-			Rules.court_landing(target.landing, team, board, serving, _config)
-			in [Rules.Outcome.OUT, Rules.Outcome.SERVICE]
-		)
-	)
+	leaving = _leave_forecast(team, board, serving, stroke_index)
 	if leaving:
 		for id in range(team, players.size(), 2):
 			if not players[id].human_controlled:
