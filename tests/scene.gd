@@ -368,9 +368,11 @@ func _online(check: Callable, court: Court) -> void:
 		"Online result waits for rematch votes"
 	)
 	link.offered = true
-	check.call(court._waiting_hint().contains("accept"), "Opponent vote invites acceptance")
+	court._present(0.0)
+	check.call(court.frame.hint.contains("accept"), "Opponent vote invites acceptance")
 	link.voted = true
-	check.call(court._waiting_hint().contains("Waiting"), "Local vote waits for opponent")
+	court._present(0.0)
+	check.call(court.frame.hint.contains("Waiting"), "Local vote waits for opponent")
 	court.start(Game.new())
 	check.call(camera.position.z > 0, "Leaving online restores normal camera")
 
@@ -425,9 +427,13 @@ func _four_views(check: Callable, court: Court) -> void:
 		_keys([KEY_E], false)
 		check.call(court._network_command().action == &"yours", "Yours targets the partner")
 		room.humans = 1 << id
-		check.call(
-			court._rematch_hint().contains("another player"), "Lone player sees rematch limit"
-		)
+		game.waiting = true
+		while game.board.winner < 0:
+			if game.board.game_over:
+				game.board.next_game()
+			game.board.award(0)
+		court._present(0.0)
+		check.call(court.frame.hint.contains("another player"), "Lone player sees rematch limit")
 	court.start(Game.new())
 
 

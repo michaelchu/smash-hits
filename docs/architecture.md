@@ -11,7 +11,8 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | `src/progression/` | Supply fixtures, store tour results and run drills through the same physics. |
 | `src/presentation/replay.gd`, `match_camera.gd` | Store up to 12 seconds of copied frames, animate four camera angles and play back exact recorded skeletons. |
 | `src/presentation/audio/` | Play local effects from frame changes. |
-| `src/app/match_controller.gd` | Assemble the match and advance it on physics ticks. Select prompts for the current state. |
+| `src/app/match_controller.gd` | Assemble the match and advance it on physics ticks. |
+| `src/app/match_prompts.gd`, `frame_builder.gd` | Compose structured prompts and capture the local seat, training and forecast values in the replay frame before animation. |
 | `src/controllers/human.gd`, `shared_keyboard.gd` | Convert held directions and discrete key presses into one command per player. |
 | `src/app/lobby.gd`, `src/network/` | Set up a peer connection on request. Validate input records, buffer delayed commands and compare game state. |
 | `src/simulation/match.gd` | Own authoritative state. Resolve actions, advance flight and movement, evaluate points and manage the serve cycle. |

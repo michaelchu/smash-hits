@@ -148,7 +148,25 @@ func position_of(id: int) -> Vector3:
 	return human
 
 
-func capture(game: Simulation, message: String) -> void:
+func capture(game: Simulation, message: String, local_seat := -1) -> void:
+	# Ring slots and the idle frame are reused across matches and modes.
+	competition = false
+	drill = -1
+	practice_speed = 1.0
+	meter = Vector3(-1, 0, 0)
+	target = Vector3.ZERO
+	radius = 0.0
+	attempts = 0
+	targets = 0
+	summary = ""
+	network_side = -1
+	network_seat = local_seat
+	active_seats = 0
+	quality = ""
+	call_id = -1
+	call_action = &""
+	auto_shot = &""
+	hit_window = game.config.swing_window
 	var board := game.board
 	outcome = game.outcome
 	live = not game.waiting and game.serve_remaining <= 0.0
@@ -175,8 +193,9 @@ func capture(game: Simulation, message: String) -> void:
 	velocity = game.velocity
 	server = game.server
 	receiver = game.receiver
-	return_queued = live and game.lineup.players[receiver].queue_age >= 0.0
-	swing_pending = game.lineup.players[receiver].swing != &"" and game.feedback.is_empty()
+	var observer := game.lineup.players[local_seat if local_seat >= 0 else receiver]
+	return_queued = (local_seat >= 0 or live) and observer.queue_age >= 0.0
+	swing_pending = observer.swing != &"" and (local_seat >= 0 or game.feedback.is_empty())
 	doubles = game.kind == Simulation.Kind.DOUBLES
 	mixed = game.lineup.pair != Simulation.Lineup.Pair.OPEN
 	human_blue = game.lineup.pair == Simulation.Lineup.Pair.MIXED_WOMAN

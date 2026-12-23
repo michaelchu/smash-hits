@@ -10,6 +10,7 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, root: Window) -> bool:
+	_reuse(check)
 	var game := Match.new()
 	var replay := Replay.new()
 	check.call(not replay.begin(), "No replay before play")
@@ -177,3 +178,36 @@ func _bones(rig: Skeleton3D) -> Array[Transform3D]:
 	for i in rig.get_bone_count():
 		result.append(rig.get_bone_pose(i))
 	return result
+
+
+func _reuse(check: Callable) -> void:
+	var replay := Replay.new()
+	var room := Controller.Four.new()
+	room.side = 2
+	room.active_humans = 15
+	var game := Match.new(11, null, 0, 1, 0, Match.Kind.DOUBLES)
+	var frame := Controller.FrameBuilder.new(game).capture(replay, null, room, false, true)
+	check.call(frame.network_seat == 2 and frame.active_seats == 15, "Seat context captured")
+	game = Match.new()
+	var practice := Controller.Training.new(game)
+	var builder := Controller.FrameBuilder.new(game)
+	check.call(
+		(
+			builder.capture(replay, practice, null, false, true) == frame
+			and frame.network_seat == -1
+			and frame.active_seats == 0
+			and frame.quality.is_empty()
+			and frame.radius > 0
+		),
+		"Practice clears online state on reused frame"
+	)
+	var singles := Controller.FrameBuilder.new(Match.new()).capture(replay, null, null, false, true)
+	check.call(
+		(
+			singles == frame
+			and singles.drill == -1
+			and singles.radius == 0
+			and singles.target == Vector3.ZERO
+		),
+		"Singles clears practice state"
+	)

@@ -25,12 +25,12 @@ func clear() -> void:
 	_recording = false
 
 
-func capture(game: Game, hint: String) -> Frame:
+func capture(game: Game, hint: String, local_seat := -1) -> Frame:
 	if not game.waiting and not _recording:
 		clear()
 		_recording = true
 	if not _recording:
-		_idle.capture(game, hint)
+		_idle.capture(game, hint, local_seat)
 		return _idle
 	var index := (_start + count) % CAPACITY
 	if index == _frames.size():
@@ -40,7 +40,7 @@ func capture(game: Game, hint: String) -> Frame:
 	else:
 		_start = (_start + 1) % CAPACITY
 	var frame := _frames[index]
-	frame.capture(game, hint)
+	frame.capture(game, hint, local_seat)
 	# Include the final resting pose after late floor contacts such as net faults.
 	if game.waiting and game.pause <= 0.45 and (not game.landing or game.landing.settled):
 		_recording = false
