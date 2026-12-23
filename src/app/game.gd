@@ -306,7 +306,7 @@ func _choose(id: StringName, direction: int) -> void:
 		&"format", &"style", &"difficulty", &"mixed", &"play_as_woman":
 			options.change(id, direction)
 			_setup(menu.page, menu.selected)
-		&"start":
+		&"start", &"practice_rally":
 			var kind := (
 				Simulation.Kind.DOUBLES if menu.page == &"doubles" else Simulation.Kind.SINGLES
 			)
@@ -327,6 +327,7 @@ func _choose(id: StringName, direction: int) -> void:
 				pairing,
 				options.lineup(menu.page)
 			)
+			game.board.rally_practice = id == &"practice_rally"
 			_launch(game, menu.page)
 		&"multiplayer":
 			lobby.show()

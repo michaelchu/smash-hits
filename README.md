@@ -10,6 +10,8 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 
 [Play Smash Hits](https://smash-hits.fly.dev/). Click **Play now** and press **Enter** twice for singles. For online singles, select **Multiplayer → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Multiplayer → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
 
+For **Practice rally**, open **Play singles** or **Play doubles**, choose your players and select **Practice rally**. CPU players aim clears and lifts toward the middle. In doubles, opponents feed your lane and can play a drop when you move up. The shot count includes the serve. Service rotates normally, but there is no score limit. Restart to reset your best rally.
+
 For [online doubles](docs/network.md#online-doubles), choose **Multiplayer → Online doubles → Create room**. Friends join from the same doubles menu with your code. Choose seats, then everyone selects **Ready up**. The host selects **Start match**. A CPU takes any remaining seat.
 
 Open **Smash Hits.app** in the local `build` folder if you have the Mac build. From a source checkout, import [project.godot](project.godot) into the standard Godot editor and press **F5**. Blender is only needed for editing the models.

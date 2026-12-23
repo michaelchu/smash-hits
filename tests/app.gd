@@ -183,6 +183,7 @@ func run(check: Callable, root: Window) -> bool:
 		"Title hides both doubles partners"
 	)
 	_mixed(app, check)
+	_practice_rally(app, check)
 	_shared_controls(app, check)
 	_save_retry(app, check, temp)
 	app.free()
@@ -251,6 +252,52 @@ func _mixed(app: Game, check: Callable) -> void:
 	app._choose(&"start", 1)
 	check.call(not court.frame.mixed and not blue.visible, "Mixed options stay out of singles")
 	app._home()
+
+
+func _practice_rally(app: Game, check: Callable) -> void:
+	var court := app.court
+	for mode: StringName in [&"singles", &"doubles", &"doubles"]:
+		app._choose(mode, 1)
+		_press(KEY_UP)
+		_press(KEY_UP)
+		check.call(app.menu.rows[app.menu.selected].id == &"practice_rally", "Practice entry")
+		_press(KEY_ENTER)
+		var game := court.simulation
+		check.call(
+			court.frame.rally_practice and court.frame.doubles == (mode == &"doubles"),
+			"Practice starts on chosen court"
+		)
+		_press(KEY_SPACE)
+		for tick in 480:
+			court._physics_process(DT)
+			if court.frame.strokes >= 2:
+				break
+		check.call(
+			court.frame.strokes == 2 and game.incoming_stroke() in [&"lift", &"clear", &"drop"],
+			"Practice partner returns the serve"
+		)
+		for tick in 1200:
+			court._physics_process(DT)
+			if game.waiting and game.pause == 0.0:
+				break
+		check.call(
+			court.frame.best_rally >= 2 and court.frame.strokes == 0,
+			"Best rally survives a new serve"
+		)
+		for rally in 35:
+			game.board.award(0)
+		check.call(
+			not game.board.game_over and game.board.history.is_empty() and game.board.winner == -1,
+			"Practice continues beyond the score cap"
+		)
+		court.restart()
+		check.call(
+			court.frame.rally_practice and court.frame.ready and court.frame.best_rally == 0,
+			"Restart clears practice record"
+		)
+		app._home()
+		if mode == &"doubles":
+			app.options.mixed = not app.options.mixed
 
 
 func _shared_controls(app: Game, check: Callable) -> void:

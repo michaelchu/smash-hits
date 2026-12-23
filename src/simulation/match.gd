@@ -30,6 +30,7 @@ var stats: Stats
 var config: Config
 var cpu_enabled := true
 var practice := false
+var best_rally := 0
 var lineup: Lineup
 var kind: Lineup.Kind:
 	get:
@@ -121,6 +122,7 @@ func _init(
 func restart() -> void:
 	service = Service.new(config)
 	stats = Stats.new()
+	best_rally = 0
 	lineup.restart()
 	board.restart(HUMAN)
 	reset_point()
@@ -254,6 +256,7 @@ func hit(
 	velocity = Shots.launch(_flight, bird, target, duration, pace, kind, feet)
 	launch_speed = velocity.length()
 	strokes += 1
+	best_rally = maxi(best_rally, strokes)
 	lineup.next_shot(receiver, bird, velocity, board, serving, hitter, strokes)
 
 
@@ -279,14 +282,25 @@ func _return_shot(player: int) -> void:
 		return
 	var width := config.doubles_aim_width if board is Doubles else config.aim_width
 	var x := clampf(feet.swing_aim, -1, 1) * width
+	var feed := board.rally_practice and not feet.human_controlled
+	var action := feet.swing
+	if feed:
+		action = &"clear"
+		x = 0.0
+		# A deep feed to the middle can leave the two CPUs rallying past
+		# the front player. Feed their lane at a playable height instead.
+		if board is Doubles and Seats.team_of(player) == CPU:
+			x = clampf(human.x, -width, width)
+			if human.z < config.start_depth and bird.y >= config.smash_height:
+				action = &"drop"
 	var shot := Shots.resolve(
-		feet.swing,
+		action,
 		x,
 		bird,
 		feet,
 		feet.stats.motion,
-		feet.swing_depth,
-		feet.charge_ratio,
+		0.0 if feed else feet.swing_depth,
+		0.0 if feed else feet.charge_ratio,
 		&"" if feet.charge_armed else incoming_stroke(),
 		placement_sample(player)
 	)
@@ -349,6 +363,9 @@ func _finish(result: Rules.Outcome) -> void:
 			feedback = "Service fault"
 		Rules.Outcome.RECEIVER_FAULT:
 			feedback = "Wrong receiver"
+	if board.rally_practice:
+		feedback += "   •   %d %s" % [strokes, "shot" if strokes == 1 else "shots"]
+		return
 	var label := "Your point" if server == HUMAN else "CPU point"
 	if lineup.four_seats:
 		label = "Team A point" if server == HUMAN else "Team B point"
@@ -460,7 +477,12 @@ func _ready_action(near: Command, far: Command) -> void:
 			else:
 				restart()
 		return
-	if kind == Kind.SINGLES and board.history.is_empty() and score == [0, 0]:
+	if (
+		not board.rally_practice
+		and kind == Kind.SINGLES
+		and board.history.is_empty()
+		and score == [0, 0]
+	):
 		match action:
 			&"format":
 				board = Board.new((int(board.format) + 1) % Board.Format.size() as Board.Format)

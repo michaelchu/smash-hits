@@ -9,6 +9,7 @@ const LINE_WIDTH := 0.040
 # Vector3 stores boundary coordinates as floats, Config stores doubles.
 const LINE_EPSILON := 0.000001
 
+var rally_practice := false
 var format: Format
 var target := 21
 var cap := 30
@@ -57,6 +58,9 @@ func award(side: int) -> bool:
 		return false
 	server = side
 	score[side] += 1
+	# Keep service parity and doubles rotation without a game boundary.
+	if rally_practice:
+		return true
 	var points := score[side]
 	var opposing := score[1 - side]
 	game_over = points == cap or (points >= target and points - opposing >= 2)

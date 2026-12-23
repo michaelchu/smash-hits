@@ -100,6 +100,14 @@ static func setup(menu: Menu, options: Options, selection: int, mode: StringName
 	if not doubles and roster[1]:
 		note = "%s   vs   %s" % [you, rival]
 	items.append(Menu.Entry.new(&"players", "Players", you, "Choose an athlete for each position."))
+	items.append(
+		Menu.Entry.new(
+			&"practice_rally",
+			"Practice rally",
+			"No score",
+			"Keep the shuttle going. Beat your longest rally."
+		)
+	)
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(mode, title, note, items, PackedStringArray(), selection)
 

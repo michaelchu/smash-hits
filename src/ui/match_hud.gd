@@ -45,6 +45,8 @@ func _draw() -> void:
 		return
 	if frame.drill >= 0:
 		_drill()
+	elif frame.rally_practice:
+		_practice()
 	else:
 		_score()
 	if replay_progress >= 0.0:
@@ -226,6 +228,20 @@ func _score_name(side: int) -> String:
 	return "YOU" if side == 0 else opponent.to_upper()
 
 
+func _practice() -> void:
+	block(24, 24, 252, 120, PANEL)
+	block(24, 24, 252, 32, NAVY)
+	emblem(42, 39, 0.68)
+	label("PRACTICE RALLY", 61, 45, 13, PAPER, bold)
+	center("SHOTS", 87, 79, 13, SOFT, bold)
+	center("BEST", 213, 79, 13, SOFT, bold)
+	block(150, 69, 1, 59, LINE)
+	center(str(frame.strokes), 87, 119, 32, PAPER, bold)
+	center(str(frame.best_rally), 213, 119, 32, MINT, bold)
+	block(24, 140, 252, 4, LINE)
+	block(24, 140, roundf(frame.near_pose.energy * 252), 4, MINT)
+
+
 func _score() -> void:
 	var x := 24.0
 	var y := 24.0
@@ -326,6 +342,7 @@ func _shot() -> void:
 			return
 		var editable := (
 			not frame.doubles
+			and not frame.rally_practice
 			and not frame.competition
 			and frame.game_number == 1
 			and frame.score == Vector2i.ZERO

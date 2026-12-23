@@ -56,6 +56,8 @@ var style: int
 var format: Board.Format
 var server: int
 var receiver: int
+var rally_practice: bool
+var best_rally: int
 var strokes: int
 var speed: int
 var actionable := false
@@ -250,6 +252,8 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	actionable = false
 	hint = message
 	result = game.feedback if game_over else ""
+	rally_practice = board.rally_practice
+	best_rally = game.best_rally
 	strokes = game.strokes
 	speed = roundi(game.launch_speed * 3.6)
 
