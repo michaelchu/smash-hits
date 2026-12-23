@@ -23,3 +23,7 @@ func _init(move := Vector2.ZERO, target := 0.0, shot: StringName = &"", fast := 
 	aim = clampf(target, -1.0, 1.0)
 	action = shot
 	sprint = fast
+
+
+static func continued_action(edge: StringName) -> StringName:
+	return &"hold" if edge == &"hold" or CHARGES.has(edge) else &""

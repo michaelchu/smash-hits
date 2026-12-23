@@ -177,7 +177,7 @@ func poll(dt: float) -> void:
 func _pump(dt: float) -> void:
 	if not _connected:
 		_connected = true
-		if _web.send_text(_request) != OK:
+		if _web.send_text("%s %d" % [_request, Lockstep.RULESET]) != OK:
 			_retry_later()
 			return
 	_ping -= dt
@@ -300,7 +300,7 @@ func _enqueue(bytes: PackedByteArray) -> bool:
 
 
 func _submit(command: Command, game: Simulation) -> bool:
-	var packet := Lockstep.encode(command, _sent, Lockstep.FOUR_ACTIONS)
+	var packet := Lockstep.Codec.encode(command, _sent, Lockstep.Codec.FOUR_ACTIONS)
 	if packet.is_empty():
 		_finish("Invalid local command")
 		return false
@@ -349,15 +349,10 @@ func _step(dt: float, game: Simulation, bundle: PackedByteArray) -> bool:
 		if active_humans & (1 << seat):
 			var offset := 5 + seat * Lockstep.SIZE
 			var packet := bundle.slice(offset, offset + Lockstep.SIZE)
-			if (
-				packet.decode_u16(0) != Lockstep.MAGIC
-				or packet[2] != (round_id & 255)
-				or packet[3] != Lockstep.INPUT
-				or packet.decode_u32(4) != _played
-				or packet[14] >= Lockstep.FOUR_ACTIONS.size()
-				or packet[15] > 1
+			if not Lockstep.Codec.valid(
+				packet, _played, round_id & 255, Lockstep.Codec.FOUR_ACTIONS
 			):
 				return false
-			inputs[seat] = Lockstep._decode(packet, Lockstep.FOUR_ACTIONS)
+			inputs[seat] = Lockstep.Codec.decode(packet, Lockstep.Codec.FOUR_ACTIONS)
 	game.step_four(dt, inputs)
 	return true

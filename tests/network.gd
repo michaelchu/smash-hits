@@ -297,13 +297,33 @@ func _doubles(check: Callable) -> void:
 	var bytes := PackedByteArray()
 	bytes.resize(Four.BUNDLE)
 	bytes[4] = 15
+	var wire: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/doubles_wire.json")
+	)
+	check.call(
+		(
+			int(wire.ruleset) == Lockstep.RULESET
+			and PackedStringArray(wire.actions) == PackedStringArray(Lockstep.Codec.FOUR_ACTIONS)
+		),
+		"Doubles wire contract"
+	)
+	var boundary := Lockstep.Codec.encode(
+		Command.new(Vector2.ZERO, 0, &"yours"), 0, Lockstep.Codec.FOUR_ACTIONS
+	)
+	check.call(boundary.hex_encode() == wire.last_packet, "Doubles record layout")
+	for id in [16, 17, 18]:
+		boundary[14] = id
+		check.call(
+			Lockstep.Codec.valid(boundary, 0, 1, Lockstep.Codec.FOUR_ACTIONS) == (id == 16),
+			"Doubles action boundary %d" % id
+		)
 	for i in 4:
 		var command := Command.new(Vector2.ZERO, 0, &"mine" if i % 2 else &"yours")
-		var packet := Lockstep.encode(command, 0, Lockstep.FOUR_ACTIONS)
+		var packet := Lockstep.Codec.encode(command, 0, Lockstep.Codec.FOUR_ACTIONS)
 		check.call(
 			(
-				Lockstep._decode(packet, Lockstep.FOUR_ACTIONS).action == command.action
-				and Lockstep.encode(command, 0).is_empty()
+				Lockstep.Codec.decode(packet, Lockstep.Codec.FOUR_ACTIONS).action == command.action
+				and Lockstep.Codec.encode(command, 0).is_empty()
 			),
 			"Partner calls only use the doubles protocol"
 		)

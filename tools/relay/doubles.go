@@ -19,10 +19,13 @@ import (
 // no player accounts, snapshots or simulation clocks in the relay.
 const (
 	doublesCapacity = 64
-	reconnectTime   = 30 * time.Second
-	historySize     = 40 * 120
-	commandSize     = 20
-	bundleSize      = 5 + 4*commandSize
+	// Match Lockstep.RULESET and the last index of CommandCodec.FOUR_ACTIONS.
+	doublesRuleset   = "13"
+	maxDoublesAction = 16
+	reconnectTime    = 30 * time.Second
+	historySize      = 40 * 120
+	commandSize      = 20
+	bundleSize       = 5 + 4*commandSize
 )
 
 type doublesHub struct {
@@ -261,6 +264,10 @@ func (h *doublesHub) enter(p *visitor, text string) string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	args := strings.Fields(text)
+	if len(args) < 2 || args[len(args)-1] != doublesRuleset {
+		return "Incompatible doubles ruleset"
+	}
+	args = args[:len(args)-1]
 	if len(args) == 5 && args[0] == "RESUME" {
 		c := h.rooms[args[1]]
 		round, rok := number(args[3], 1<<30)
@@ -512,7 +519,7 @@ func (c *court) input(p *visitor, msg message) bool {
 	if b[2] != byte(c.Round) {
 		return c.Round > 1 && b[2] == byte(c.Round-1)
 	}
-	if len(p.pending) >= 64 || binary.LittleEndian.Uint32(b[4:]) != c.Frame+uint32(len(p.pending)) || b[14] > 17 || b[15] > 1 {
+	if len(p.pending) >= 64 || binary.LittleEndian.Uint32(b[4:]) != c.Frame+uint32(len(p.pending)) || b[14] > maxDoublesAction || b[15] > 1 {
 		return false
 	}
 	x := int64(int16(binary.LittleEndian.Uint16(b[8:])))

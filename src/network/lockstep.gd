@@ -5,7 +5,9 @@ extends RefCounted
 const Command := preload("res://src/simulation/player_command.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
-const PROTOCOL := 1
+const Codec := preload("res://src/network/command_codec.gd")
+const SIZE := Codec.SIZE
+const INPUT := Codec.INPUT
 const RULESET := 13
 const Roster := preload("res://src/players/roster.gd")
 const RATE := 120
@@ -13,29 +15,6 @@ const LEAD := 6
 # Budget 100 ms for delivery through the relay, including browser frame batching.
 const ONLINE_LEAD := 12
 const CHECK_PERIOD := 240
-const SIZE := 20
-const MAGIC := 0x4853  # SH
-const HELLO := 1
-const INPUT := 2
-const SCALE := 32767
-const ACTIONS := [
-	&"",
-	&"serve",
-	&"clear",
-	&"drop",
-	&"drive",
-	&"smash",
-	&"slice",
-	&"hit",
-	&"hold",
-	&"release",
-	&"charge_clear",
-	&"charge_drop",
-	&"charge_smash",
-	&"charge_drive",
-	&"charge_slice"
-]
-const FOUR_ACTIONS := ACTIONS + [&"mine", &"yours"]
 # A peer can run one input lead ahead, plus its own queued lead.
 const CAPACITY := 2 * (LEAD + 1)
 const ONLINE_CAPACITY := 2 * (ONLINE_LEAD + 1)
@@ -60,20 +39,9 @@ func _init(side: int, online := false) -> void:
 	_capacity = ONLINE_CAPACITY if online else CAPACITY
 	_side = side
 	for i in _lead:
-		var neutral := _record(INPUT, i)
+		var neutral := Codec.record(INPUT, i)
 		_local.append(neutral)
 		_remote.append(neutral)
-
-
-static func _record(kind: int, value: int) -> PackedByteArray:
-	var bytes := PackedByteArray()
-	bytes.resize(SIZE)
-	bytes.fill(0)
-	bytes.encode_u16(0, MAGIC)
-	bytes[2] = PROTOCOL
-	bytes[3] = kind
-	bytes.encode_u32(4, value)
-	return bytes
 
 
 static func hello(
@@ -83,7 +51,7 @@ static func hello(
 		return PackedByteArray()
 	if seed_value < 0 or seed_value > 0x7fffffff or mode < 0 or mode >= Board.Format.size():
 		return PackedByteArray()
-	var bytes := _record(HELLO, seed_value)
+	var bytes := Codec.record(Codec.HELLO, seed_value)
 	bytes.encode_u32(8, RULESET)
 	bytes[12] = mode
 	bytes[13] = ONLINE_LEAD if online else LEAD
@@ -104,7 +72,7 @@ static func valid_hello(bytes: PackedByteArray, online := false) -> bool:
 func submit(command: Command, game: Simulation = null) -> PackedByteArray:
 	if not wants_input or command == null or frame + _lead > 0xffffffff:
 		return PackedByteArray()
-	var bytes := encode(command, frame + _lead)
+	var bytes := Codec.encode(command, frame + _lead)
 	if bytes.is_empty():
 		return bytes
 	if game != null and frame > 0 and frame % CHECK_PERIOD == 0:
@@ -113,37 +81,9 @@ func submit(command: Command, game: Simulation = null) -> PackedByteArray:
 	return bytes
 
 
-static func encode(command: Command, index: int, actions := ACTIONS) -> PackedByteArray:
-	var move := command.movement
-	var action := actions.find(command.action)
-	if action < 0 or not move.is_finite() or not is_finite(command.aim):
-		return PackedByteArray()
-	var bytes := _record(INPUT, index)
-	move = move.limit_length()
-	bytes.encode_s16(8, roundi(move.x * SCALE))
-	bytes.encode_s16(10, roundi(move.y * SCALE))
-	bytes.encode_s16(12, roundi(clampf(command.aim, -1, 1) * SCALE))
-	bytes[14] = action
-	bytes[15] = int(command.sprint)
-	return bytes
-
-
 func receive(bytes: PackedByteArray) -> bool:
-	if bytes.size() != SIZE or _remote.size() >= _capacity or desync_frame >= 0:
-		return false
-	if bytes.decode_u16(0) != MAGIC or bytes[2] != PROTOCOL or bytes[3] != INPUT:
-		return false
-	var index := bytes.decode_u32(4)
-	if index != frame + _remote.size() or bytes[14] >= ACTIONS.size() or bytes[15] > 1:
-		return false
-	var x := bytes.decode_s16(8)
-	var y := bytes.decode_s16(10)
-	if (
-		absi(x) > SCALE
-		or absi(y) > SCALE
-		or absi(bytes.decode_s16(12)) > SCALE
-		or x * x + y * y > (SCALE + 1) * (SCALE + 1)
-	):
+	var index := frame + _remote.size()
+	if _remote.size() >= _capacity or desync_frame >= 0 or not Codec.valid(bytes, index):
 		return false
 	if bytes.decode_u32(16) != 0 and (index <= _lead or (index - _lead) % CHECK_PERIOD != 0):
 		return false
@@ -159,8 +99,8 @@ func consume() -> bool:
 	if local.decode_u32(16) != remote.decode_u32(16):
 		desync_frame = frame - _lead
 		return false
-	near = _decode(local if _side == 0 else remote)
-	far = _decode(remote if _side == 0 else local)
+	near = Codec.decode(local if _side == 0 else remote)
+	far = Codec.decode(remote if _side == 0 else local)
 	frame += 1
 	return true
 
@@ -170,16 +110,9 @@ func consume() -> bool:
 func catch_up_input() -> Command:
 	if not wants_input or _remote.size() <= _lead + 2:
 		return null
-	var held := _decode(_local.back())
-	held.action = &"hold" if held.action == &"hold" or Command.CHARGES.has(held.action) else &""
+	var held := Codec.decode(_local.back())
+	held.action = Command.continued_action(held.action)
 	return held
-
-
-static func _decode(bytes: PackedByteArray, actions := ACTIONS) -> Command:
-	var move := Vector2(bytes.decode_s16(8), bytes.decode_s16(10)) / SCALE
-	return Command.new(
-		move, float(bytes.decode_s16(12)) / SCALE, actions[bytes[14]], bytes[15] == 1
-	)
 
 
 static func _state_tag(game: Simulation) -> int:

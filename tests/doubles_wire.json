@@ -1,0 +1,23 @@
+{
+  "ruleset": 13,
+  "actions": [
+    "",
+    "serve",
+    "clear",
+    "drop",
+    "drive",
+    "smash",
+    "slice",
+    "hit",
+    "hold",
+    "release",
+    "charge_clear",
+    "charge_drop",
+    "charge_smash",
+    "charge_drive",
+    "charge_slice",
+    "mine",
+    "yours"
+  ],
+  "last_packet": "5348010200000000000000000000100000000000"
+}

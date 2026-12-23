@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -28,14 +29,30 @@ func roster(t *testing.T, conn *websocket.Conn) view {
 	return s
 }
 
+func invite(request string) string {
+	return request + " " + doublesRuleset
+}
+
+func TestDoublesRuleset(t *testing.T) {
+	h := newDoubles()
+	for _, request := range []string{"CREATE 0", "JOIN ABCDEF 0", "RESUME ABCDEF token 1 0"} {
+		for _, suffix := range []string{"", " 12", " 14"} {
+			p := &visitor{player: newPlayer()}
+			if reason := h.enter(p, request+suffix); reason != "Incompatible doubles ruleset" || p.court != nil {
+				t.Fatalf("accepted or misclassified incompatible request %q: %s", request+suffix, reason)
+			}
+		}
+	}
+}
+
 func openCourt(t *testing.T, n int) (string, []*websocket.Conn, []view) {
 	t.Helper()
 	url := strings.TrimSuffix(testServer(t), "/rooms") + "/doubles"
-	first := dial(t, url, "CREATE 0")
+	first := dial(t, url, invite("CREATE 0"))
 	clients := []*websocket.Conn{first}
 	current := []view{roster(t, first)}
 	for i := 1; i < n; i++ {
-		clients = append(clients, dial(t, url, "JOIN "+current[0].Code+" 0"))
+		clients = append(clients, dial(t, url, invite("JOIN "+current[0].Code+" 0")))
 		current = views(t, clients)
 	}
 	return url, clients, current
@@ -108,7 +125,7 @@ func TestDoublesLobby(t *testing.T) {
 	expect(t, a, notice("WARN Invite at least one more player"))
 	action(t, clients, 0, "PROFILE 2")
 	action(t, clients, 0, "CPU 1")
-	clients = append(clients, dial(t, url, "JOIN "+code+" 2"))
+	clients = append(clients, dial(t, url, invite("JOIN "+code+" 2")))
 	b := clients[1]
 	current = views(t, clients)
 	if current[1].Slot != 2 || current[1].Profiles[2] != 0 || current[0].Humans != 5 || current[0].CPU != 2 {
@@ -135,7 +152,7 @@ func TestDoublesLobby(t *testing.T) {
 	if current[0].Lead != 21 || current[1].Lead != 21 || current[0].CPU != 10 {
 		t.Fatal("co-op CPU fill or latency lead")
 	}
-	expectFailure(t, dial(t, url, "JOIN "+code+" 0"), "Match already started")
+	expectFailure(t, dial(t, url, invite("JOIN "+code+" 0")), "Match already started")
 }
 
 func TestSeatSwitchAndHostMigration(t *testing.T) {
@@ -162,19 +179,37 @@ func TestSeatSwitchAndHostMigration(t *testing.T) {
 	}
 }
 
+func TestWireContract(t *testing.T) {
+	data, err := os.ReadFile("../../tests/doubles_wire.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wire struct {
+		Ruleset int
+		Actions []string
+		Packet  string `json:"last_packet"`
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(wire.Ruleset) != doublesRuleset || len(wire.Actions) != maxDoublesAction+1 || fmt.Sprintf("%x", sample(0, maxDoublesAction, 0).data) != wire.Packet {
+		t.Fatal("Doubles wire contract mismatch")
+	}
+}
+
 func TestFourStreamsAndRematch(t *testing.T) {
 	url, clients, state := openCourt(t, 4)
-	expectFailure(t, dial(t, url, "JOIN "+state[0].Code+" 0"), "Room full")
+	expectFailure(t, dial(t, url, invite("JOIN "+state[0].Code+" 0")), "Room full")
 	startDoubles(t, clients)
 	for j := 0; j < 4; j++ {
 		for i := 0; i < 3; i++ {
-			send(t, clients[j], sample(uint32(i), byte(14+j), 77))
+			send(t, clients[j], sample(uint32(i), byte(13+j), 77))
 		}
 	}
 	for i := 0; i < 3; i++ {
 		b := checkBundle(t, clients, uint32(i), 15)
 		for j := 0; j < 4; j++ {
-			if b[5+j*20+14] != byte(14+j) {
+			if b[5+j*commandSize+14] != byte(13+j) {
 				t.Fatal("incorrect player input order")
 			}
 		}
@@ -201,7 +236,7 @@ func TestResumeHistory(t *testing.T) {
 	url, clients, _ := openCourt(t, 3)
 	state := startDoubles(t, clients)
 	code := state[0].Code
-	resume := "RESUME " + code + " " + state[0].Token + " 1 0"
+	resume := invite("RESUME " + code + " " + state[0].Token + " 1 0")
 	clients[0].Close()
 	survivors := clients[1:]
 	after := views(t, survivors)
@@ -215,7 +250,7 @@ func TestResumeHistory(t *testing.T) {
 		}
 		history = append(history, checkBundle(t, survivors, uint32(i), 6)...)
 	}
-	expectFailure(t, dial(t, url, "RESUME "+code+" invalid 1 0"), "Cannot recover this seat")
+	expectFailure(t, dial(t, url, invite("RESUME "+code+" invalid 1 0")), "Cannot recover this seat")
 	clients[0] = dial(t, url, resume)
 	updated := views(t, clients)
 	if updated[0].Slot != 0 || updated[0].Frame != 130 || updated[0].Host != 1 {
@@ -239,7 +274,7 @@ func TestQuickReconnectReplacesHalfOpenSocket(t *testing.T) {
 	send(t, old, sample(0, 1, 0))
 	send(t, old, notice("PING 1"))
 	expect(t, old, notice("PONG 1"))
-	clients[1] = dial(t, url, fmt.Sprintf("RESUME %s %s 1 0", state[1].Code, state[1].Token))
+	clients[1] = dial(t, url, invite(fmt.Sprintf("RESUME %s %s 1 0", state[1].Code, state[1].Token)))
 	expectFailure(t, old, "Connection replaced")
 	views(t, clients)
 	for i := range 2 {
@@ -253,7 +288,7 @@ func TestQuickReconnectReplacesHalfOpenSocket(t *testing.T) {
 func TestExpiredTicketAndOldHistory(t *testing.T) {
 	h := newDoubles()
 	p := &visitor{player: newPlayer()}
-	if h.enter(p, "CREATE 0") != "" {
+	if h.enter(p, invite("CREATE 0")) != "" {
 		t.Fatal("create")
 	}
 	h.mu.Lock()
@@ -274,7 +309,7 @@ func TestExpiredTicketAndOldHistory(t *testing.T) {
 }
 
 func TestDoublesInvalidInputs(t *testing.T) {
-	for _, bad := range []message{sample(1, 1, 0), sample(0, 18, 0), record(0)} {
+	for _, bad := range []message{sample(1, 1, 0), sample(0, 17, 0), sample(0, 18, 0), record(0)} {
 		_, clients, _ := openCourt(t, 2)
 		startDoubles(t, clients)
 		send(t, clients[0], bad)

@@ -95,3 +95,5 @@ Run `godot --headless --script tools/lobby_report.gd` for a [second loopback che
 
 
 For doubles, start the [local relay](web.md#local-online-playtest) and run `godot --headless --script tools/four_report.gd`. The report checks co-op, three humans, four-player mixed, swaps, host migration, recovery and a rematch from match point. Use `-- wss://goldspanlabs-smash-hits.fly.dev/doubles` to check the public relay. Run `go -C tools/relay test -race ./...` for both relay protocols.
+
+Doubles CREATE, JOIN and RESUME requests end with the decimal ruleset number. Deploy the client and relay together. The relay rejects missing or incompatible versions before admitting a seat. Both test suites use [the wire fixture](../tests/doubles_wire.json) for the action table, ruleset and a sample record. The command codec owns the layout for both modes. Byte 2 holds the protocol in singles and the round in doubles.
