@@ -4,14 +4,14 @@ const Court := preload("res://src/app/match_controller.gd")
 const Game := preload("res://src/simulation/match.gd")
 const Session := preload("res://src/network/session.gd")
 const DT := 1.0 / 120.0
-const SERVE_TICKS := 48
+const SERVE_TICKS := 108
 const RALLY_SEED := 178
 # A complete point against the live singles AI. Each row replaces the held keys.
 # Clear right, recover for a forecourt touch on the left, then meet
 # the opponent's high lift in the rear court and smash to the open side.
 const RALLY := {
 	0: [KEY_SPACE],
-	1: [],
+	60: [],
 	131 + SERVE_TICKS: [KEY_A, KEY_W],
 	146 + SERVE_TICKS: [KEY_A],
 	149 + SERVE_TICKS: [],
@@ -281,8 +281,10 @@ func _angles(check: Callable, court: Court) -> void:
 func _versus(check: Callable, court: Court) -> void:
 	var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.VERSUS)
 	court.start(game)
-	_tap(court, KEY_SPACE)
-	for tick in 175 + SERVE_TICKS:
+	_keys([KEY_SPACE], true)
+	for tick in 176 + SERVE_TICKS:
+		if tick == 60:
+			_keys([KEY_SPACE], false)
 		court._physics_process(DT)
 	check.call(
 		court.frame.hint_side() == 1 and court.frame.hint.contains("L   Smash"),
@@ -339,8 +341,10 @@ func _versus(check: Callable, court: Court) -> void:
 
 	game.board.restart(1)
 	game.reset_point()
-	_tap(court, KEY_ENTER)
-	for tick in 169 + SERVE_TICKS:
+	_keys([KEY_ENTER], true)
+	for tick in 170 + SERVE_TICKS:
+		if tick == 60:
+			_keys([KEY_ENTER], false)
 		court._physics_process(DT)
 	check.call(
 		(
@@ -441,7 +445,7 @@ func _four_views(check: Callable, court: Court) -> void:
 			(
 				court.frame.hint
 				== [
-					"SPACE    High serve       K    Short serve       Hold to aim with WASD",
+					"SPACE   Tap flick / Hold 0.5s high     K   Short     WASD   Aim",
 					"You receive",
 					"Partner serves",
 					"Partner receives"
@@ -477,6 +481,13 @@ func _four_views(check: Callable, court: Court) -> void:
 		court._present(0.0)
 		check.call(court.frame.hint.contains("another player"), "Lone player sees rematch limit")
 	court.start(Game.new())
+
+
+func _high_serve(court: Node) -> void:
+	_keys([KEY_SPACE], true)
+	for tick in 60:
+		court._physics_process(DT)
+	_keys([KEY_SPACE], false)
 
 
 func _tap(court: Node, key: Key) -> void:

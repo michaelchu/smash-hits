@@ -152,12 +152,16 @@ func _charge_cue() -> void:
 			keys = "ARROWS"
 		var message := "AIM  %s      •      RELEASE  %s" % [keys, frame.charge_key]
 		if frame.flick_serve:
-			message = "FLICK SERVE      •      RELEASE  " + frame.charge_key
+			message = "RELEASE %s FOR FLICK    •    HOLD FOR HIGH" % frame.charge_key
+		elif frame.charge >= 1.0 - 0.000001:
+			message = "HIGH SERVE    •    RELEASE " + frame.charge_key
 		if not frame.charge_ready:
 			message = "ADJUST AIM  •  " + keys
 		var width := measure(message, 16, bold) + 44
 		block(x - width / 2, y - 20, width, 40, PANEL)
 		center(message, x, y + 6, 16, tint, bold)
+		if frame.flick_serve:
+			block(x - width / 2, y + 17, width * frame.charge, 3, tint)
 		return
 	block(x - 140, y - 20, 280, 40, PANEL)
 	block(x - 134, y - 14, 144, 28, tint if frame.charge_ready else NAVY)

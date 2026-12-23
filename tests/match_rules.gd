@@ -49,10 +49,10 @@ func _services(check: Callable) -> void:
 						game.step(DT, Vector2.ZERO, 0, &"")
 						if game.waiting:
 							break
-					var short: bool = (
-						action == &"drop" or (server == Match.CPU and game.launch_speed < 20.0)
-					)
+					var short: bool = game.serve_short and not game.flicking()
 					var path := config.short_serve if short else config.serve
+					if game.flicking():
+						path = config.flick_serve
 					check.call(
 						(
 							game.outcome == Rules.Outcome.DOWN

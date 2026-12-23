@@ -170,6 +170,8 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_SPACE)
 	for tick in 255:
 		court._physics_process(DT)
+		if court.frame.strokes >= 2:
+			break
 	check.call(
 		court.frame.strokes >= 2 and court.frame.hitter != 0, "CPU returns the doubles serve"
 	)
@@ -219,6 +221,8 @@ func _mixed(app: Game, check: Callable) -> void:
 	_press(KEY_SPACE)
 	for tick in 255:
 		court._physics_process(DT)
+		if court.frame.strokes >= 2:
+			break
 	check.call(court.frame.strokes >= 2 and court.start_replay(), "Mixed rally can be replayed")
 	check.call(
 		court.replay.current().human_blue and actors._human == blue,

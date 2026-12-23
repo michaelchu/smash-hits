@@ -9,7 +9,7 @@ const Availability := preload("res://src/simulation/stroke_availability.gd")
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 
-const SERVE_HINT := "SPACE    High serve       K    Short serve       Hold to aim with WASD"
+const SERVE_HINT := "SPACE   Tap flick / Hold 0.5s high     K   Short     WASD   Aim"
 const Prompt := preload("res://src/app/prompt.gd")
 var simulation: Simulation
 var link: Session
@@ -104,9 +104,9 @@ func _versus_serve_hint() -> String:
 	if link:
 		return SERVE_HINT if simulation.server == link.side else "Waiting for service"
 	return (
-		"MINT     Space   High serve     G   Short     Hold to aim with WASD"
+		"MINT     Space   Tap flick / Hold high     G   Short     WASD   Aim"
 		if simulation.server == 0
-		else "GOLD     Enter   High serve     K   Short     Hold to aim with arrows"
+		else "GOLD     Enter   Tap flick / Hold high     K   Short     Arrows   Aim"
 	)
 
 

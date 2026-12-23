@@ -2,6 +2,7 @@ extends RefCounted
 
 ## One far-side singles opponent. Only observed contacts and movement inform
 ## the next decision. The planner has no access to the human input stream.
+const Service := preload("res://src/controllers/serve_tactics.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Feet := preload("res://src/simulation/footwork.gd")
 const Shots := preload("res://src/simulation/shots.gd")
@@ -82,22 +83,26 @@ func reset_point() -> void:
 	intent = "Find space"
 
 
-func serve(sign_x: float, rng: RandomNumberGenerator) -> StringName:
+func serve(sign_x: float, rng: RandomNumberGenerator, adjustment := 0.0) -> StringName:
 	var depth := _other.position.z - _config.start_depth
 	var short_chance := clampf(
 		_short_rate + depth * _awareness * 0.25 + _serve_bias * _learning, 0.08, 0.92
 	)
-	_short = rng.randf() < short_chance
+	var choice := Service.choose(rng.randf(), short_chance, _config.flick_share.x, adjustment)
+	_short = choice == &"short"
 	var wide := rng.randf() < 0.25
 	var placement := rng.randf_range(0.35, 0.82) * (1.0 if wide else -1.0)
 	aim = placement * sign_x
 	var limit := _config.aim_width if wide else 0.18
 	var x := lerpf(_config.serve_x, limit, absf(placement))
-	target = Vector3(x * sign_x, 0, _config.short_serve.x if _short else _config.serve.x)
+	var path := _config.short_serve if _short else _config.serve
+	if choice == &"flick":
+		path = _config.flick_serve
+	target = Vector3(x * sign_x, 0, path.x)
 	state = "Serving"
 	intent = "Guard the net" if _short else "Cover straight"
 	_last = &"serve"
-	return &"short" if _short else &"high"
+	return choice
 
 
 func _corner(point: Vector3) -> int:

@@ -49,6 +49,7 @@ class Sample:
 	var longest := 0
 	var closest := INF
 	var short_serves := 0
+	var flicks := 0
 	var serves := 0
 	var net_faults := 0
 	var defended := 0
@@ -82,8 +83,8 @@ class Sample:
 		)
 		print(
 			(
-				"  far: defending %d/%d, attacking %d/%d, short serves %d/%d, net faults %d"
-				% [defended, lifts, pressed, attacks, short_serves, serves, net_faults]
+				"  far: defending %d/%d, attacking %d/%d, short %d, flick %d of %d serves, net faults %d"
+				% [defended, lifts, pressed, attacks, short_serves, flicks, serves, net_faults]
 			)
 		)
 		print("  far shots ", shots)
@@ -140,7 +141,8 @@ func _match(sample: Sample, seed_value: int, tier: int, style: int) -> bool:
 				var shot := game.lineup.players[id].stroke
 				if shot == &"serve":
 					sample.serves += 1
-					sample.short_serves += int(game.launch_speed < 20)
+					sample.short_serves += int(game.serve_short and not game.flicking())
+					sample.flicks += int(game.flicking())
 				else:
 					sample.shots[shot] = sample.shots.get(shot, 0) + 1
 		if (

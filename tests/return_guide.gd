@@ -93,7 +93,7 @@ func run(check: Callable, root: Window) -> bool:
 
 	game = Game.new(16)
 	court.start(game)
-	keys._tap(court, KEY_SPACE)
+	keys._high_serve(court)
 	for tick in 300:
 		court._physics_process(DT)
 		if guide.visible:

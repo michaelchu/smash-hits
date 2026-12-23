@@ -95,14 +95,39 @@ func _recover(check: Callable, court: Court) -> void:
 
 
 func _serve_aim(check: Callable, court: Court) -> void:
-	for key: Key in [KEY_SPACE, KEY_K]:
+	for sample: Vector2i in [
+		Vector2i(KEY_SPACE, 1),
+		Vector2i(KEY_SPACE, 30),
+		Vector2i(KEY_SPACE, 65),
+		Vector2i(KEY_K, 65)
+	]:
+		var key := sample.x
+		var duration := sample.y
 		var game := Game.new()
 		game.cpu_enabled = false
 		court.start(game)
 		var start := game.human
 		_keys._keys([key], true)
-		for tick in 65:
+		for tick in duration:
 			court._physics_process(DT)
+			if key == KEY_SPACE and tick in [58, 59]:
+				check.call(
+					court.frame.flick_serve == (tick == 58) and court.frame.charge_ready,
+					"Space switches from flick to high at half a second"
+				)
+		if duration == 1:
+			_keys._keys([key], false)
+			court._physics_process(DT)
+			check.call(
+				game.flicking() and game.serve_shot().path == game.config.flick_serve,
+				"A Space tap commits a flick"
+			)
+			continue
+		if duration == 30:
+			check.call(
+				court.frame.flick_serve and court.frame.charge_key == "SPACE",
+				"Flick preview names the primary key"
+			)
 		var neutral := court.frame.charge_target
 		check.call(
 			(
@@ -123,12 +148,7 @@ func _serve_aim(check: Callable, court: Court) -> void:
 		var deep := court.frame.charge_target
 		if key == KEY_K:
 			check.call(
-				(
-					court.frame.flick_serve
-					and -deep.z > game.config.serve.x
-					and game.serve_shot().path.y < game.config.serve.y
-				),
-				"K and W flicks deep from the short setup with less flight time"
+				not court.frame.flick_serve and -deep.z < game.config.serve.x, "K and W stays short"
 			)
 		check.call(
 			(

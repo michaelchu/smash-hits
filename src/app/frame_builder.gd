@@ -80,9 +80,18 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		if link and link.side != server:
 			return
 		frame.aiming_serve = true
+		frame.charge = clampf(
+			(
+				simulation.serve_hold
+				/ maxf(simulation.config.high_serve_hold, Simulation.TIME_EPSILON)
+			),
+			0,
+			1
+		)
 		frame.charging = true
 		frame.charge_key = _charge_key(
-			&"drop" if simulation.serve_short else &"hit", server if shared else -1
+			&"drop" if simulation.serve_short and not simulation.flicking() else &"hit",
+			server if shared else -1
 		)
 		frame.charge_target = _charge_forecast.predict(simulation, server)
 		frame.charge_ready = (

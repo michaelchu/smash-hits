@@ -158,7 +158,7 @@ func _review(check: Callable, court: Controller, keys: Keyboard) -> void:
 		court.replay.current().near_pose.serving and not court.replay.contact_frame(),
 		"Replay opens on the preparation"
 	)
-	court._show_replay(court.replay.seek(court.simulation.config.service_windup.x - DT))
+	court._show_replay(court.replay.seek(court.simulation.config.service_windup.y))
 	check.call(
 		(
 			court.replay.contact_frame()
@@ -166,7 +166,7 @@ func _review(check: Callable, court: Controller, keys: Keyboard) -> void:
 				camera.unproject_position(court.replay.current().near_pose.contact)
 			)
 		),
-		"Launch frame marks the high serve on the racket"
+		"Launch frame marks the flick serve on the racket"
 	)
 	keys._tap(court, KEY_RIGHT)
 	check.call(not court.view._hud.review_point.is_finite(), "The next tick clears the contact cue")

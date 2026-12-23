@@ -191,7 +191,7 @@ static func help(menu: Menu, mode: StringName = &"") -> void:
 			[Menu.Entry.new(&"back", "Back")],
 			PackedStringArray(
 				[
-					"Space  /  K|High serve or receive  /  Short serve",
+					"Space  /  K|Tap flick, hold 0.5s high  /  Short",
 					"Space in rallies|Automatic shot selection",
 					"WASD  /  Shift|Move  /  Sprint",
 					"Aim with WASD|A D left/right, W S deep/short",

@@ -5,6 +5,7 @@ extends RefCounted
 enum Difficulty { EASY, NORMAL, HARD }
 enum Style { ALL_ROUNDER, ATTACKER, DEFENDER, TECHNICIAN, COUNTERATTACKER }
 
+const Service := preload("res://src/controllers/serve_tactics.gd")
 const Singles := preload("res://src/controllers/singles_strategy.gd")
 const SoloMovement := preload("res://src/controllers/singles_movement.gd")
 const DoublesTactics := preload("res://src/controllers/doubles_tactics.gd")
@@ -124,13 +125,15 @@ func cover(goal: Vector3) -> void:
 	_goal = Vector2(goal.x, goal.z)
 
 
-func choose_serve(sign_x := 1.0) -> StringName:
+func choose_serve(sign_x := 1.0, adjustment := 0.0) -> StringName:
 	if singles:
-		var serve := singles.serve(sign_x, _rng)
+		var serve := singles.serve(sign_x, _rng, adjustment)
 		aim = singles.aim
 		planned_shot = &"serve"
 		return serve
-	return &"short" if _rng.randf() < _config.doubles_short_serve[difficulty] else &"high"
+	return Service.choose(
+		_rng.randf(), _config.doubles_short_serve[difficulty], _config.flick_share.y, adjustment
+	)
 
 
 func observe(

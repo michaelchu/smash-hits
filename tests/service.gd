@@ -9,6 +9,7 @@ const DT := 1.0 / 120.0
 
 func run(check: Callable, root: Window) -> bool:
 	_paired_aim(check)
+	_tactics(check)
 	_movement_grace(check)
 	for far: bool in [false, true]:
 		var actor := Athlete.new(Athlete.Art.GOLD if far else Athlete.Art.MINT, far)
@@ -26,6 +27,54 @@ func run(check: Callable, root: Window) -> bool:
 		"Restart cancels pending service"
 	)
 	return true
+
+
+func _tactics(check: Callable) -> void:
+	for kind in [Game.Kind.SINGLES, Game.Kind.DOUBLES]:
+		var game := Game.new(11, null, Game.Board.Format.QUICK, 2, 0, kind)
+		game.board.restart(1)
+		game.reset_point()
+		var seat := game.lineup.assigned
+		var doubles: bool = kind == Game.Kind.DOUBLES
+		var depth := game.lineup.players[seat].position.z
+		var history := game.service
+		var base := history.adjustment(seat, depth, 2, doubles)
+		history.returned_short(seat, depth, &"smash")
+		check.call(
+			history.adjustment(seat, depth, 2, doubles) > base and history.pressure[seat ^ 2] == 0,
+			"Aggressive short returns encourage flicks against that receiver"
+		)
+		for i in 4:
+			history.launched(1, true, false)
+		check.call(
+			history.adjustment(seat, depth, 2, doubles) > base + game.config.flick_weights.z,
+			"Repeated shorts encourage a change of length"
+		)
+		game.config.flick_weights = Vector3(0, 0, 1)
+		game.step(DT, Vector2.ZERO, 0, &"serve")
+		game.step(game.serve_remaining, Vector2.ZERO, 0, &"")
+		var landing := game.lineup.target.landing
+		check.call(
+			(
+				game.serving
+				and game.flicking()
+				and game.board.service_in(landing, game.config)
+				and landing.z > game.config.serve.x
+			),
+			"CPU flick lands deep in the diagonal service box"
+		)
+		check.call(
+			(
+				Game.Service.choose(0.99, 0.3, 0.8, history.adjustment(seat, depth, 2, doubles))
+				!= &"flick"
+			),
+			"No consecutive flicks"
+		)
+		game.restart()
+		check.call(
+			game.service.pressure == Vector4.ZERO and game.service.sequence == Vector2i.ZERO,
+			"Restart clears service history"
+		)
 
 
 func _serve(check: Callable, actor: Athlete, far: bool, short: bool, id: int) -> void:

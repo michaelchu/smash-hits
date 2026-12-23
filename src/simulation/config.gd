@@ -197,6 +197,10 @@ const INTERVAL := 1.0 / RATE
 @export var doubles_shift := Vector3(0.35, 0.7, 1.0)
 @export var doubles_defense_time := Vector3(0.56, 0.455, 0.405)
 @export var doubles_transition := Vector3(0.32, 0.20, 0.12)
+@export var high_serve_hold := 0.5
+@export var flick_share := Vector2(0.14, 0.8)
+@export var flick_weights := Vector3(0.3, 0.35, 0.18)
+@export var serve_memory_weight := 0.45
 @export var doubles_short_serve := Vector3(0.65, 0.8, 0.9)
 @export var doubles_awareness := Vector3(0.35, 0.7, 0.95)
 ## Shot multipliers for clear, drop, smash and drive, respectively.

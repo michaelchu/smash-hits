@@ -49,14 +49,14 @@ Choose **Multiplayer → Share a keyboard**, select a format and start the match
 | Move and aim | WASD | Arrow keys |
 | Sprint | C | N |
 | Aim deeper or shorter | W, S | ↓, ↑ |
-| High serve, tap to Hit or hold to charge | Space | Enter |
+| Tap to flick, hold 0.5 s for high, Hit during rallies | Space | Enter |
 | Short serve | G | K |
 | Clear, drop, smash | F, G, H | J, K, L |
 | Drive, slice | R, T | I, O |
 
 Hold your Hit key or any manual shot key to plant, aim with your movement keys and release to strike. Shared players see the current receiver’s marker. Online, only the returning player sees their marker.
 
-For quick taps, hold the movement keys toward the target until contact. For example, Mint plays deep right with W + D and Gold with ↓ + →. Release the keys to aim down the middle at the shot’s normal depth. Hold the high or short serve key to aim with both movement axes in the diagonal service box, then release to serve. Aim deep with the short serve key held to flick to the backcourt. Shared players see the marker together. Over the network only the server sees it.
+For quick taps, hold the movement keys toward the target until contact. For example, Mint plays deep right with W + D and Gold with ↓ + →. Release the keys to aim down the middle at the shot’s normal depth. Hold either serve key to aim with both movement axes in the diagonal service box, then release to serve. Release Space (Enter for shared Gold) before 0.5 seconds to flick or later for high service. The short serve key always stays short. Shared players see the marker together. Over the network only the server sees it.
 
 ## Host and join on a private LAN
 
@@ -72,7 +72,7 @@ Networking starts only when a player hosts or joins a match. The default address
 
 A delayed peer can process one extra tick per poll when more than two frames behind. The extra sample continues held movement, aim and sprint with a continued hold if appropriate, otherwise with an empty action. Every simulated tick still requires the other player's actual command. A short pause can recover without replaying a serve or swing.
 
-The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 21, so both peers need the updated build.
+The stroke hint projects the visible flight, jump and current movement through the input delay and the applicable [Hit or manual window](game-design.md#timing-a-hit). A sudden change of direction can change which shots are reachable. The simulation checks actual contact starting when the command arrives. Network matches use ruleset 22, so both peers need the updated build.
 
 A LAN host waits for a guest until cancelled. After connecting, eight seconds without a complete record ends the session. Disconnects, incompatible versions, invalid commands or mismatched state end play. Start a new session to reconnect.
 

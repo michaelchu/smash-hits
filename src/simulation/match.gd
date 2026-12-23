@@ -2,6 +2,7 @@ extends RefCounted
 
 enum ServeInput { LOCKED, PRESSED, AIMING }
 
+const Service := preload("res://src/controllers/serve_tactics.gd")
 const Stats := preload("res://src/simulation/match_stats.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const Lineup := preload("res://src/simulation/lineup.gd")
@@ -24,6 +25,7 @@ const CPU := 1
 const MAX_INTERVAL := Config.INTERVAL
 const TIME_EPSILON := 0.0000001
 
+var service: Service
 var stats: Stats
 var config: Config
 var cpu_enabled := true
@@ -59,6 +61,8 @@ var server: int:
 		return board.server
 var serve_remaining := 0.0
 var serve_short := false
+var serve_hold := 0.0
+var serve_flick := false
 var serve_aim := 0.0
 var serve_depth := 0.0
 var serve_input := ServeInput.LOCKED
@@ -115,6 +119,7 @@ func _init(
 
 
 func restart() -> void:
+	service = Service.new(config)
 	stats = Stats.new()
 	lineup.restart()
 	board.restart(HUMAN)
@@ -126,6 +131,8 @@ func reset_point() -> void:
 	landing = null
 	serve_remaining = 0.0
 	serve_short = false
+	serve_hold = 0.0
+	serve_flick = false
 	serve_aim = 0.0
 	serve_depth = 0.0
 	serve_input = ServeInput.LOCKED
@@ -170,6 +177,17 @@ func serve_progress() -> float:
 	return 1.0 - serve_remaining / _serve_duration() if serve_remaining > 0.0 else 0.0
 
 
+func _cpu_serve() -> void:
+	var ai := lineup.controllers[server_id]
+	var seat := lineup.assigned
+	var adjustment := service.adjustment(
+		seat, lineup.players[seat].position.z, ai.difficulty, board is Doubles
+	)
+	var choice := ai.choose_serve(board.service_sign(receiver), adjustment)
+	serve_flick = choice == &"flick"
+	_serve(choice != &"high", ai.aim if ai.singles else 0.0)
+
+
 func _serve(short: bool, aim: float) -> void:
 	# A tap continues straight into the windup. Only the server can hold it.
 	serve_input = (
@@ -184,7 +202,7 @@ func _serve(short: bool, aim: float) -> void:
 
 
 func flicking() -> bool:
-	return serve_short and serve_depth > 0.0
+	return serve_flick
 
 
 func serve_shot() -> Shots.Result:
@@ -195,6 +213,7 @@ func serve_shot() -> Shots.Result:
 	shot.target_x = side * lerpf(config.serve_x, config.aim_width if wide > 0 else 0.18, absf(wide))
 	if flicking():
 		shot.path = config.flick_serve
+		shot.path.x += serve_depth * config.serve_depth_adjustment.y
 	else:
 		shot.path = config.short_serve if serve_short else config.serve
 		var adjustment := config.serve_depth_adjustment
@@ -211,6 +230,7 @@ func serve_shot() -> Shots.Result:
 func _launch_serve() -> void:
 	serve_input = ServeInput.LOCKED
 	var shot := serve_shot()
+	service.launched(server, serve_short, flicking())
 	hit(server_id, shot.target_x, shot.path.x, shot.path.y, shot.kind)
 	if velocity.y <= 0.0 or bird.y + Rules.SHUTTLE_LENGTH >= Rules.MAX_SERVE_HEIGHT:
 		_finish(Rules.Outcome.SERVICE)
@@ -270,6 +290,8 @@ func _return_shot(player: int) -> void:
 		&"" if feet.charge_armed else incoming_stroke(),
 		placement_sample(player)
 	)
+	if serving and serve_short and not flicking():
+		service.returned_short(player, feet.position.z, shot.kind)
 	var projected := lineup.target.landing
 	var played_out := (
 		not feet.human_controlled
@@ -386,11 +408,28 @@ func step_four(dt: float, inputs: Array[Command]) -> void:
 	_step(dt, inputs)
 
 
+func _time_serve(button: Command, dt: float) -> void:
+	if serve_short and not serve_flick:
+		return
+	if serve_input == ServeInput.PRESSED:
+		serve_hold = _serve_duration() - serve_remaining
+	if button.action == &"hold":
+		serve_hold = minf(serve_hold + dt, config.high_serve_hold)
+	var flick := serve_hold + TIME_EPSILON < config.high_serve_hold
+	if flick != serve_flick:
+		serve_short = flick
+		serve_flick = flick
+		bird = service_point(config.low_serve_offset if flick else config.serve_offset)
+		serve_remaining = _serve_duration()
+
+
 func _step(dt: float, inputs: Array[Command]) -> void:
 	# Sample once per input, before subdividing time. Commit the last visible
 	# target even if the player lets go of the direction and shot together.
 	if serve_input != ServeInput.LOCKED:
 		var button := inputs[server_id] if server_id < inputs.size() else null
+		if button and button.action in [&"hold", &"release"]:
+			_time_serve(button, dt)
 		if button and button.action == &"hold":
 			serve_input = ServeInput.AIMING
 			serve_remaining = _serve_duration()
@@ -440,16 +479,10 @@ func _ready_action(near: Command, far: Command) -> void:
 	var input := far if far != null and server == CPU else near
 	var manual := server_id == HUMAN or far != null
 	if input.action == &"serve":
-		var short := (
-			not manual
-			and (
-				lineup.controllers[server_id].choose_serve(
-					board.service_sign(Seats.opponent_of(server))
-				)
-				== &"short"
-			)
-		)
-		_serve(short, input.aim if manual else (_controller.aim if _controller.singles else 0.0))
+		if manual:
+			_serve(false, input.aim)
+		else:
+			_cpu_serve()
 	elif manual and input.action in [&"drop", &"charge_drop"]:
 		_serve(true, input.aim)
 
@@ -467,8 +500,7 @@ func _ready_four(dt: float, inputs: Array[Command], new_press: bool) -> void:
 	if not sample:
 		_serve_wait += dt
 		if _serve_wait + TIME_EPSILON >= config.doubles_serve_delay:
-			var ai := lineup.controllers[server_id]
-			_serve(ai.choose_serve(board.service_sign(Seats.opponent_of(server))) == &"short", 0.0)
+			_cpu_serve()
 		return
 	_serve_wait = 0.0
 	if new_press and sample.action in [&"serve", &"drop", &"charge_drop"]:

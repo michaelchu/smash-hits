@@ -27,7 +27,7 @@ func run(check: Callable, root: Window) -> bool:
 	court._unhandled_input(key)
 	key.echo = false
 	Keys.new()._tap(court, KEY_SPACE)
-	for tick in 20 + Keys.SERVE_TICKS:
+	for tick in 20 + roundi(game.config.service_windup.y / DT):
 		court._physics_process(DT)
 	check.call(court.view.overlay == overlay and overlay.visible, "F8 toggles once per press")
 	var plan := overlay.plan

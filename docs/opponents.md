@@ -128,3 +128,7 @@ The table compares `aa40dfb` with the ruleset 20 build. Scores aggregate near an
 | Doubles | Hard | 81–330 | 66–330 | 39.00 | 30.21 | 41 | 83 |
 
 The near-side script tends to aim at full width and chase playable shuttles even when they would land out. These results describe that workload. Human matches may differ. In the first trial with the wider lateral spread, 203 of 400 Hard doubles rallies ended out. Full doubles aim leaves only 27 cm inside the sideline compared with 34 cm in singles. Applying 62% of normal placement error to both doubles teams reduced that count to 83 of 396. The remaining difference in rally length is largest on Normal doubles, where players formerly kept many projected misses in play.
+
+## Flick serves
+
+In singles the CPU starts by using flicks for 14% of its deep serves. In doubles that share is 80%. A forward receiver or a run of short serves makes a flick more likely. Normal and Hard also remember which receivers rush or attack short serves. That memory follows the receiver through doubles rotations. Partners share the serve sequence and avoid back-to-back flicks. Restart clears both histories.
