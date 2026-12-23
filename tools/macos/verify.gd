@@ -44,7 +44,7 @@ func _check_pack() -> void:
 	)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
-	_press(KEY_SPACE)
+	_serve(court)
 	for tick in 190:
 		court._physics_process(DT)
 	var live := not app.menu.visible and court.frame.live
@@ -65,8 +65,7 @@ func _check_pack() -> void:
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
-	_press(KEY_SPACE)
-	court._physics_process(DT)
+	_serve(court)
 	var doubles := (
 		court.frame.doubles
 		and court.frame.live
@@ -89,8 +88,7 @@ func _check_pack() -> void:
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	_press(KEY_ENTER)
-	_press(KEY_SPACE)
-	court._physics_process(DT)
+	_serve(court)
 	var pair := court.frame.versus and court.frame.live and court.link == null
 	app.free()
 	var checks := {
@@ -117,6 +115,15 @@ func _check_pack() -> void:
 		quit(0)
 	else:
 		push_error("Pack check failed. %s" % [checks])
+
+
+func _serve(court: Game.Court) -> void:
+	_press(KEY_SPACE)
+	# Advance through preparation before inspecting the live rally.
+	for tick in ceili(court.simulation.config.service_windup.x / DT) + 1:
+		court._physics_process(DT)
+		if court.frame.live:
+			break
 
 
 func _home() -> void:
