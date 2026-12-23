@@ -61,6 +61,10 @@ def skeleton():
         elbow = bone("UpperArm" + suffix, "Torso", shoulder, (0, -0.32, 0), arm)
         hand = bone("Forearm" + suffix, "UpperArm" + suffix, elbow, (0, -0.30, 0), arm)
         bone("Grip" + suffix, "Forearm" + suffix, hand, (0, 0.14, 0), shaft)
+        # The shaft and palm can rotate independently during grip changes.
+        bone("Palm" + suffix, "Grip" + suffix, hand, (0, 0.08, 0), shaft)
+        thumb = hand + shaft @ Vector((-side * 0.044, 0.008, -0.029))
+        bone("Thumb" + suffix, "Palm" + suffix, thumb, (0, 0.054, 0), shaft)
         thigh = hips + Vector((side * 0.109, 0, 0))
         knee = bone("Thigh" + suffix, "Hips", thigh, (0, -0.45, 0))
         ankle = bone("Calf" + suffix, "Thigh" + suffix, knee, (0, -0.45, 0))
@@ -206,7 +210,7 @@ class Skin:
             oval((-0.065, 0.248, -0.103), (0.101, 0.086, 0.089), HAIR)
 
     def arm(self, side, suffix):
-        upper, lower, hand = "UpperArm" + suffix, "Forearm" + suffix, "Grip" + suffix
+        upper, lower, hand = "UpperArm" + suffix, "Forearm" + suffix, "Palm" + suffix
         self.oval(upper, (0, 0, 0), (0.101, 0.091, 0.1), self.colour)
         self.profile(upper, [
             (-0.198, 0.091, 0.089, self.cuff), (-0.168, 0.091, 0.089, self.cuff),
@@ -218,8 +222,10 @@ class Skin:
             (0.06, 0.070, 0.071, self.skin, (upper, 0.94)),
             (0.14, 0.081, 0.082, self.skin, (upper, 0.999)),
         ])
-        self.oval(hand, (0, 0, 0), (0.062, 0.068, 0.066), self.skin)
-        self.oval(hand, (-side * 0.043, 0.022, -0.026), (0.031, 0.041, 0.029), self.skin)
+        self.oval(hand, (side * 0.009, -0.005, 0.007), (0.056, 0.062, 0.055), self.skin)
+        for height in (-0.038, -0.012, 0.014, 0.048):
+            self.oval(hand, (side * 0.011, height, -0.032), (0.043, 0.017, 0.023), self.skin, 7)
+        self.oval("Thumb" + suffix, (0, 0.023, 0), (0.022, 0.038, 0.022), self.skin)
 
     def leg(self, side, suffix):
         thigh, calf, shoe = "Thigh" + suffix, "Calf" + suffix, "Shoe" + suffix

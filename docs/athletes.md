@@ -4,16 +4,16 @@ Open [athletes.blend](../art/blender/athletes.blend) in Blender 5.3.1. All four 
 
 | Player | Role | Racket hand | Triangles |
 | --- | --- | --- | ---: |
-| [Mint](../assets/models/athlete_mint.glb) | Near singles player | Right | 4,500 |
-| [Azure](../assets/models/athlete_azure.glb) | Mint’s doubles partner | Right | 4,700 |
-| [Gold](../assets/models/athlete_gold.glb) | Far singles player | Left | 4,500 |
-| [Coral](../assets/models/athlete_coral.glb) | Gold’s doubles partner | Left | 4,882 |
+| [Mint](../assets/models/athlete_mint.glb) | Near singles player | Right | 5,060 |
+| [Azure](../assets/models/athlete_azure.glb) | Mint’s doubles partner | Right | 5,260 |
+| [Gold](../assets/models/athlete_gold.glb) | Far singles player | Left | 5,060 |
+| [Coral](../assets/models/athlete_coral.glb) | Gold’s doubles partner | Left | 5,442 |
 
 The partners wear their teammate’s colour on the shoulders and headband. The blue and coral shirts, gold cuffs and distinct hair silhouettes identify the partners from either end of the court. Use `Athlete.new(Art.MINT, false, true)` for Azure and `Athlete.new(Art.GOLD, true, true)` for Coral. Omitting the final argument selects the singles kit.
 
 ## Try a pose
 
-Scrub the marked timeline to inspect the fifteen poses sampled from Godot. Frame 1 is ready, 24 is the serve, 57 is a backhand drive, 87 is a net lunge, 115 is a clear and 141–151 take a jump smash through landing. Render a frame with F12 to check the silhouette under the studio lights. Each armature has an editable **On court** action. Blender interpolates between these examples for preview.
+Scrub the marked timeline to inspect the twenty-one poses sampled from Godot. Frame 1 is ready, 24 is the serve, 57 is a backhand drive, 87 is a net lunge, 115 is a clear and 141–151 take a jump smash through landing. Frames 160 and 164 show the rear backhand and its finish. Frame 176 shows a net kill. Frames 188, 200 and 210 show the retreat, net approach and push back towards centre. Render a frame with F12 to check the silhouette under the studio lights. Each armature has an editable **On court** action. Blender interpolates between these examples for preview.
 
 For mesh edits, switch the armature to **Rest Position** to see the neutral A-pose. Use the **Team colours** attribute to repaint the kit. Preserve the bone names, rest transforms and body proportions when making a new design. Keep the racket rigidly weighted to `Grip.R` or `Grip.L`. The centre of the string bed is 0.515 m along that bone's local +Y axis.
 
@@ -31,9 +31,17 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 
 ## Motion in Godot
 
-Each GLB has one skinned surface and 15 bones. All four share the hierarchy rooted at `Hips`. The spine leads through `Torso` to `Head`. The left and right chains are `UpperArm → Forearm → Grip` and `Thigh → Calf → Shoe`. Coordinates use metres with +Y up and −Z forward in Godot. The Blender generator maps (X, Y, Z) to (X, −Z, Y).
+Each GLB has one skinned surface and 19 bones. All four share the hierarchy rooted at `Hips`. The spine leads through `Torso` to `Head`. The left and right chains are `UpperArm → Forearm → Grip → Palm → Thumb` and `Thigh → Calf → Shoe`. Coordinates use metres with +Y up and −Z forward in Godot. The Blender generator maps (X, Y, Z) to (X, −Z, Y).
 
 [Athlete](../src/presentation/athlete.gd) reads the simulation pose, plants the feet, shifts weight and solves the arm and leg angles. [AthleteKit](../src/presentation/athlete_kit.gd) converts these targets into parent-relative bone transforms using the imported rest orientations. Contact and scoring remain in the simulation. The [paint shader](../src/presentation/athlete.gdshader) handles linear vertex colour in the Compatibility renderer for the untextured **Club colours** material.
+
+[Court steps](../src/presentation/court_steps.gd) turns the hips and shoulders independently while the head tracks the shuttle. Moving back under a lift, the player shuffles side-on and holds the turn while braking. For a rear backhand, the player reads the incoming crossing line, pivots before the first shuffle and stays turned through the approach. The grip and racket head follow the chest through the pivot before extending to the shuttle. The free arm stays bent beside the ribs during the shuffle, opens low for balance at contact and folds back in during recovery. Moving forward, the racket shoulder leads into a racket-foot lunge. Pushing away from the net keeps that foot forward until the player squares up. These poses mirror for left-handed athletes.
+
+On lateral runs, the leading foot steps out and the trailing foot gathers underneath a lowered stance. The shoes keep their order as direction reverses. The animation uses the existing split step, court motion and foot plants. It does not change speed or reach.
+
+[Stroke motion](../src/presentation/stroke_motion.gd) reads the final approach in the athlete’s local coordinates. A compact backhand uses a thumb grip. High contacts on the backhand side beside or behind the body use a bevel grip, a hip pivot and a step around with the racket foot. The shoulders turn back towards the net in recovery. Forehands use inward forearm rotation through impact, and backhands turn outwards. The string bed follows the shot direction projected perpendicular to the shaft. Palm and thumb bones change the hold independently of the shaft. The four curled fingers move together with the palm. Front kills can use a panhandle grip.
+
+Coaching references include the [BWF movement manual](https://www.badminton-israel.co.il/newsNdata/General/CoachEducationBWF/BWF_Coach_Manual_Level_1.pdf#page=77), the [BWF hitting skills manual](https://www.badminton-israel.co.il/newsNdata/General/CoachEducationBWF/BWF_Coach_Manual_Level_2.pdf#page=89), [chassé footwork](https://setrasports.co.uk/blogs/setra-sports-blog/badminton-footwork-the-basics-that-make-everything-easier) and Badminton Insight’s guides to [four-corner footwork](https://badminton-insight.com/4-corner-footwork/), [racket grips](https://badminton-insight.com/the-4-grips-in-badminton/) and [rear backhands](https://badminton-insight.com/how-to-play-a-backhand-clear-drop-and-smash/). The poses, meshes and motion curves were authored for Smash Hits.
 
 Jump smashes use the predicted takeoff for a short knee bend and shoulder turn. The jump arc drives the backswing, torso extension and staggered leg exchange. Racket contact starts the cross-body follow-through, and landing recovery controls the final knee bend. Both racket hands mirror the movement. These poses leave court position, reach and shot timing unchanged.
 

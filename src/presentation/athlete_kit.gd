@@ -29,11 +29,14 @@ var thighs: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var calves: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var shoes: Array[Node3D] = [Node3D.new(), Node3D.new()]
 
+var hips := Node3D.new()
+var palms: Array[Node3D] = [Node3D.new(), Node3D.new()]
+var thumbs: Array[Node3D] = [Node3D.new(), Node3D.new()]
+
 var _original := 0
 var _jersey := -1
 var _meshes: Dictionary[int, Mesh] = {}
 var _paint: ShaderMaterial
-var _hips := Node3D.new()
 var _grips: Array[Node3D] = [Node3D.new(), Node3D.new()]
 var _off_hand: int
 var _joints: Array[Node3D] = []
@@ -62,12 +65,14 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 			skin.set_surface_override_material(i, material)
 	_off_hand = 1 if gold else 0
 	racket = _grips[1 - _off_hand]
-	var parts := {"Hips": _hips, "Torso": torso, "Head": head}
+	var parts := {"Hips": hips, "Torso": torso, "Head": head}
 	for i in 2:
 		var suffix := ".L" if i == 0 else ".R"
 		parts["UpperArm" + suffix] = arms[i]
 		parts["Forearm" + suffix] = forearms[i]
 		parts["Grip" + suffix] = _grips[i]
+		parts["Palm" + suffix] = palms[i]
+		parts["Thumb" + suffix] = thumbs[i]
 		parts["Thigh" + suffix] = thighs[i]
 		parts["Calf" + suffix] = calves[i]
 		parts["Shoe" + suffix] = shoes[i]
@@ -85,7 +90,7 @@ func _init(parent: Node3D, colour: Color, partner: bool = false) -> void:
 		var neutral := Basis.IDENTITY
 		if joint in arms or joint in forearms:
 			neutral = Basis(Quaternion(Vector3.DOWN, rest.y))
-		elif joint in _grips:
+		elif joint in _grips or joint in palms or joint in thumbs:
 			neutral = Basis(Quaternion(Vector3.UP, rest.y))
 		_correction.append(neutral.inverse() * rest)
 
@@ -122,13 +127,25 @@ func equip(id: int, preview := -1) -> void:
 		_paint.set_shader_parameter("hair", profile.hair.srgb_to_linear())
 
 
+# Turn the hand around the shaft without changing the racket face.
+func wrap_handle(i: int, roll: float, extension: float) -> void:
+	var side := -1.0 if i == 0 else 1.0
+	var palm := _grips[i].transform
+	palm.basis *= Basis(Vector3.UP, side * roll)
+	palms[i].transform = palm
+	var base := palm * Vector3(-side * 0.044, 0.008, -0.029)
+	var fold := lerpf(0.96, 0.06, extension)
+	thumbs[i].transform = Transform3D(palm.basis * Basis(Vector3.FORWARD, side * fold), base)
+
+
 func apply(forearm_length: float, capture: Pose = null) -> void:
 	if capture and capture.bones.size() != _joints.size():
 		capture.bones.resize(_joints.size())
-	_hips.position = torso.position
+	hips.position = torso.position
 	var free := forearms[_off_hand].transform
 	free.origin = free * (Vector3.DOWN * forearm_length)
 	_grips[_off_hand].transform = free
+	wrap_handle(_off_hand, 0, 0)
 	# Godot numbers parents before children. Avoid forcing a skeleton update
 	# after every joint by computing local transforms from the pose in hand.
 	for i in _joints.size():

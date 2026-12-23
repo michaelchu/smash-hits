@@ -32,6 +32,8 @@ func run(check: Callable, root: Window) -> bool:
 		"Lunge lowers hips and reaches with the lead foot"
 	)
 	_footwork(check, player)
+	_depth_steps(check, player, 1.0)
+	_strokes(check, player, 1.0)
 	_jump_motion(check, player, 1.0)
 	_contacts(check, player, 1.0)
 	_skinning(check, player, 1.0)
@@ -39,6 +41,8 @@ func run(check: Callable, root: Window) -> bool:
 	player.free()
 	var opponent := Athlete.new(Art.GOLD, true)
 	root.add_child(opponent)
+	_depth_steps(check, opponent, -1.0)
+	_strokes(check, opponent, -1.0)
 	_jump_motion(check, opponent, -1.0)
 	_contacts(check, opponent, -1.0)
 	_skinning(check, opponent, -1.0)
@@ -135,8 +139,8 @@ func _skinning(check: Callable, player: Athlete, side: float) -> void:
 	check.call(
 		(
 			body.get_node(body.skeleton) == rig
-			and rig.get_bone_count() == 15
-			and skin.get_bind_count() == 15
+			and rig.get_bone_count() == 19
+			and skin.get_bind_count() == 19
 		),
 		"Full Blender skeleton drives the athlete on side %d" % side
 	)
@@ -251,4 +255,222 @@ func _jump_motion(check: Callable, player: Athlete, hand: float) -> void:
 	check.call(
 		kit.torso.position.y < 0.82 and absf(kit.shoes[racket].position.y - Athlete.ANKLE) < 0.001,
 		"Bend the knees at landing on hand %d" % hand
+	)
+
+
+func _strokes(check: Callable, player: Athlete, hand: float) -> void:
+	var kit := player.kit
+	var index := 1 if hand > 0 else 0
+	var gaps: Array[float] = []
+	for direction: float in [-1, 1]:
+		var runner := Pose.new()
+		var position := Vector3.ZERO
+		runner.velocity = Vector3.RIGHT * direction * hand * 4.7
+		var lead := 1 if direction > 0 else 0
+		for tick in 80:
+			position += runner.velocity * DT
+			player.sync(
+				position, Vector3.FORWARD * hand * 4, Vector3.ZERO, 0.0 if tick == 0 else DT, runner
+			)
+			var shoes := kit.shoes
+			gaps.append(shoes[1].position.x - shoes[0].position.x)
+			if tick == 3:
+				check.call(
+					shoes[lead].position.y > shoes[1 - lead].position.y,
+					"Leading shoe steps out first"
+				)
+	check.call(
+		gaps.min() > 0.2 and gaps.min() < 0.45 and gaps.max() > 0.7,
+		"Chassé opens and gathers without a crossover"
+	)
+	var wraps := PackedFloat32Array()
+	for row: Array in [
+		[&"clear", Vector3(0.53, 2.37, -0.41), Vector3(0, -6, 2)],
+		[&"drive", Vector3(-0.73, 1.34, -0.65), Vector3(0, -1, 8)],
+		[&"clear", Vector3(-0.59, 2.29, 0.34), Vector3(0, -6, 2)],
+		[&"kill", Vector3(0.32, 2.01, -0.72), Vector3(0, -2, 5)],
+	]:
+		var pose := Pose.new()
+		var point: Vector3 = row[1]
+		var incoming: Vector3 = row[2]
+		point.z *= hand
+		incoming.z *= hand
+		var wind := 0.0
+		for tick in range(-54, 0):
+			player.sync(
+				Vector3.ZERO,
+				point + incoming * DT * tick,
+				incoming,
+				0.0 if tick == -54 else DT,
+				pose
+			)
+			if tick == -13:
+				wind = player._stroke.twist
+		pose.stroke = row[0]
+		pose.contact = point
+		pose.stroke_age = 0.0
+		var outgoing := Vector3.FORWARD * hand * 20
+		player.sync(Vector3.ZERO, point, outgoing, DT, pose)
+		var grip := kit.racket
+		var centre := grip.global_transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+		check.call(
+			centre.distance_to(point) < 0.03 and absf(grip.basis.z.dot(grip.basis.y)) < 0.001,
+			"Live %s aligns the string bed on hand %d" % [pose.stroke, hand]
+		)
+		wraps.append(grip.basis.x.signed_angle_to(kit.palms[index].basis.x, grip.basis.y) * hand)
+		if point.z * hand > 0:
+			var free := kit.torso.transform.affine_inverse() * kit.forearms[1 - index].transform
+			var wrist := free * (Vector3.DOWN * Athlete.FOREARM)
+			check.call(
+				-hand * wrist.x > 0.53 and wrist.y < free.origin.y and free.origin.y < 0.32,
+				"Free arm opens below shoulder height at rear backhand contact"
+			)
+			check.call(
+				(
+					kit.hips.basis.z.z < -0.4
+					and kit.torso.basis.z.z < -0.6
+					and kit.shoes[index].position.x * hand < -0.2
+				),
+				"Rear backhand turns hips, shoulders and racket foot"
+			)
+		elif pose.stroke == &"drive":
+			check.call(
+				kit.hips.basis.z.z > 0.5 and kit.thumbs[index].basis.y.dot(grip.basis.y) > 0.98,
+				"Compact drive braces the thumb without turning the back"
+			)
+		for t in 14:
+			pose.stroke_age += DT
+			player.sync(Vector3.ZERO, point + outgoing * pose.stroke_age, outgoing, DT, pose)
+		var sign_turn := -hand if point.x < 0 else hand
+		check.call(
+			wind * sign_turn < 0 and player._stroke.twist * sign_turn > 0,
+			"Reverse the forearm roll through %s contact" % pose.stroke
+		)
+		pose.stroke_age = 0.65
+		player.sync(Vector3.ZERO, Vector3.FORWARD * hand * 4, outgoing, 0.0, pose)
+		check.call(kit.hips.basis.is_equal_approx(Basis.IDENTITY), "Recover to face the net")
+	check.call(
+		absf(wraps[0]) < 0.01 and wraps[1] > wraps[2] and wraps[2] > 0.5 and wraps[3] < -0.4,
+		"Forehand, thumb, bevel and panhandle grips mirror with the hitting hand"
+	)
+
+
+func _depth_steps(check: Callable, player: Athlete, hand: float) -> void:
+	var pose := Pose.new()
+	var kit := player.kit
+	var racket := 1 if hand > 0 else 0
+	var anchor := Vector3.ZERO
+	var court := player.basis
+	var incoming := court * Vector3.BACK
+	for depth: float in [1, -1]:
+		var bird := court * Vector3(0, 3.5, -5)
+		player.sync(anchor, bird, incoming, 0, pose)
+		var planted := 0
+		var stagger := 0.0
+		var turn := 0.0
+		pose.velocity = court * Vector3.BACK * depth * 4.3
+		for tick in 72:
+			var previous := kit.shoes[racket].global_position
+			var before := kit.hips.basis
+			anchor += pose.velocity * DT
+			player.sync(anchor, anchor + bird, incoming, DT, pose)
+			turn = maxf(turn, before.x.angle_to(kit.hips.basis.x))
+			if tick >= 24:
+				planted += int(previous.distance_to(kit.shoes[racket].global_position) < 0.001)
+				stagger += depth * (kit.shoes[racket].position.z - kit.shoes[1 - racket].position.z)
+		check.call(
+			kit.hips.basis.x.z * hand * depth > 0.65 and kit.torso.basis.x.z * hand * depth > 0.65,
+			"Depth travel turns both hips and torso on hand %d" % hand
+		)
+		check.call(
+			stagger / 48.0 > 0.22 and planted > 2,
+			"The racket shoe plants behind on retreat and in front on approach"
+		)
+		check.call(
+			kit.head.basis.z.z > 0.85 and turn < 0.12 and player.position == anchor,
+			"Head tracks the shuttle through a smooth turn without root drift"
+		)
+		pose.velocity = Vector3.ZERO
+	pose.lunge = court * Vector3.FORWARD
+	for tick in 24:
+		player.sync(anchor, anchor + court * Vector3(0, 0.65, -1.1), incoming, DT, pose)
+	check.call(
+		kit.shoes[racket].position.z < -0.4 and kit.shoes[racket].basis.z.z > 0.94,
+		"The racket foot leads a net lunge with toes down the approach"
+	)
+	pose.lunge = Vector3.ZERO
+	pose.stroke = &"net"
+	pose.contact = anchor + court * Vector3(0, 0.65, -1.1)
+	pose.velocity = court * Vector3.BACK * 3.8
+	for tick in 44:
+		pose.stroke_age = tick * DT
+		anchor += pose.velocity * DT
+		player.sync(anchor, pose.contact, -incoming, DT, pose)
+	check.call(
+		kit.hips.basis.x.z * hand < -0.4,
+		"Stepping back from a net shot keeps the racket foot forward"
+	)
+	pose.velocity = Vector3.ZERO
+	for tick in 48:
+		pose.stroke_age += DT
+		player.sync(anchor, anchor - incoming * 4, -incoming, DT, pose)
+	check.call(
+		kit.hips.basis.z.z > 0.99 and kit.torso.basis.z.z > 0.95,
+		"Recovery squares the player for the next split step"
+	)
+	pose = Pose.new()
+	pose.velocity = court * Vector3(-hand * 3, 0, 3)
+	var flight := court * Vector3(-hand * 3, -2, 6)
+	var shuffled := false
+	var clearance := INF
+	var relaxed := true
+	for tick in 42:
+		anchor += pose.velocity * DT
+		player.sync(anchor, anchor + court * Vector3(0.1 * hand, 5, -2), flight, DT, pose)
+		var racket_pose := kit.torso.transform.affine_inverse() * kit.racket.transform
+		var strings := racket_pose * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+		clearance = minf(clearance, minf(-racket_pose.origin.z, -strings.z))
+		if tick == 8:
+			check.call(
+				player._cycle == 0 and kit.hips.basis.x.z * hand < -0.8,
+				"Pivot precedes the first backhand shuffle"
+			)
+		if tick >= 14 and player._cycle > 0:
+			shuffled = true
+			var free := kit.torso.transform.affine_inverse() * kit.forearms[1 - racket].transform
+			var wrist := free * (Vector3.DOWN * Athlete.FOREARM)
+			relaxed = (
+				relaxed
+				and -hand * free.origin.x > 0.25
+				and -hand * wrist.x > 0.29
+				and -hand * wrist.x < 0.49
+				and wrist.y < 0.2
+				and wrist.z < -0.12
+			)
+			check.call(
+				kit.torso.basis.z.z < -0.35 and kit.hips.basis.z.z < 0,
+				"Stay turned throughout the rear backhand shuffle"
+			)
+	check.call(
+		clearance > 0.1,
+		(
+			"Grip and strings stay in front of the chest through the pivot and shuffle on hand %d"
+			% hand
+		)
+	)
+	check.call(
+		relaxed, "Free elbow stays beside the ribs with the hand low and forward while shuffling"
+	)
+	check.call(shuffled, "Shuffle begins after the pivot")
+	check.call(
+		kit.hips.basis.x.z * hand < -0.7,
+		"A backhand retreat turns toward the non-racket side before reaching the corner"
+	)
+	pose.velocity = court * Vector3(hand * 3, 0, 3)
+	for tick in 38:
+		anchor += pose.velocity * DT
+		player.sync(anchor, anchor + court * Vector3(hand, 4, -2), incoming, DT, pose)
+	check.call(
+		kit.hips.basis.x.z * hand > 0.65 and player._cycle > 0,
+		"A forehand correction releases the rear backhand stance"
 	)

@@ -46,7 +46,13 @@ func _poses(colour: Color, side: int) -> Array:
 		["Jump smash", 141, &"jump_smash", 0, Vector3(0.55, 2.74, -0.34), 0.38, 0],
 		["Follow through", 146, &"jump_smash", 0.16, Vector3(0.55, 2.74, -0.34), 0.24, 0],
 		["Land", 151, &"", 0, Vector3(0.3, 0.5, -4), 0, 1],
-		["Ready", 166, &"", 0, Vector3(0, 1.8, -7), 0, 0],
+		["Rear backhand", 160, &"clear", 0, Vector3(-0.59, 2.29, 0.34), 0, 0],
+		["Backhand finish", 164, &"clear", 0.13, Vector3(-0.59, 2.29, 0.34), 0, 0],
+		["Net kill", 176, &"kill", 0, Vector3(0.32, 2.01, -0.72), 0, 0],
+		["Retreat", 188, &"", 0, Vector3(0, 4, -4), 0, 0],
+		["Net approach", 200, &"", 0, Vector3(0, 1, -4), 0, 0],
+		["Push back", 210, &"net", 0.42, Vector3(0, 1, -3), 0, 0],
+		["Ready", 222, &"", 0, Vector3(0, 1.8, -7), 0, 0],
 	]:
 		var pose := Pose.new()
 		pose.stroke = key[2]
@@ -56,6 +62,14 @@ func _poses(colour: Color, side: int) -> Array:
 		pose.jump_height = key[5]
 		pose.recovery = key[6]
 		pose.serving = key[0] == "Hold"
+		if key[0] == "Retreat" or key[0] == "Push back":
+			pose.velocity = Vector3.BACK * 4.0
+		elif key[0] == "Net approach":
+			pose.velocity = Vector3.FORWARD * 4.0
+		if key[0] == "Load":
+			pose.takeoff_in = 0.08
+		elif pose.stroke == &"jump_smash":
+			pose.jump_progress = 0.5 if pose.stroke_age == 0 else 0.78
 		if pose.stroke == &"net":
 			pose.lunge = pose.contact.slide(Vector3.UP).normalized()
 		var bird := (

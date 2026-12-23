@@ -1,0 +1,118 @@
+extends RefCounted
+## All vectors here are in the player's local court, facing -Z.
+enum Grip { FOREHAND, THUMB, BEVEL, PANHANDLE }
+const Pose := preload("res://src/presentation/player_pose.gd")
+
+var grip := Grip.FOREHAND
+var backhand := 0.0
+var rear := 0.0
+var pivot := 0.0
+var roll := 0.0
+var thumb := 0.0
+var twist := 0.0
+var winding := 0.0
+var overhead := 0.0
+var step_lift := 0.0
+var _face := Vector3.BACK
+
+
+func read(
+	pose: Pose, point: Vector3, flight: Vector3, hand: float, weight: float, dt: float
+) -> void:
+	var incoming := flight.z > 0 and weight == 0
+	var target := point
+	var intent := weight
+	var prep := 0.0
+	if incoming:
+		# Start the pivot before the shuttle reaches the racket. Estimate
+		# the final approach only, never wind up for the whole flight.
+		var high := maxf(0, point.y - 2.55 - pose.jump_height)
+		var lead := clampf(high / maxf(1, -flight.y), 0, 0.26)
+		target += flight.slide(Vector3.UP) * lead
+		var distance := target.slide(Vector3.UP).length()
+		intent = (1.0 - smoothstep(1.25, 2.65, distance)) * (1.0 - smoothstep(0.6, 2.15, high))
+		prep = (
+			intent
+			* smoothstep(0.0, 0.12, maxf(lead, (distance - 0.75) / maxf(flight.length(), 1.0)))
+		)
+	if pose.serving or pose.stroke == &"serve" and not incoming:
+		intent = 0.0
+	var across := -target.x * hand
+	var high_contact := target.y - pose.jump_height > 1.73
+	var behind := high_contact and target.z > -0.2
+	var jump := (
+		pose.jump_height > 0
+		or is_finite(pose.takeoff_in)
+		or (weight > 0 and pose.stroke == &"jump_smash")
+	)
+	grip = Grip.FOREHAND
+	if across > 0.25 and not jump and intent > 0.0:
+		grip = Grip.BEVEL if behind else Grip.THUMB
+	elif (
+		target.z < -0.55
+		and high_contact
+		and intent > 0
+		and not jump
+		and (pose.stroke == &"kill" or (incoming and target.y < 2.05))
+	):
+		grip = Grip.PANHANDLE
+	var reverse := grip in [Grip.BEVEL, Grip.THUMB]
+	var rear_goal := intent if grip == Grip.BEVEL else 0.0
+	var blend := 1.0 if dt == 0 else 1.0 - exp(-24.0 * dt)
+	backhand = lerpf(backhand, intent if reverse else 0.0, blend)
+	rear = lerpf(rear, rear_goal, blend)
+	winding = prep
+	var rotate := 0.0
+	var extend := 0.0
+	match grip:
+		Grip.THUMB:
+			rotate = 1.88
+			extend = 1.0
+		Grip.BEVEL:
+			rotate = 1.20
+			extend = 0.62
+		Grip.PANHANDLE:
+			rotate = -0.74
+	# Grounded overhead forehands also show a side-on preparation.
+	overhead = prep if high_contact and grip == Grip.FOREHAND and not jump else 0.0
+	var impact := weight > 0.0 and pose.stroke_age <= dt
+	var change := 1.0 if impact else blend
+	roll = lerpf(roll, rotate * intent, change)
+	thumb = lerpf(thumb, extend * intent, change)
+	# The racket foot steps round the non-racket foot in the rear court.
+	# In front, keep the chest much more square for a short defensive swing.
+	var step := 0.42 + 0.65 * smoothstep(0.5, 1.0, across)
+	var angle := 2.32 if grip == Grip.BEVEL else step
+	if weight > 0:
+		angle *= 1.0 - smoothstep(0.04, 0.29, pose.stroke_age)
+	var desired := hand * angle * intent if reverse else 0.0
+	var previous := pivot
+	pivot = desired if dt == 0 else move_toward(pivot, desired, dt * 13.0)
+	var turning := absf(pivot - previous) / dt if dt > 0 else 0.0
+	var lifting := smoothstep(1.0, 9.0, turning) * smoothstep(0.0, 0.6, absf(pivot))
+	step_lift = 0.0 if impact else lerpf(step_lift, lifting, blend)
+	# Pronation for forehands, supination for backhands. Both pass
+	# through a square string bed at contact, then turn in opposite directions.
+	var strength := 1.0 if high_contact else 0.54
+	if weight > 0 and pose.stroke in [&"drop", &"net", &"block", &"slice", &"serve"]:
+		strength *= 0.35
+	if impact or dt == 0:
+		_face = -flight.normalized() if flight.z < 0 else Vector3.BACK
+	var finish := smoothstep(0.0, 0.105, pose.stroke_age) * weight
+	twist = hand * (-1.0 if reverse else 1.0) * strength * (finish - prep)
+
+
+func racket_basis(rod: Vector3, old: Basis, weight: float, dt: float, impact: bool) -> Basis:
+	# Local Y follows the handle. Local Z is perpendicular to the strings.
+	var face := Vector3.BACK.lerp(_face, weight).slide(rod)
+	if face.length_squared() < 0.001:
+		face = old.z.slide(rod)
+	if face.length_squared() < 0.001:
+		face = Vector3.RIGHT.slide(rod)
+	face = face.normalized().rotated(rod, twist)
+	if not impact and dt > 0.0:
+		var previous := old.z.slide(rod).normalized()
+		if not previous.is_zero_approx():
+			var angle := previous.signed_angle_to(face, rod)
+			face = previous.rotated(rod, clampf(angle, -26.0 * dt, 26.0 * dt))
+	return Basis(rod.cross(face), rod, face)

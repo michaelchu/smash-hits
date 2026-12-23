@@ -2,6 +2,8 @@ extends Node3D
 ## Local court frame. Both players look along -Z with the root on the floor.
 ## The visual skeleton consumes world-space snapshots and never changes the simulation.
 
+const CourtSteps := preload("res://src/presentation/court_steps.gd")
+const StrokeMotion := preload("res://src/presentation/stroke_motion.gd")
 const Pose := preload("res://src/presentation/player_pose.gd")
 const Kit := preload("res://src/presentation/athlete_kit.gd")
 const Art := preload("res://src/presentation/primitives.gd")
@@ -12,6 +14,10 @@ const ANKLE := 0.092
 const RUN_SPEED := 5.6
 
 var kit: Kit
+var _steps := CourtSteps.new()
+var _stroke := StrokeMotion.new()
+var _shuffle := 0.0
+var _leading := 0.0
 var _hand := 1.0
 var _idle := Pose.new()
 var _time := 0.0
@@ -71,19 +77,39 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	_last_age = pose.stroke_age
 
 	var run := minf(1.0, speed.length() / RUN_SPEED)
-	var rate := lerpf(1.5, 3.15, sqrt(run)) + 0.37 * minf(absf(speed.x) / RUN_SPEED, 1.0)
-	if run > 0.02:
+	var weight := (1.0 - smoothstep(0.14, 0.37, pose.stroke_age)) if pose.stroke != &"" else 0.0
+	_stroke.read(pose, shuttle if weight <= 0 else _strike, court * flight, _hand, weight, _delta)
+	_steps.read(pose, speed, reach, shuttle, court * flight, _hand, _stroke, _delta)
+	kit.hips.basis = Basis(Vector3.UP, _steps.hips)
+	var stride := kit.hips.basis.inverse() * speed
+	# A lateral change of direction begins with the new leading shoe.
+	_shuffle = (
+		smoothstep(0.34, 0.78, absf(stride.normalized().x)) * smoothstep(0.1, 1.0, speed.length())
+	)
+	if _steps.rear_chase:
+		_shuffle = smoothstep(0.1, 1.0, speed.length())
+	var lead := signf(stride.x) if _shuffle > 0.5 else 0.0
+	if absf(speed.z) > absf(speed.x) and run > 0.05:
+		lead = _hand if speed.z * _steps.hips * _hand <= 0 else -_hand
+	if _steps.pivoting:
+		lead = 0.0
+	if _steps.pivoting or (lead != 0.0 and (lead != _leading or reset)):
+		_cycle = 0.0
+		_step_locked.fill(false)
+	_leading = lead
+	var rate := lerpf(1.5, 3.15, sqrt(run)) + 0.37 * minf(absf(stride.x) / RUN_SPEED, 1.0)
+	if not _steps.pivoting and run > 0.02:
 		_cycle = fposmod(_cycle + delta * rate, 1.0)
 	var split := sin(_split * PI) * (1.0 - run)
 	_jump_motion(pose)
 	var up := pose.jump_height + 0.047 * split
-	var weight := (1.0 - smoothstep(0.14, 0.37, pose.stroke_age)) if pose.stroke != &"" else 0.0
 	var swing := smoothstep(0.008, 0.175, pose.stroke_age)
 	var approach := 0.0
 	if incoming:
 		approach = 1.0 - smoothstep(1.12, 2.55, Vector2(shuttle.x, shuttle.z).length())
 		approach *= 1.0 - smoothstep(2.85, 3.8, shuttle.y)
 	var target := shuttle if approach > weight else _strike
+	_wind = maxf(_wind, _stroke.overhead * 0.78)
 	_torso(pose, speed, target, up, maxf(approach, weight), weight * swing)
 	_head(shuttle)
 	for i in 2:
@@ -134,20 +160,39 @@ func _torso(
 	var wide := smoothstep(0.72, 1.3, target.slide(Vector3.UP).length())
 	if low * wide * intent > reach.length():
 		reach = direction.normalized() * low * wide * intent
-	var backhand := smoothstep(0.09, 0.78, -target.x * _hand)
 	var shift := direction * intent * (1.0 - follow)
 	var hips := reach * 0.071 + speed * 0.006 + shift * 0.08
 	hips.y = 0.91 + up + high * 0.048 + sin(_time * 4.0) * 0.006
 	hips.y -= pose.recovery * 0.04 + reach.length() * 0.14
-	hips.y -= (0.036 + 0.031 * sin(2 * TAU * _cycle)) * run
+	var bob := lerpf(
+		0.036 + 0.031 * sin(2 * TAU * _cycle), 0.088 + 0.015 * cos(TAU * _cycle), _shuffle
+	)
+	hips.y -= bob * run
+	# Rise before the high contact so the shoulder can reach full extension.
+	var extension := smoothstep(0.34, 0.94, high) * (1.0 - _wind)
+	hips.y -= 0.053 * _steps.loading * (1.0 - _air) * (1.0 - extension)
+	hips.y += 0.038 * extension * smoothstep(2.43, 2.63, target.y - up)
+	hips.z += 0.066 * _steps.loading * (1.0 - _air) * (1.0 - extension)
 	var lean := speed * 0.02 + reach * 0.28 + shift * 0.35
 	lean.z -= 0.16 * (1.0 - high) + follow * 0.13
 	var turn := run * sin(TAU * _cycle) * 0.16 - speed.x * 0.054
-	# Open the hitting shoulder to rear-court contacts, rotate across for backhands.
-	var rear := smoothstep(0.0, 0.54, direction.z)
-	var coil := clampf(-direction.z * 1.3 + backhand * (1.25 - 1.97 * rear), -1.44, 1.44)
-	turn = lerpf(turn, coil * _hand, intent)
+	# Keep the racket in front on a shuffle. Rear backhands pivot the
+	# pelvis before the shoulders unwind; drives use a compact turn.
+	turn *= 1.0 - 0.8 * _shuffle
+	turn += _steps.shoulders
+	var coil := clampf(-direction.z * 1.3, -1.44, 1.44)
+	var forward_turn := _steps.advance * (1.0 - high)
+	turn = lerpf(turn, coil * _hand, intent * (1.0 - 0.63 * forward_turn))
 	turn = lerpf(turn, _hand * 0.77, follow)
+	if _steps.rear_chase:
+		turn = _hand * clampf(_steps.hips * _hand + 0.62, 0.0, 2.56)
+	var rear_turn := lerpf(1.32, 2.72, _stroke.rear)
+	var uncoil := 1.0 - 0.64 * follow
+	if _steps.rear_chase:
+		rear_turn = maxf(rear_turn, turn * _hand)
+	turn = lerpf(turn, _hand * rear_turn * uncoil, _stroke.backhand)
+	lean.x -= _hand * 0.12 * _stroke.rear
+	hips.x -= _hand * 0.064 * _stroke.backhand
 	if pose.serving:
 		turn = -_hand * 0.34
 	# Sink into the legs, show the chest sideways, then fold over the shot.
@@ -184,6 +229,10 @@ func _head(shuttle: Vector3) -> void:
 	var neck := kit.torso.transform * Vector3(0, 0.615, -0.007)
 	var aim := shuttle - neck
 	var yaw := clampf(atan2(-aim.x, maxf(1.2, -aim.z)), -0.8, 0.8)
+	if _stroke.rear > 0.1:
+		yaw = atan2(-aim.x, -aim.z)
+	var chest := atan2(kit.torso.basis.z.x, kit.torso.basis.z.z)
+	yaw = chest + clampf(angle_difference(chest, yaw), -1.27, 1.27)
 	var tilt := clampf(atan2(aim.y, maxf(1.0, aim.length())), -0.46, 0.47)
 	var facing := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
 	if _delta > 0.0:
@@ -194,25 +243,48 @@ func _head(shuttle: Vector3) -> void:
 func _leg(
 	i: int, side: float, travel: Vector3, speed: Vector3, rate: float, reach: Vector3, up: float
 ) -> void:
-	var hip := kit.torso.position + Vector3(side * 0.109, 0, 0)
+	var pelvis := kit.hips.basis
+	var hip := kit.torso.position + pelvis * Vector3(side * 0.109, 0, 0)
 	var run := minf(speed.length() / RUN_SPEED, 1.0)
-	var phase := fposmod(_cycle + i * 0.5, 1.0)
+	var leading := side == _leading
+	var shift := (0.5 if leading else 0.0) if _leading != 0 else i * 0.5
+	var phase := fposmod(_cycle + shift, 1.0)
 	# A wide, quick chassé for lateral travel keeps the ankles on their own sides.
-	var width := 0.249 - run * 0.078 + minf(absf(speed.x) / 4.0, 1.0) * 0.154
-	var lateral_limit := 2.0 * (width - 0.127) * rate / maxf(absf(speed.x), 0.001)
+	var lateral := absf(speed.dot(pelvis.x))
+	var width := 0.249 - run * 0.078 + minf(lateral / 4.0, 1.0) * 0.154
+	var lateral_limit := 2.0 * (width - 0.127) * rate / maxf(lateral, 0.001)
 	var stance := minf(0.49 - 0.14 * run, lateral_limit)
 	var swing := clampf((phase - stance) / (1.0 - stance), 0.0, 1.0)
 	var lift := sin(swing * PI) * run
 	var stride := speed / rate * stance
-	var foot := Vector3(side * width, ANKLE + up, -side * _hand * 0.069)
+	var foot := pelvis * Vector3(side * width, ANKLE + up, -side * _hand * 0.069)
 	if phase < stance:
 		foot += stride * (0.5 - phase / stance)
 	else:
 		foot += stride * (smoothstep(0.0, 1.0, swing) - 0.5)
-	foot.y += lift * 0.19
-	var lead := side * reach.x > 0.10 or (absf(reach.x) <= 0.10 and side == _hand)
+	# The trailing shoe gathers under the hips as the lead pushes out.
+	# Short, low swings keep the stance wide without crossing ankles.
+	var gather := 0.055 if not leading else -0.035
+	foot -= pelvis.x * side * gather * lift * _shuffle
+	foot.y += lift * lerpf(0.19, 0.094 if not leading else 0.086, _shuffle)
+	var lead := (
+		side == _hand if reach.z < -0.1 or _stroke.backhand > 0.35 else side * reach.x > 0.10
+	)
+	var plant := smoothstep(0.0, 0.95, absf(_stroke.pivot))
+	if _steps.pivoting:
+		plant = 1.0
+	var stagger := -0.34 if side == _hand else 0.16
+	stagger -= 0.13 * _stroke.rear
+	var stance_foot := pelvis * Vector3(side * 0.22, ANKLE + up, stagger)
+	foot = foot.lerp(stance_foot, plant)
+	if side == _hand:
+		if _steps.pivoting:
+			foot.y += 0.11 * sin(PI * clampf(_steps.hips * _hand / 1.80, 0.0, 1.0))
+		else:
+			foot.y += 0.11 * _stroke.step_lift
 	var lunge := (
-		Vector3(side * 0.218, ANKLE + up, 0.0) + reach.normalized() * (0.42 if lead else -0.3)
+		(pelvis * Vector3(side * 0.218, ANKLE + up, 0.0))
+		+ reach.normalized() * (0.42 if lead else -0.3)
 	)
 	foot = foot.lerp(lunge, reach.length())
 	var tuck := smoothstep(0.04, 0.34, up)
@@ -225,21 +297,28 @@ func _leg(
 	foot.z += side * _hand * (0.19 * _load - 0.17 * _landing)
 	var previous := kit.shoes[i].position - travel
 	# Stance holds the shoe in world space. Release it during swing, takeoff or lunge.
-	var locked := phase < stance and run > 0.02 and up < 0.003 and reach.length() < 0.05
+	var locked := (
+		phase < stance and run > 0.02 and up < 0.003 and reach.length() < 0.05 and plant < 0.05
+	)
 	if _delta > 0.0 and locked and _step_locked[i]:
 		foot.x = previous.x
 		foot.z = previous.z
 	elif _delta > 0.0 and run <= 0.02 and reach.length() < 0.05 and up < 0.003:
-		foot = previous.move_toward(foot, _delta * 3.0)
+		foot = previous.move_toward(foot, _delta * lerpf(3.0, 8.0, plant))
 	elif _delta > 0.0:
 		foot = previous.move_toward(foot, _delta * 11.0)
 	_step_locked[i] = locked
 	# Preserve ground height and limit horizontal stride when abruptly changing direction.
 	var extent := sqrt(maxf(0.0, pow(2 * LEG - 0.002, 2) - pow(hip.y - foot.y, 2)))
 	var offset := (foot - hip).slide(Vector3.UP).limit_length(extent)
-	foot.x = side * maxf(0.113, side * (hip.x + offset.x))
-	foot.z = hip.z + offset.z
-	var forward := Vector3(side * 0.31 + 0.065 * speed.x, 0, -1)
+	var local := pelvis.inverse() * (hip + offset - kit.torso.position)
+	local.x = side * maxf(0.113, side * local.x)
+	var placed := kit.torso.position + pelvis * local
+	foot.x = placed.x
+	foot.z = placed.z
+	var forward := pelvis * Vector3(side * 0.31, 0, -1)
+	if side == _hand:
+		forward = forward.lerp(Vector3.FORWARD, 0.65 * _steps.advance)
 	if lead:
 		forward = forward.lerp(reach.normalized(), reach.length() * 0.7)
 	var knee := _joint(hip, foot, forward, LEG, LEG)
@@ -261,18 +340,34 @@ func _arm(
 	approach: float
 ) -> void:
 	var shoulder := kit.torso.transform * Vector3(side * 0.226, 0.474, 0)
-	var pump := run * cos(TAU * _cycle) * side
+	var pump := run * cos(TAU * _cycle) * side * (1.0 - _shuffle)
 	var wrist := shoulder + Vector3(side * 0.216, -0.19 - run * 0.13, -0.355 + pump * 0.21)
+	wrist.y += _shuffle * run * 0.19
+	# Keep the racket up in the chase, with the free arm counterbalancing.
+	if side == _hand:
+		wrist += Vector3(0, 0.15, -0.16) * _steps.advance
+		wrist += Vector3(0, 0.24, 0.25) * _steps.retreat
+	else:
+		wrist += Vector3(0, 0.21, -0.09) * _steps.retreat
+		wrist += Vector3(side * 0.13, 0.0, 0.36) * _steps.advance
 	var pole := Vector3(side * 0.62, -0.86, 0.49)
 	if side == _hand:
 		var axis := Vector3(side * 0.34, 0.83, -0.42).normalized()
+		# Carry the racket with the turning chest until the shuttle takes over.
+		var chest := kit.torso.basis
+		var carry := 1.0 if _steps.rear_chase else _stroke.rear
+		wrist = wrist.lerp(shoulder + chest * Vector3(-side * 0.15, -0.10, -0.43), carry)
+		axis = axis.lerp(chest * Vector3(side * 0.32, 0.87, -0.37).normalized(), carry)
+		pole = pole.lerp(chest * Vector3(side * 0.63, -0.75, -0.25), carry)
 		if pose.serving:
 			wrist = Vector3(side * 0.612, 1.159, -0.063)
 			axis = Vector3(side * 0.12, -0.81, -0.58).normalized()
-		var prepared := shuttle + Vector3(side * 0.095, 0.073, 0.169)
+		var prepared := shuttle + Vector3(side * 0.095, 0.073, 0.169) * (1.0 - carry)
 		var target := (wrist + axis * Kit.GRIP_TO_CENTRE).lerp(prepared, approach)
 		if weight > 0.0:
 			var follow := _finish(pose.stroke, pose.jump_height)
+			var short_finish := _strike + Vector3(-side * 0.14, -0.16, -0.42)
+			follow = follow.lerp(short_finish, _stroke.backhand)
 			var arc := _strike.lerp(follow, swing) + Vector3.FORWARD * sin(swing * PI) * 0.35
 			target = target.lerp(arc, weight)
 		# Cock the elbow beside the head and draw the racket behind the
@@ -280,8 +375,15 @@ func _arm(
 		var cocked := shoulder + Vector3(side * 0.18, 0.30, 0.22)
 		target = target.lerp(cocked + Vector3(-side * 0.16, 0.18, 0.45), _wind)
 		pole = pole.lerp(Vector3(side * 0.90, 0.16, 0.58), _wind)
+		var reverse := _stroke.backhand
+		var load := _stroke.winding * reverse
+		var tucked := shoulder + chest * Vector3(-side * 0.16, -0.16, -0.37)
+		var shaft := Vector3(side * 0.34, 0.34, 0.14)
+		shaft = shaft.lerp(chest * Vector3(side * 0.32, 0.39, -0.10), carry)
+		target = target.lerp(tucked + shaft, load)
+		pole = pole.lerp(Vector3(-side * 0.62, -0.9, -0.4), reverse)
 		var grip := _grip(shoulder, target)
-		wrist = wrist.lerp(grip, maxf(weight, approach)).lerp(cocked, _wind)
+		wrist = wrist.lerp(grip, maxf(weight, approach)).lerp(cocked, _wind).lerp(tucked, load)
 		var impact := pose.stroke_age <= _delta
 		if _delta > 0.0 and not impact:
 			wrist = kit.racket.position.move_toward(wrist, 12.0 * _delta)
@@ -293,10 +395,24 @@ func _arm(
 			var angle := kit.racket.basis.y.angle_to(rod)
 			if angle > 25.0 * _delta:
 				rod = kit.racket.basis.y.slerp(rod, 25.0 * _delta / angle)
-		kit.racket.transform = Transform3D(Basis(Quaternion(Vector3.UP, rod)), wrist)
+		var face := _stroke.racket_basis(rod, kit.racket.basis, weight, _delta, impact)
+		kit.racket.transform = Transform3D(face, wrist)
+		kit.wrap_handle(i, _stroke.roll, _stroke.thumb)
 	else:
-		var balance := shoulder + Vector3(side * 0.42, -0.08, 0.31)
-		wrist = wrist.lerp(balance, maxf(weight, pose.lunge.length()))
+		var balance := shoulder + kit.hips.basis * Vector3(side * 0.42, -0.08, 0.31)
+		var other_shot := 1.0 - smoothstep(0.0, 0.25, _stroke.rear)
+		wrist = wrist.lerp(balance, _stroke.backhand * other_shot)
+		wrist = wrist.lerp(balance, maxf(weight * other_shot, pose.lunge.length()))
+		# Carry a relaxed arm beside the ribs as the chest turns. Open it
+		# progressively opposite the hitting arm, then fold back into ready.
+		var rear := 1.0 if _steps.rear_chase else _stroke.rear
+		var spread := _stroke.rear * (1.0 - swing if weight > 0.0 else 1.0)
+		var sway := run * sin(TAU * _cycle) * 0.045
+		var loose := Vector3(side * 0.16, -0.38 + sway, -0.26 - sway)
+		var open := Vector3(side * 0.39, -0.40, 0.10)
+		var chest := kit.torso.basis
+		wrist = wrist.lerp(shoulder + chest * loose.lerp(open, spread), rear)
+		pole = pole.lerp(chest * Vector3(side * 0.32, -0.82, 0.60), rear)
 		var guide := shoulder + Vector3(side * 0.10, 0.48, -0.35)
 		wrist = wrist.lerp(guide, _wind)
 		wrist = wrist.lerp(shoulder + Vector3(-side * 0.16, -0.34, -0.29), _drive)
@@ -304,11 +420,14 @@ func _arm(
 			wrist = shuttle + Vector3.UP * 0.095
 		if _delta > 0.0:
 			var previous := kit.forearms[i].transform * (Vector3.DOWN * FOREARM)
-			wrist = previous.move_toward(wrist, 7.5 * _delta)
+			wrist = previous.move_toward(wrist, lerpf(7.5, 12.0, rear) * _delta)
 		wrist = shoulder + (wrist - shoulder).limit_length(ARM + FOREARM - 0.003)
 	var elbow := _joint(shoulder, wrist, pole, ARM, FOREARM)
 	_limb(kit.arms[i], shoulder, elbow)
 	_limb(kit.forearms[i], elbow, wrist)
+	if side == _hand:
+		# Roll around the forearm axis, preserving the solved wrist.
+		kit.forearms[i].basis *= Basis(Vector3.DOWN, _stroke.twist)
 
 
 func _grip(shoulder: Vector3, target: Vector3) -> Vector3:
@@ -323,6 +442,8 @@ func _grip(shoulder: Vector3, target: Vector3) -> Vector3:
 		if previous.length_squared() > 0.001 and desired.length_squared() > 0.001:
 			var angle := previous.signed_angle_to(desired, direction)
 			bend = previous.rotated(direction, clampf(angle, -15.0 * _delta, 15.0 * _delta))
+	# Keep the elbow bend on the chest side of the swing as the backhand extends.
+	bend = bend.lerp(-kit.torso.basis.z, _stroke.rear * 0.65)
 	var extension := clampf(distance * 0.76, 0.40, ARM + FOREARM - 0.005)
 	extension = maxf(extension, Kit.GRIP_TO_CENTRE - distance * 0.8)
 	return _joint(shoulder, target, bend, extension, Kit.GRIP_TO_CENTRE)
