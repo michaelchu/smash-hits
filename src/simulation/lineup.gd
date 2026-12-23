@@ -5,6 +5,7 @@ extends RefCounted
 enum Kind { SINGLES, DOUBLES, VERSUS }
 enum Pair { OPEN, MIXED_MAN, MIXED_WOMAN }
 
+const Rules := preload("res://src/simulation/rules.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const ReturnInput := preload("res://src/simulation/return_input.gd")
 const ReturnTarget := preload("res://src/simulation/return_target.gd")
@@ -24,6 +25,7 @@ const ALLY := 2
 const PARTNER_LEVEL := Tactics.Difficulty.NORMAL
 
 var target: ReturnTarget
+var leaving := false
 var kind: Kind
 var pair := Pair.OPEN
 var players: Array[Footwork] = []
@@ -134,6 +136,7 @@ func rest(game_break: bool) -> void:
 
 func reset_point(board: Board) -> void:
 	target.center = Vector3.INF
+	leaving = false
 	_clear_call()
 	for id in players.size():
 		if controllers[id]:
@@ -237,6 +240,18 @@ func next_shot(
 
 	# A tape clip can move the target partway through the same flight.
 	target.plan(bird, velocity, players[assigned].position, players[hitter])
+	# A missing floor forecast (for example a net collision) is not a line call.
+	leaving = (
+		target.landing != Vector3.ZERO
+		and (
+			Rules.court_landing(target.landing, team, board, serving, _config)
+			in [Rules.Outcome.OUT, Rules.Outcome.SERVICE]
+		)
+	)
+	if leaving:
+		for id in range(team, players.size(), 2):
+			if not players[id].human_controlled:
+				players[id].cancel_swing()
 	for id in players.size():
 		var receiving := Seats.team_of(id) == team
 		players[id].return_center = target.center if receiving else Vector3.INF
@@ -373,6 +388,9 @@ func _observe(
 ) -> void:
 	var ai := controllers[id]
 	var receiving := id == assigned if _coverage else id == team
+	var leave := leaving and Seats.team_of(id) == team
+	if leave:
+		receiving = false
 	var own := players[id].position
 	var other := players[Seats.opponent_of(Seats.team_of(id))].position
 	# The tactical model reads a far-side court. Mirror only longitudinal
@@ -389,6 +407,11 @@ func _observe(
 		var partner := players[Seats.partner_of(id)].position
 		if not receiving:
 			var goal := _strategy.goals[id]
+			if leave:
+				var lane := -1.0 if _strategy.left[team] == id else 1.0
+				goal = Vector3(
+					lane * _config.doubles_half_width * 0.5, 0, signf(own.z) * _config.start_depth
+				)
 			ai.cover(goal * mirror)
 			out.sprint = false
 			out.movement = (Vector2(goal.x - own.x, goal.z - own.z) / 0.4).limit_length()

@@ -8,7 +8,7 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 const Codec := preload("res://src/network/command_codec.gd")
 const SIZE := Codec.SIZE
 const INPUT := Codec.INPUT
-const RULESET := 14
+const RULESET := 15
 const Roster := preload("res://src/players/roster.gd")
 const RATE := Simulation.Config.RATE
 const LEAD := 6
@@ -129,6 +129,7 @@ static func _state_tag(game: Simulation) -> int:
 		game.serve_short,
 		game.pause,
 		game.hitter,
+		game.lineup.leaving,
 		game.strokes,
 		game.outcome,
 		board.format,

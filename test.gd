@@ -32,6 +32,7 @@ func _run() -> void:
 		"res://tests/versus.gd",
 		"res://tests/match_rules.gd",
 		"res://tests/tactics.gd",
+		"res://tests/lines.gd",
 		"res://tests/singles_strategy.gd",
 		"res://tests/singles_movement.gd",
 		"res://tests/singles_variations.gd",

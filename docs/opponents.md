@@ -18,6 +18,10 @@ Reaction varies by up to 10% for each incoming shot. During the delay, the CPU c
 
 After reacting, the controller forecasts a descending interception from the visible shuttle position and velocity. It samples the [flight model](physics.md) at 30 Hz for up to three seconds and checks how far the athlete could travel. A high overhead shot requires the athlete to stand closer to the shuttle than a waist-high return. The CPU requests a sprint if running is unlikely to suffice. A low return outside ordinary reach can trigger a lunge. The next forecast starts from the new observation, so a tape deflection can catch the player wrong-footed.
 
+## Line decisions
+
+The receiving AI checks the projected first floor contact against the active court and service box. Both doubles partners honor one call and recover when leaving a shot. A tape deflection triggers a new forecast. Humans retain control, and only the actual landing decides the point.
+
 ## Singles
 
 ### Styles
