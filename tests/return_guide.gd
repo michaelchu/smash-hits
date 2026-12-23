@@ -13,6 +13,7 @@ func run(check: Callable, root: Window) -> bool:
 	court.set_sound(false)
 	root.add_child(court)
 	var guide := court.view.guide
+	_queue(check, court)
 	var keys := Keys.new()
 	var game := Game.new(Keys.RALLY_SEED)
 	court.start(game)
@@ -141,3 +142,106 @@ func run(check: Callable, root: Window) -> bool:
 	)
 	court.free()
 	return true
+
+
+func _incoming(drop: bool) -> Game:
+	var game := Game.new()
+	game.cpu_enabled = false
+	game.bird = Vector3(0, 2.5, -5)
+	if drop:
+		game.hit(1, 0, 1.65, 1.0, &"drop")
+	else:
+		game.hit(1, 0, 6.25, 2.05)
+	game.human = game.lineup.target.center
+	return game
+
+
+func _queue(check: Callable, court: Court) -> void:
+	var keys := Keys.new()
+	var game := _incoming(true)
+	game.step(24 * DT, Vector2.ZERO, 0, &"")
+	court.start(game)
+	var guide := court.view.guide
+	check.call(
+		guide.position.slide(Vector3.UP) == game.human and game.human_feet.in_circle,
+		"Simulation and visible ring agree at the centre"
+	)
+	keys._keys([KEY_SPACE], true)
+	for tick in 12:
+		court._physics_process(DT)
+	keys._keys([KEY_SPACE], false)
+	for tick in 33:
+		court._physics_process(DT)
+	check.call(
+		(
+			court.frame.return_queued
+			and game.human_feet.queue_age > 0.25
+			and guide.phase == Guide.Phase.ARMED
+			and guide.material_override.get_shader_parameter("swing")
+		),
+		"Released Space remains queued past 250 ms with a solid ring"
+	)
+	for tick in 30:
+		court._physics_process(DT)
+	check.call(
+		(
+			game.strokes == 2
+			and game.hitter == 0
+			and game.bird.z < 0
+			and game.human_feet.queue_age < 0
+		),
+		"Early release returns a drop once and clears the queue"
+	)
+	var early := _incoming(false)
+	var timed := _incoming(false)
+	early.step(0.5, Vector2.ZERO, 0, &"clear")
+	check.call(
+		early.human_feet.queue_age > 0.49,
+		"An early manual shot stays queued through the high flight"
+	)
+	timed.step(0.5, Vector2.ZERO, 0, &"")
+	var tapped := false
+	for tick in 240:
+		var shoot := not tapped and timed.bird.y < 3.0 and timed.velocity.y < 0
+		tapped = tapped or shoot
+		timed.step(DT, Vector2.ZERO, 0, &"clear" if shoot else &"")
+		early.step(DT, Vector2.ZERO, 0, &"")
+		if early.strokes == 2:
+			break
+	check.call(
+		(
+			tapped
+			and early.strokes == 2
+			and timed.strokes == 2
+			and early.human_feet.contact == timed.human_feet.contact
+			and early.human_feet.quality < timed.human_feet.quality
+		),
+		"The same manual contact rewards better timing"
+	)
+	var outside := _incoming(false)
+	outside.human.x += outside.config.return_radius + 0.01
+	outside.step(0.3, Vector2.ZERO, 0, &"hit")
+	check.call(
+		outside.human_feet.swing == &"" and outside.human_feet.queue_age < 0,
+		"A tap just beyond the circle keeps its ordinary deadline"
+	)
+	var moved := _incoming(false)
+	moved.step(DT, Vector2.ZERO, 0, &"serve")
+	moved.step(0.2, Vector2.ZERO, 0, &"hold")
+	moved.step(DT, Vector2.ZERO, 0, &"release")
+	moved.step(0.4, Vector2.RIGHT, 1, &"")
+	check.call(
+		not moved.human_feet.in_circle and moved.human_feet.swing == &"",
+		"Leaving the circle ends the extended wait"
+	)
+	var reset := _incoming(false)
+	reset.step(0.3, Vector2.ZERO, 0, &"hit")
+	reset.restart()
+	check.call(
+		(
+			reset.human_feet.queue_age < 0
+			and not reset.human_feet.in_circle
+			and reset.human_feet.swing == &""
+		),
+		"Restart clears the queued return and target"
+	)

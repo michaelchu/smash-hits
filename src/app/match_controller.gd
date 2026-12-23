@@ -313,6 +313,7 @@ func _present(delta: float) -> void:
 		frame.call_id = simulation.lineup.call_id
 		frame.call_action = simulation.lineup.call_action
 		frame.swing_pending = simulation.lineup.players[link.side].swing != &""
+		frame.return_queued = simulation.lineup.players[link.side].queue_age >= 0.0
 	frame.drill = -1
 	if training:
 		frame.drill = training.drill
@@ -337,7 +338,7 @@ func _capture_charge() -> void:
 	if not feet.charging:
 		return
 	frame.swing_pending = true
-	if feet.charge_time < simulation.config.charge_threshold:
+	if feet.charge_time < feet.charge_threshold:
 		return
 	frame.charging = true
 	var shared := frame.versus and not link
@@ -351,7 +352,7 @@ func _capture_charge() -> void:
 	var lead := link.input_delay if link else 0.0
 	var window := maxf(
 		simulation.config.charge_window,
-		feet.hit_window(simulation.incoming_stroke(), simulation.bird)
+		feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)
 	)
 	frame.charge_ready = (
 		frame.charge_target.is_finite()
@@ -514,6 +515,15 @@ func _stroke_hint(side: int) -> String:
 	var elapsed := 0.0
 	# Leave one simulation tick of margin for steering between samples.
 	_hit_window = player.hit_window(simulation.incoming_stroke(), point)
+	if config.is_soft(simulation.incoming_stroke()):
+		_auto_shot = _charge_forecast.pickup(simulation, side, point, velocity)
+		if _auto_shot != &"":
+			_hit_window = config.pickup_window
+			return (
+				"Enter   Hit"
+				if simulation.kind == Simulation.Kind.VERSUS and not link and side == 1
+				else "Space   Hit"
+			)
 	var horizon := maxf(0.0, _hit_window - Simulation.MAX_INTERVAL)
 	var jump := player.height_after(lead)
 	var speed := player.velocity.length()
@@ -536,7 +546,14 @@ func _stroke_hint(side: int) -> String:
 		jump = player.height_after(lead + elapsed)
 	var expected := player.position + player.velocity * (lead + elapsed)
 	var request := Shots.automatic(
-		point, expected, player.velocity, jump, player.energy, player.recovery, config
+		point,
+		expected,
+		player.velocity,
+		jump,
+		player.energy,
+		player.recovery,
+		config,
+		simulation.incoming_stroke()
 	)
 	_auto_shot = Shots.classify(request, point, jump, config)
 	var versus := simulation.kind == Simulation.Kind.VERSUS

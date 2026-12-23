@@ -104,7 +104,7 @@ func next_shot(
 		# A controlled block follows its hitter to the net. A backcourt
 		# attacker instead needs the partner to cut off a straight block.
 		var partner := players[hitter ^ 2].position
-		var block := stroke in [&"drop", &"net"] and bird.y <= _config.lift_height
+		var block := stroke in [&"drop", &"net", &"block"] and bird.y <= _config.lift_height
 		if (
 			serving
 			or absf(bird.z) <= _config.short_service

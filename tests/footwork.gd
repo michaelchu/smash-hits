@@ -9,6 +9,7 @@ const ORIGIN := Vector3(0, 0, 4.1)
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_sprint_chase(check)
 	var config := Config.new()
 	var feet := Footwork.new(config, 1, config.human_speed)
 	feet.reset(ORIGIN)
@@ -272,3 +273,39 @@ func _recovery(check: Callable) -> bool:
 		"No second stroke during follow-through"
 	)
 	return true
+
+
+func _sprint_chase(check: Callable) -> void:
+	var game := Match.new()
+	var runner := game.human_feet
+	var cpu := game.cpu_feet
+	runner.reset(ORIGIN)
+	cpu.reset(-ORIGIN)
+	_run(runner, Vector2.UP, 12, true)
+	_run(cpu, Vector2.DOWN, 12, true)
+	check.call(
+		is_equal_approx(-runner.velocity.z, 3.84) and is_equal_approx(cpu.velocity.z, 3.2),
+		"Shift improves the first step without accelerating the CPU"
+	)
+	runner.reset(ORIGIN)
+	runner.energy = 0
+	_run(runner, Vector2.UP, 12, true)
+	check.call(
+		is_equal_approx(-runner.velocity.z, 3.2), "Exhaustion removes the sprint acceleration bonus"
+	)
+	# Same drop, approach and release. Only Shift changes.
+	for sprint in [false, true]:
+		game = Match.new()
+		game.cpu_enabled = false
+		game.human = Vector3(0, 0, 4.9)
+		game.bird = Vector3(0, 2.5, -5)
+		game.hit(1, 0, 1.65, 1.0, &"drop")
+		game.step(62 * DT, Vector2.ZERO, 0, &"")
+		game.step(34 * DT, Vector2.UP, 0, &"", sprint)
+		game.step(DT, Vector2.UP, 0, &"serve", sprint)
+		game.step(DT, Vector2.UP, 0, &"release", sprint)
+		game.step(0.8, Vector2.ZERO, 0, &"")
+		check.call(
+			game.strokes == 2 and game.bird.z < 0,
+			"A forward tap picks up the drop with sprint = %s" % sprint
+		)

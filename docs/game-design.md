@@ -35,7 +35,7 @@ The gold ring on the opposite court shows where the shot would land from the fir
 
 ![A charged backcourt shot aimed at the right sideline with the mint release cue](screenshots/charge.png)
 
-A hold becomes a charge after 90 ms and fills at 450 ms of game time. A charged release can connect up to 230 ms early, or 250 ms against a soft return. Preparation improves precision and can add up to 8% pace to a balanced drive or grounded smash. A jump smash keeps its own speed bonus. Charge never extends racket reach or triggers a lunge.
+Except for immediate net pickups, a hold becomes a charge after 90 ms (140 ms on a forward pickup) and fills at 450 ms of game time. Outside the return circle, a charged release can connect up to 230 ms early, or 250 ms against a soft return. Preparation improves precision and can add up to 8% pace to a balanced drive or grounded smash. A jump smash keeps its own speed bonus. Charge never extends racket reach or triggers a lunge.
 
 ## Aiming during a swing
 
@@ -53,7 +53,17 @@ The same aiming controls apply to the shot selected by Space. Poor contact can s
 
 ## Timing a Hit
 
-At full speed, a quick Space release can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. A lunge extends the window to 275 ms from the original tap. Quick manual taps keep their 125 ms window, with J and K carried through a lunge.
+**Inside the circle**, tap Space or a manual shot, or release a charge. A solid mint ring confirms the queue. Stay inside and the swing waits for the first reachable contact at a legal height for that shot. An early clear lands shorter, an early smash loses pace and a rushed soft shot sits up. Aim for the normal swing cue for best quality. The same assistance applies with the guide hidden. Leaving the circle restores the original deadline, counted from when you queued.
+
+**Outside the circle**, a quick Space release can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice, block or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. An ordinary lunge extends the window to 275 ms from release. Ordinary manual taps keep their 125 ms window, with J and K carried through a lunge.
+
+**Already near the net?** Press Space for Hit or J for a clear or lift. When a low drop, net shot, block or slice has crossed into your forecourt, both keys swing on press. There's no need to wait for release or hold W. From a stop, your player can take one step toward a shuttle just out of reach. You still need to press before it falls below 10 cm. Use K for a deliberate touch with the usual release controls.
+
+**Approaching from farther back** — Hold W toward the shuttle, adding A or D for a diagonal. Tap Space for an automatic return, J to lift a low shuttle or K for a net reply. Against a drop, slice, block or net shot beyond reach, release within 140 ms. The player continues toward the shuttle for up to 400 ms and lunges when close enough. You can change your aim after tapping. The guide lights up when it predicts a reachable pickup. Shift is optional and helps cover more ground before the tap. A late start can still cost the point.
+
+**Defending the line** — Sprint toward the line, keep A or D pressed and tap Space quickly. Release before 90 ms to keep moving into a lunge. Against drives, smashes, half smashes, jump smashes and kills, a tap can connect up to 235 ms early, or 310 ms with a lunge. Orange on the return guide means a defensive reply is ready.
+
+Against a smash or kill below overhead height, a tap plays a short block. A rushed block travels higher and deeper, giving the attacker another chance. Against a drive, a balanced player can counter-drive. Defensive blocks, clears and lifts from these taps aim a little inside the line to allow for drift. Tap J for a deliberate clear or lift. Charging still plants your feet and uses the usual shot selection.
 
 Arrive early and brake to open up an attack. A balanced high contact produces a smash or forecourt kill. At shoulder height you can drive. At the net, a lower controlled touch plays a soft reply. A stretched, rushed or tired player clears or lifts. A very low lift close to the tape sacrifices depth to get over the net.
 

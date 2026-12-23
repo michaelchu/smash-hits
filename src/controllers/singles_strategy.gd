@@ -6,7 +6,7 @@ const Config := preload("res://src/simulation/config.gd")
 const Feet := preload("res://src/simulation/footwork.gd")
 const Shots := preload("res://src/simulation/shots.gd")
 const DEEP := [&"clear", &"attack_clear", &"lift"]
-const SOFT := [&"drop", &"fast_drop", &"slice", &"net"]
+const SOFT := [&"drop", &"fast_drop", &"slice", &"net", &"block"]
 const POWER := [&"smash", &"half_smash", &"jump_smash", &"kill"]
 const OPTIONS := [
 	&"clear", &"attack_clear", &"drop", &"fast_drop", &"slice", &"smash", &"half_smash", &"drive"

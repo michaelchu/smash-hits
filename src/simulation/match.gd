@@ -182,7 +182,14 @@ func _return_shot(player: int) -> void:
 	var width := config.doubles_aim_width if board is Doubles else config.aim_width
 	var x := clampf(feet.swing_aim, -1, 1) * width
 	var shot := Shots.resolve(
-		feet.swing, x, bird, feet, feet.stats.motion, feet.swing_depth, feet.charge_ratio
+		feet.swing,
+		x,
+		bird,
+		feet,
+		feet.stats.motion,
+		feet.swing_depth,
+		feet.charge_ratio,
+		&"" if feet.charge_armed else incoming_stroke()
 	)
 	feet.quality = shot.quality
 	feet.backhand = shot.backhand
@@ -191,7 +198,7 @@ func _return_shot(player: int) -> void:
 
 func _finish(result: Rules.Outcome) -> void:
 	for feet in lineup.players:
-		if feet.charging or feet.charge_armed:
+		if feet.charging or feet.charge_armed or feet.queue_age >= 0.0:
 			feet.cancel_swing()
 	outcome = result
 	point_contact = bird
@@ -386,7 +393,11 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 	if swing != &"":
 		_feedback_time = 0.0
 		var low := (
-			velocity.y <= 0.0 and bird.y - human_feet.jump_height < Shots.minimum(swing, config)
+			velocity.y <= 0.0
+			and (
+				bird.y - human_feet.jump_height
+				< (config.pickup_min_height if human_feet.pickup else Shots.minimum(swing, config))
+			)
 		)
 		if human_feet.swing == &"" or (low and reachable(human)):
 			_feedback_time = 0.4

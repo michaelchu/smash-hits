@@ -8,11 +8,14 @@ const DT := 1.0 / 120.0
 
 func run(check: Callable, root: Window) -> bool:
 	_windows(check)
+	_defense(check)
+	_pickups(check)
 	_timing(check)
 	var court := preload("res://scenes/matches/singles.tscn").instantiate() as Court
 	court.set_sound(false)
 	root.add_child(court)
 	_cpu_drop(check, court)
+	_standing(check, court)
 	_singles(check, court)
 	_shared(check, court)
 	court.free()
@@ -43,9 +46,9 @@ func _return_drop(stride: int) -> Game:
 func _windows(check: Callable) -> void:
 	var game := Game.new()
 	var feet := game.human_feet
-	for kind: StringName in [&"clear", &"drive", &"drop", &"net", &"slice"]:
+	for kind: StringName in [&"clear", &"lift", &"drop", &"net", &"slice", &"block"]:
 		var high := kind == &"clear"
-		var ticks := 18 if high else (21 if kind == &"drive" else 30)
+		var ticks := 18 if high else (21 if kind == &"lift" else 30)
 		var bird := Vector3(0, 3 if high else 1.2, 1)
 		feet.prepare(&"hit", 0.0, bird, Vector2.ZERO, kind)
 		check.call(
@@ -74,7 +77,7 @@ func _cpu_drop(check: Callable, court: Court) -> void:
 			keys._keys(held, true)
 		if tick == 625:
 			check.call(
-				court.simulation.cpu_feet.stroke == &"drop" and court.frame.auto_shot == &"lift",
+				court.simulation.cpu_feet.stroke == &"drop" and court.frame.auto_shot == &"clear",
 				"The guide predicts a defensive return while sprinting toward a CPU drop"
 			)
 			keys._tap(court, KEY_SPACE)
@@ -83,7 +86,12 @@ func _cpu_drop(check: Callable, court: Court) -> void:
 	keys._keys(held, false)
 	var game := court.simulation
 	check.call(
-		game.strokes == 5 and game.human_feet.stroke == &"lift" and game.bird.z < 0,
+		(
+			game.strokes == 5
+			and game.human_feet.stroke == &"clear"
+			and game.human_feet.contact.y >= game.config.lift_height
+			and game.bird.z < 0
+		),
 		"Space during the approach saves the short CPU return"
 	)
 	keys._tap(court, KEY_R)
@@ -111,9 +119,12 @@ func _timing(check: Callable) -> void:
 	)
 	var manual := _drop(84)
 	manual.step(0.4, Vector2.ZERO, 0.0, &"clear")
-	check.call(manual.score == [0, 1], "Manual clear keeps its shorter timing window")
+	check.call(
+		manual.strokes == 2 and manual.human_feet.stroke == &"lift" and manual.bird.z < 0,
+		"Manual clear also picks up a low drop from a stop"
+	)
 	var distant := _drop(84)
-	distant.human = Vector3(0, 0, 3.2)
+	distant.human = Vector3(0, 0, 4.1)
 	distant.step(0.4, Vector2.ZERO, 0.0, &"hit")
 	check.call(distant.score == [0, 1], "Hit cannot save a drop beyond racket reach")
 
@@ -197,3 +208,179 @@ func _shared(check: Callable, court: Court) -> void:
 			game.hitter == side and game.lineup.players[side].stroke == &"lift",
 			"Shared serve key returns a live drop on side %d" % side
 		)
+
+
+func _defense(check: Callable) -> void:
+	var game := Game.new()
+	var feet := game.human_feet
+	var low := feet.position + Vector3(0, 1, 0)
+	for kind: StringName in [&"drive", &"smash", &"jump_smash", &"kill", &"half_smash"]:
+		feet.prepare(&"hit", 0, low, Vector2.ZERO, kind)
+		check.call(
+			feet.swing_active_at(0.235) and not feet.swing_active_at(0.236),
+			"Quick defense against %s lasts 235 ms" % kind
+		)
+	feet.preview(Vector2.ZERO, 0.2)
+	feet.commit()
+	feet.try_rescue(low + Vector3.RIGHT * 2.1, Vector2.RIGHT, &"smash")
+	check.call(
+		feet.lunging() and feet.swing_active_at(0.11) and not feet.swing_active_at(0.111),
+		"Delayed defensive step preserves the 310 ms deadline"
+	)
+	feet.reset(Vector3(0, 0, 3.5))
+	low = feet.position + Vector3.UP
+	feet.prepare(&"hit", 0, low + Vector3.FORWARD * 2.1, Vector2.UP, &"smash")
+	check.call(not feet.lunging(), "Defense does not extend a forward lunge")
+	feet.prepare(&"hit", 0, low + Vector3.RIGHT * 2.1, Vector2.LEFT, &"drive")
+	check.call(not feet.lunging(), "Defense requires steering toward the line")
+	feet.prepare(&"clear", 0, low + Vector3.RIGHT * 2.1, Vector2.RIGHT, &"smash")
+	check.call(
+		not feet.lunging() and not feet.swing_active_at(0.13),
+		"Manual clear retains its own step and window"
+	)
+	feet.cancel_swing()
+	feet.begin_charge(Vector2.RIGHT, &"hit")
+	feet.charge_time = 0.15
+	feet.release_charge(low + Vector3.RIGHT * 2.1, &"smash")
+	check.call(
+		not feet.lunging() and feet.charge_armed and not feet.swing_active_at(0.231),
+		"Planted return stays planted with its 230 ms window"
+	)
+	for kind: StringName in [&"smash", &"drive"]:
+		var near := _sideline(kind, 1, 1)
+		var mirror := _sideline(kind, -1, 2)
+		check.call(
+			(
+				near.score == [1, 0]
+				and mirror.score == [1, 0]
+				and near.strokes == 2
+				and mirror.strokes == 2
+			),
+			"Sprint and quick Space return a wide %s on both lines" % kind
+		)
+		check.call(
+			near.human_feet.contact.is_equal_approx(
+				mirror.human_feet.contact.bounce(Vector3.RIGHT)
+			),
+			"Mirrored %s contact agrees at 60 and 120 Hz" % kind
+		)
+		if kind == &"smash":
+			check.call(
+				(
+					near.human_feet.stroke == &"block"
+					and near.point_contact.z < 0
+					and near.point_contact.z > -2.5
+				),
+				"Reflex block clears tape and lands short"
+			)
+	var shoulder := Vector3(0, 1.65, 3.5)
+	feet.reset(Vector3(0, 0, 3.5))
+	var drive := Game.Shots.resolve(&"hit", 2.25, shoulder, feet, game.config, 0, 0, &"drive")
+	check.call(
+		drive.kind == &"drive" and drive.target_x == 2.25, "Balanced counter-drive keeps full aim"
+	)
+
+
+func _sideline(kind: StringName, side: int, stride: int) -> Game:
+	var game := Game.new()
+	game.cpu_enabled = false
+	game.human = Vector3(0, 0, 3.5)
+	var x := side * 2.25
+	var move := Vector2(side, 0)
+	game.bird = Vector3(x, 2.65 if kind == &"smash" else 1.75, -4)
+	game.hit(1, x, 5.9, 0.48 if kind == &"smash" else 0.72, kind)
+	game.step(18 * DT, move, side, &"", true)
+	game.step(DT, move, side, &"serve")
+	game.step(DT, move, side, &"release")
+	for tick in range(0, 360, stride):
+		if game.waiting:
+			break
+		game.step(stride * DT, move, side, &"")
+	return game
+
+
+func _pickups(check: Callable) -> void:
+	for action: StringName in [&"serve", &"charge_clear"]:
+		for depth: float in [3.5, 4.9, 5.7]:
+			var game := Game.new()
+			game.cpu_enabled = false
+			game.human = Vector3(0, 0, depth)
+			game.bird = Vector3(0, 2.5, -5)
+			game.hit(1, 0, 1.65, 1.0, &"drop")
+			game.step(40 * DT, Vector2.ZERO, 0, &"")
+			game.step(28 * DT, Vector2.UP, 0, &"")
+			game.step(DT, Vector2.UP, 0, action)
+			game.step(6 * DT, Vector2.UP, 0, &"hold")
+			game.step(DT, Vector2.UP, 0, &"release")
+			game.step(0.9, Vector2.ZERO, 0, &"")
+			check.call(
+				game.strokes == 2 and game.bird.z < 0 and not game.human_feet.pickup,
+				"Forward %s reaches the drop from %.1f m without Shift" % [action, depth]
+			)
+			if action == &"charge_clear" and depth == 5.7:
+				check.call(game.human_feet.stroke == &"lift", "J lifts the low backcourt rescue")
+	var feet := Game.new().human_feet
+	feet.reset(Vector3(0, 0, 4.5))
+	var bird := Vector3(0, 1, 1)
+	feet.begin_charge(Vector2.UP, &"clear", bird, &"net")
+	feet.charge_time = 0.12
+	feet.release_charge(bird, &"net")
+	check.call(
+		feet.pickup and feet.swing_active_at(0.4) and not feet.swing_active_at(0.401),
+		"A 120 ms forward tap queues one 400 ms pickup"
+	)
+	feet.cancel_swing()
+	feet.begin_charge(Vector2.UP, &"clear", bird, &"net")
+	feet.charge_time = 0.16
+	feet.release_charge(bird, &"net")
+	check.call(
+		feet.charge_armed and not feet.pickup, "A held forward shot still plants for a charge"
+	)
+	feet.prepare(&"hit", 0, bird, Vector2.DOWN, &"drop")
+	check.call(not feet.pickup, "Moving away never starts a chase")
+
+
+func _standing(check: Callable, court: Court) -> void:
+	var keys := Keys.new()
+	for key in [KEY_SPACE, KEY_J]:
+		var game := _drop(116)
+		game.human = Vector3(0, 0, 2.2)
+		court.start(game)
+		check.call(
+			(
+				game.bird.y < game.config.min_contact
+				and game.bird.y > 0
+				and court.frame.auto_shot == &"lift"
+			),
+			"The guide recognizes a last-second lift above the floor"
+		)
+		keys._keys([key], true)
+		court._physics_process(DT)
+		check.call(
+			(
+				game.strokes == 2
+				and game.human_feet.stroke == &"lift"
+				and game.human_feet.contact.y > 0
+			),
+			"An in-reach press connects before key-up"
+		)
+		for i in 12:
+			court._physics_process(DT)
+		keys._keys([key], false)
+		for i in 85:
+			court._physics_process(DT)
+		check.call(
+			game.strokes == 2 and game.bird.z < 0,
+			"Holding through contact then releasing launches just one legal return"
+		)
+		game = _drop(85)
+		game.human = Vector3(0, 0, 3.1)
+		court.start(game)
+		keys._tap(court, key)
+		for i in 75:
+			court._physics_process(DT)
+		check.call(
+			game.strokes == 2 and game.human.z < 3.1 and game.bird.z < 0,
+			"A stopped receiver takes a step to intercept a reachable drop"
+		)
+	keys._tap(court, KEY_R)

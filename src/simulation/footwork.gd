@@ -7,6 +7,17 @@ const Config := preload("res://src/simulation/config.gd")
 const TIME_EPSILON := 0.0000001
 
 var top_speed: float
+var human_controlled := true
+var sprint_limit: float:
+	get:
+		var ratio := _config.sprint_ratio if human_controlled else _config.cpu_sprint_ratio
+		return lerpf(1.0, ratio, smoothstep(0.0, _config.fatigue_threshold, energy))
+var sprint_acceleration: float:
+	get:
+		if not human_controlled:
+			return _config.acceleration
+		var reserve := smoothstep(0.0, _config.fatigue_threshold, energy)
+		return _config.acceleration * lerpf(1.0, _config.sprint_acceleration_ratio, reserve)
 var stats: Modifiers
 var endurance := 1.0
 var exertion := 0.0
@@ -28,12 +39,26 @@ var charging := false
 var charge_shot: StringName = &"hit"
 var charge_time := 0.0
 var charge_armed := false
+var charge_threshold: float:
+	get:
+		return _config.pickup_tap if _pickup_press else _config.charge_threshold
 var charge_ratio: float:
 	get:
-		return smoothstep(_config.charge_threshold, _config.charge_duration, charge_time)
+		return smoothstep(charge_threshold, _config.charge_duration, charge_time)
 
 var approach := Vector2.ZERO
+var pickup := false
+var return_center := Vector3.INF
+var in_circle: bool:
+	get:
+		return (
+			human_controlled
+			and position.distance_squared_to(return_center) <= _config.return_radius ** 2
+		)
+# Negative outside a queued return. Count from the tap or charged release.
+var queue_age := -1.0
 var _swing_time := 0.0
+var _pickup_press := false
 var _tap_window := 0.0
 var _air_time := 0.0
 var _sprinting := false
@@ -44,6 +69,7 @@ var _end_position := Vector3.ZERO
 var _end_velocity := Vector3.ZERO
 var _interval := 0.0
 var _lunge_time := 0.0
+var _lunge_duration := 0.0
 var _lunge_direction := Vector3.ZERO
 var _recover_seconds := 0.0
 
@@ -57,6 +83,7 @@ func _init(config: Config, court_side: float, speed: float, modifiers: Modifiers
 
 func reset(at: Vector3) -> void:
 	position = at
+	return_center = Vector3.INF
 	velocity = Vector3.ZERO
 	cancel_swing()
 	swing_aim = 0.0
@@ -74,15 +101,18 @@ func reset(at: Vector3) -> void:
 	quality = 1.0
 	backhand = false
 	_lunge_time = 0.0
+	_lunge_duration = 0.0
 	_lunge_direction = Vector3.ZERO
 	_recover_seconds = 0.0
 
 
 ## Copy only motion into an independent view-side forecast.
 func copy_motion(other: RefCounted) -> void:
+	cancel_swing()
 	stats = other.stats
 	_config = stats.motion
 	top_speed = other.top_speed
+	human_controlled = other.human_controlled
 	endurance = other.endurance
 	position = other.position
 	velocity = other.velocity
@@ -93,6 +123,7 @@ func copy_motion(other: RefCounted) -> void:
 	_recover_seconds = other._recover_seconds
 	_lunge_direction = other._lunge_direction
 	_lunge_time = other._lunge_time
+	_lunge_duration = other._lunge_duration
 	stroke_age = other.stroke_age
 
 
@@ -128,14 +159,20 @@ func lunging() -> bool:
 	return _lunge_time > 0.0
 
 
-func start_lunge(target: Vector3, input: Vector2) -> bool:
+func start_lunge(target: Vector3, input: Vector2, defending := false) -> bool:
 	if top_speed <= 0 or lunging() or recovery > 0.0 or airborne() or energy < _config.lunge_cost:
 		return false
-	if target.z * _side <= 0.0 or target.y < _config.min_contact or target.y > _config.lunge_height:
+	var minimum := _config.pickup_min_height if pickup else _config.min_contact
+	if target.z * _side <= 0.0 or target.y < minimum or target.y > _config.lunge_height:
 		return false
 	var offset := Vector3(target.x - position.x, 0.0, target.z - position.z)
 	var distance := offset.length()
-	if distance <= _config.reach or distance > _config.reach + _config.lunge_distance:
+	# A committed sideline step carries the body farther. The racket still
+	# has to meet the shuttle within the ordinary swept reach.
+	var lateral := defending and input.x * offset.x > 0.0 and absf(offset.x) >= absf(offset.z)
+	var extension := _config.defense_lunge_distance if lateral else 0.0
+	var step := _config.pickup_lunge_distance if pickup else _config.lunge_distance + extension
+	if distance <= _config.reach or distance > _config.reach + step:
 		return false
 	var direction := offset / distance
 	if direction.dot(Vector3(input.x, 0, input.y)) < 0.5:
@@ -144,8 +181,13 @@ func start_lunge(target: Vector3, input: Vector2) -> bool:
 		return false
 	exertion += _config.lunge_cost
 	energy -= _config.lunge_cost
-	_lunge_direction = direction
-	_lunge_time = _config.lunge_duration
+	# On a fast sideline return the shuttle travels toward us during the
+	# step. Follow the lane instead of chasing its earlier depth.
+	_lunge_direction = Vector3(signf(offset.x), 0, 0) if lateral else direction
+	_lunge_duration = _config.lunge_duration + (_config.defense_lunge_time if lateral else 0.0)
+	if pickup:
+		_lunge_duration = _config.pickup_lunge_time
+	_lunge_time = _lunge_duration
 	return true
 
 
@@ -154,8 +196,10 @@ func _recover(seconds: float) -> void:
 	recovery = 1.0 if seconds > 0 else 0.0
 
 
-func hit_window(incoming: StringName, bird: Vector3) -> float:
-	if incoming in [&"fast_drop", &"drop", &"net", &"slice"]:
+func hit_window(incoming: StringName, bird: Vector3, planted := false) -> float:
+	if not planted and _config.is_attack(incoming):
+		return _config.defense_window
+	if _config.is_soft(incoming):
 		return _config.drop_window
 	if bird.y - jump_height >= _config.smash_height:
 		return _config.overhead_window
@@ -163,16 +207,63 @@ func hit_window(incoming: StringName, bird: Vector3) -> float:
 
 
 ## Extend from the original press, even if the runner only enters lunge
-## range several ticks later. The step itself keeps its normal duration.
-func try_rescue(bird: Vector3, move: Vector2) -> void:
-	if start_lunge(bird, move):
-		_swing_time += maxf(0.0, _config.rescue_window - _tap_window)
-		_tap_window = _config.rescue_window
-
-
-func begin_charge(move: Vector2, shot: StringName) -> void:
-	if lunging() or charging or swing != &"":
+## range several ticks later, without restarting the swing clock.
+func try_rescue(bird: Vector3, move: Vector2, incoming: StringName = &"") -> void:
+	if queue_age >= 0.0:
 		return
+	# A stopped receiver can still take one step toward a short return.
+	# This never drives a run or reaches across the net.
+	if pickup and move.is_zero_approx() and (bird.z - position.z) * _side < 0.0:
+		move = Vector2(bird.x - position.x, bird.z - position.z).normalized()
+	var defending := _config.is_attack(incoming)
+	if start_lunge(bird, move, defending) and not pickup:
+		var window := _config.defense_rescue_window if defending else _config.rescue_window
+		_swing_time += maxf(0.0, window - _tap_window)
+		_tap_window = window
+
+
+func _can_pickup(move: Vector2, action: StringName, bird: Vector3, incoming: StringName) -> bool:
+	var offset := Vector2(bird.x - position.x, bird.z - position.z)
+	return (
+		human_controlled
+		and action in [&"hit", &"clear", &"drop"]
+		and _config.is_soft(incoming)
+		and move.y * _side < 0.0
+		and offset.y * _side < 0.0
+		and offset.length() > _config.reach
+		and move.dot(offset.normalized()) >= 0.5
+		and not airborne()
+		and recovery <= 0.0
+		and energy >= _config.lunge_cost
+	)
+
+
+func _quick_net(shot: StringName, bird: Vector3, incoming: StringName) -> bool:
+	return (
+		human_controlled
+		and shot in [&"hit", &"clear"]
+		and _config.is_soft(incoming)
+		and bird.z * _side > 0.0
+		and absf(bird.z) <= _config.net_play_depth
+		and bird.y <= _config.lunge_height
+		and absf(position.z) <= _config.pickup_zone
+		and not airborne()
+	)
+
+
+func begin_charge(
+	move: Vector2, shot: StringName, bird := Vector3.ZERO, incoming: StringName = &""
+) -> void:
+	if lunging() or charging:
+		return
+	# A low shuttle can fall during a normal key press. Commit now
+	# so holding or releasing the key cannot swing twice.
+	if _quick_net(shot, bird, incoming):
+		prepare(shot, 0.0, bird, move, incoming)
+		return
+	if swing != &"":
+		return
+	_pickup_press = _can_pickup(move, shot, bird, incoming)
 	charging = true
 	charge_shot = shot
 	charge_time = 0.0
@@ -185,18 +276,25 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 	var shot := charge_shot
 	var depth := swing_depth
 	var duration := charge_time
-	var planted := duration >= _config.charge_threshold
+	var planted := duration >= charge_threshold
+	var forward_press := _pickup_press
 	cancel_swing()
-	prepare(shot, swing_aim, bird, Vector2.ZERO if planted else approach, incoming)
+	prepare(shot, swing_aim, bird, Vector2.ZERO if planted else approach, incoming, planted)
 	if planted and swing == shot:
 		swing_depth = depth
+		_pickup_press = forward_press
 		charge_armed = true
 		charge_time = duration
-		_swing_time = maxf(hit_window(incoming, bird), _config.charge_window)
+		_swing_time = maxf(hit_window(incoming, bird, true), _config.charge_window)
 
 
 func prepare(
-	action: StringName, aim: float, bird: Vector3, move: Vector2, incoming: StringName = &""
+	action: StringName,
+	aim: float,
+	bird: Vector3,
+	move: Vector2,
+	incoming: StringName = &"",
+	planted := false
 ) -> void:
 	if stroke_age < _config.swing_cooldown or lunging():
 		return
@@ -223,14 +321,37 @@ func prepare(
 	# swing can then change the target without redirecting the step.
 	approach = move
 	_tap_window = hit_window(incoming, bird) if action == &"hit" else _config.swing_window
+	# The circle already identifies an interception. Stay planted instead
+	# of chasing a shuttle that is still travelling toward the receiver.
+	if in_circle:
+		queue_age = 0.0
+		pickup = not planted and _quick_net(action, bird, incoming)
+		approach = Vector2.ZERO
+		_swing_time = _tap_window
+		return
+	# A forward tap commits the original approach. Holding a shot to
+	# charge passes zero movement and always keeps the planted stance.
+	pickup = _can_pickup(move, action, bird, incoming)
+	if not planted and not pickup and _quick_net(action, bird, incoming):
+		# Without a forward approach only a stationary step is assisted.
+		pickup = (
+			move.is_zero_approx() or (bird - position).slide(Vector3.UP).length() <= _config.reach
+		)
+		if pickup:
+			approach = Vector2.ZERO
+	if pickup:
+		_tap_window = _config.pickup_window
 	_swing_time = _tap_window
-	if action == &"hit":
-		try_rescue(bird, approach)
+	if action == &"hit" or pickup:
+		try_rescue(bird, approach, incoming)
 	elif action in [&"clear", &"drop"]:
 		start_lunge(bird, move)
 
 
 func cancel_swing() -> void:
+	queue_age = -1.0
+	_pickup_press = false
+	pickup = false
 	charging = false
 	charge_shot = &"hit"
 	charge_armed = false
@@ -242,7 +363,9 @@ func cancel_swing() -> void:
 ## A lunge carries the pressed shot through its final instant. The window
 ## can close between two samples, before the end of the current preview.
 func swing_active_at(seconds: float) -> bool:
-	var remaining := _swing_time if swing == &"hit" else maxf(_swing_time, _lunge_time)
+	if queue_age >= 0.0:
+		return true
+	var remaining := _swing_time if swing == &"hit" or pickup else maxf(_swing_time, _lunge_time)
 	return swing != &"" and seconds <= remaining + TIME_EPSILON
 
 
@@ -268,21 +391,28 @@ func strike(kind: StringName, point: Vector3) -> void:
 ## Preview just the next bounded interval. A racket hit can split it partway.
 func preview(input: Vector2, dt: float, sprint: bool = false) -> Vector3:
 	_interval = dt
+	# A short chase keeps its initial direction while WASD aims.
+	if pickup and not lunging() and recovery <= 0.0:
+		input = approach
+		sprint = true
 	var direction := Vector3(input.x, 0.0, input.y).limit_length()
 	var speed := top_speed
 	_sprinting = sprint and not airborne() and not lunging() and not direction.is_zero_approx()
 	if direction.z * _side > 0.0:
 		speed *= lerpf(1.0, _config.backpedal_ratio, direction.z * _side)
 	if _sprinting:
-		speed *= lerpf(
-			1.0, _config.sprint_ratio, smoothstep(0.0, _config.fatigue_threshold, energy)
-		)
+		speed *= sprint_limit
 	var target := direction * speed * lerpf(1.0, _config.recovery_ratio, recovery)
 	var braking := target.dot(velocity) < velocity.length_squared()
-	var acceleration := _config.braking if braking else _config.acceleration
+	var acceleration := sprint_acceleration if _sprinting else _config.acceleration
+	if braking:
+		acceleration = _config.braking
 	if lunging():
-		target = _lunge_direction * _config.lunge_speed
+		target = _lunge_direction * (_config.pickup_speed if pickup else _config.lunge_speed)
 		acceleration = _config.lunge_acceleration
+	# Recover from braking during the tap with a quick first step.
+	if pickup and (lunging() or (_sprinting and not braking)):
+		acceleration = _config.pickup_acceleration
 	# No steering in the air.
 	_end_velocity = velocity if airborne() else velocity.move_toward(target, acceleration * dt)
 	_end_position = position + 0.5 * (velocity + _end_velocity) * dt
@@ -323,6 +453,8 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	velocity = velocity.lerp(_end_velocity, fraction)
 	var dt := fraction * _interval
 	stroke_age += dt
+	if queue_age >= 0.0:
+		queue_age = queue_age + dt if in_circle or contacting else -1.0
 	if charging:
 		charge_time = minf(_config.charge_duration, charge_time + dt)
 	_swing_time = maxf(0.0, _swing_time - dt)
@@ -337,7 +469,7 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	# after shot resolution, including a hit exactly on the window boundary.
 	if lunging() and not contacting:
 		_lunge_time = maxf(0.0, _lunge_time - dt)
-		var weight := 1.0 - _lunge_time / _config.lunge_duration
+		var weight := 1.0 - _lunge_time / _lunge_duration
 		lunge = _lunge_direction * smoothstep(0.0, 1.0, weight)
 		if not lunging():
 			_recover(_config.lunge_recovery)
@@ -349,8 +481,9 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	if (
 		swing != &""
 		and not contacting
+		and queue_age < 0.0
 		and _swing_time < TIME_EPSILON
-		and (swing == &"hit" or not lunging())
+		and (swing == &"hit" or pickup or not lunging())
 	):
 		cancel_swing()
 

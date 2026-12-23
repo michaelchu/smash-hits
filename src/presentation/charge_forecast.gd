@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Predict the first available hit from a planted stance. A later release,
+## Predict contact for a planted charge or forward pickup. A later release,
 ## a moving partner or an opponent's interception can change the result.
 const Game := preload("res://src/simulation/match.gd")
 const Flight := preload("res://src/simulation/flight.gd")
@@ -40,6 +40,8 @@ func predict(game: Game, side: int) -> Vector3:
 	)
 	if not point.is_finite():
 		return Vector3.INF
+	if actual.in_circle:
+		feet.queue_age = seconds
 	var width := _config.doubles_aim_width if game.kind == Game.Kind.DOUBLES else _config.aim_width
 	var shot := Shots.resolve(
 		actual.charge_shot,
@@ -54,11 +56,32 @@ func predict(game: Game, side: int) -> Vector3:
 	return _landing(point, feet, shot)
 
 
-func _contact(point: Vector3, velocity: Vector3, feet: Feet, minimum: float) -> Vector3:
+func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringName:
+	var feet := _feet[side % 2]
+	var incoming := game.incoming_stroke()
+	feet.copy_motion(game.lineup.players[side])
+	feet.begin_charge(game.lineup.movement(side), &"hit", point, incoming)
+	if feet.charging:
+		feet.release_charge(point, incoming)
+	if not feet.pickup:
+		return &""
+	var contact := _contact(point, velocity, feet, _config.pickup_min_height, incoming)
+	if not contact.is_finite():
+		return &""
+	return Shots.resolve(&"hit", 0, contact, feet, feet.stats.motion).kind
+
+
+func _contact(
+	point: Vector3, velocity: Vector3, feet: Feet, minimum: float, incoming: StringName = &""
+) -> Vector3:
 	# Use the same bounded step and moving reach as the actual racket.
 	# Movement inputs while charging change aim only.
 	const DT := Game.MAX_INTERVAL
 	for tick in ceili(Flight.MAX_SHOT_SECONDS / DT):
+		if incoming != &"":
+			if not feet.pickup:
+				break
+			feet.try_rescue(point, feet.approach, incoming)
 		var live := _path.forecast(point, velocity, DT)
 		if not live and _path.surface != Contacts.Surface.FLOOR:
 			break
@@ -75,6 +98,8 @@ func _contact(point: Vector3, velocity: Vector3, feet: Feet, minimum: float) -> 
 			_config
 		)
 		if fraction >= 0:
+			if feet.pickup and not feet.swing_active_at(fraction * DT):
+				break
 			seconds = (tick + fraction) * DT
 			feet.commit(fraction, true)
 			return point.lerp(_path.end.position, fraction)

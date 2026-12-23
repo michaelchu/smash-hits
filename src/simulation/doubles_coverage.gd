@@ -102,20 +102,13 @@ func _travel(id: int, feet: Footwork, offset: Vector3, time: float) -> float:
 		return motion * time
 	var delay := minf(time, _reaction[id % 2])
 	var motion_config := feet.stats.motion
-	var speed := feet.top_speed
-	speed *= lerpf(
-		1.0, _config.sprint_ratio, smoothstep(0.0, _config.fatigue_threshold, feet.energy)
-	)
+	var speed := feet.top_speed * feet.sprint_limit
+	var acceleration := feet.sprint_acceleration
 	speed *= lerpf(1.0, _config.recovery_ratio, feet.recovery)
 	var run := time - delay
-	var ramp := clampf((speed - motion) / maxf(0.01, motion_config.acceleration), 0.0, run)
+	var ramp := clampf((speed - motion) / maxf(0.01, acceleration), 0.0, run)
 	var coast := minf(delay, absf(motion) / maxf(0.01, motion_config.braking))
-	return (
-		motion * coast
-		+ motion * ramp
-		+ 0.5 * motion_config.acceleration * ramp * ramp
-		+ speed * (run - ramp)
-	)
+	return motion * coast + motion * ramp + 0.5 * acceleration * ramp * ramp + speed * (run - ramp)
 
 
 ## A visible swing only claims a non-serve if its queued window can
@@ -124,7 +117,7 @@ func can_intercept(feet: Footwork, bird: Vector3, velocity: Vector3, minimum: fl
 	_path.reset(bird, velocity)
 	var step := 1.0 / 120.0
 	var time := 0.0
-	while feet.swing_active_at(time):
+	while time < Flight.MAX_SHOT_SECONDS and _path.position.y > 0 and feet.swing_active_at(time):
 		var relative := _path.position - Vector3.UP * feet.height_after(time)
 		if (
 			relative.y >= minimum

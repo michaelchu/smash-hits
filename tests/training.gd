@@ -170,12 +170,15 @@ func _feedback(check: Callable) -> void:
 		"Standing still cannot reach a footwork feed"
 	)
 	coach = _first(game, Training.Drill.SMASH, &"smash", 4.0)
-	check.call(coach.hits == 0 and coach.hint().contains("Early"), "Early swings expire normally")
+	check.call(
+		coach.hits == 1 and game.human_feet.quality < 1.0,
+		"Early in-circle smash connects at reduced quality"
+	)
 	# Sprint away from the feed then rush back to flick a very low drop.
 	# The normal placement penalty carries it beyond the singles sideline.
 	coach = Training.new(game, Training.Drill.DROP)
-	coach.step(28 * DT, Vector2.RIGHT, -1, &"serve", true)
-	coach.step(176 * DT, Vector2.ZERO, -1, &"")
+	coach.step(25 * DT, Vector2.RIGHT, -1, &"serve", true)
+	coach.step(179 * DT, Vector2.ZERO, -1, &"")
 	coach.step(6 * DT, Vector2.LEFT, -1, &"", true)
 	coach.step(DT, Vector2.LEFT, -1, &"drop", true)
 	coach.step(1.6, Vector2.ZERO, -1, &"")

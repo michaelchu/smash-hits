@@ -234,7 +234,7 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 			var height := point.y - _config.hip_height
 			var span := sqrt(maxf(0.0, _config.swing_span ** 2 - height * height))
 			var distance := position.distance_to(target) - 0.55 * minf(_config.reach, span)
-			var gap := distance - travel * _config.sprint_ratio
+			var gap := distance - travel * _config.cpu_sprint_ratio
 			if gap < best_gap:
 				best_gap = gap
 				_goal = target

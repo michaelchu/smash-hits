@@ -38,6 +38,10 @@ extends Resource
 @export var human_speed := 5.6
 @export var cpu_speed := 3.8
 @export var reach := 1.35
+@export var return_radius := 0.7425
+@export var queue_grace := 0.15
+@export var queue_fade := 0.65
+@export var queue_penalty := 0.32
 @export var min_contact := 0.25
 @export var max_contact := 2.65
 @export var hip_height := 0.95
@@ -53,7 +57,9 @@ extends Resource
 @export_group("Footwork")
 @export var acceleration := 32.0
 @export var braking := 43.0
-@export var sprint_ratio := 1.18
+@export var sprint_ratio := 1.27
+@export var sprint_acceleration_ratio := 1.20
+@export var cpu_sprint_ratio := 1.18
 @export var backpedal_ratio := 0.93
 @export var recovery_ratio := 0.24
 @export var stroke_recovery := 0.08
@@ -62,7 +68,22 @@ extends Resource
 @export var hit_window := 0.175
 @export var overhead_window := 0.15
 @export var drop_window := 0.25
+@export var pickup_window := 0.4
+@export var pickup_min_height := 0.10
+@export var pickup_zone := 3.5
+@export var pickup_tap := 0.14
+@export var pickup_speed := 7.4
+@export var pickup_acceleration := 62.0
+@export var pickup_lunge_distance := 1.15
+@export var pickup_lunge_time := 0.24
 @export var rescue_window := 0.275
+@export var defense_window := 0.235
+@export var defense_rescue_window := 0.31
+@export var defense_lunge_distance := 0.22
+@export var defense_lunge_time := 0.035
+@export var block := Vector2(1.85, 1.32)
+@export var block_height_gain := 0.19
+@export var defense_aim_ratio := 0.84
 ## Short presses keep the ordinary Hit and its lunge. Longer holds
 ## prepare a planted return, with time measured in simulation seconds.
 @export var charge_threshold := 0.09
@@ -180,6 +201,14 @@ extends Resource
 @export var game_rest := 0.22
 @export var endurance_floor := 0.55
 @export var attack_cap := 1.22
+
+
+func is_soft(incoming: StringName) -> bool:
+	return incoming in [&"fast_drop", &"drop", &"net", &"slice", &"block"]
+
+
+func is_attack(incoming: StringName) -> bool:
+	return incoming in [&"drive", &"smash", &"half_smash", &"jump_smash", &"kill"]
 
 
 func tape_height(x: float) -> float:

@@ -5,6 +5,7 @@ extends RefCounted
 enum Kind { SINGLES, DOUBLES, VERSUS }
 enum Pair { OPEN, MIXED_MAN, MIXED_WOMAN }
 
+const ReturnTarget := preload("res://src/simulation/return_target.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
@@ -20,6 +21,7 @@ const Shots := preload("res://src/simulation/shots.gd")
 const ALLY := 2
 const PARTNER_LEVEL := Tactics.Difficulty.NORMAL
 
+var target: ReturnTarget
 var kind: Kind
 var pair := Pair.OPEN
 var players: Array[Footwork] = []
@@ -52,6 +54,7 @@ func _init(
 	ids := PackedInt32Array()
 ) -> void:
 	_config = config
+	target = ReturnTarget.new(config)
 	_seed = seed_value
 	kind = format
 	if kind == Kind.DOUBLES:
@@ -64,6 +67,7 @@ func _init(
 		var stats := Footwork.Modifiers.new(config, index)
 		var speed := stats.motion.human_speed if controlled else stats.motion.cpu_speed
 		players.append(Footwork.new(config, 1.0 if id % 2 == 0 else -1.0, speed, stats))
+		players[id].human_controlled = controlled
 		_commands.append(Command.new())
 		if id == 0 and not _coverage:
 			controllers.append(null)
@@ -127,6 +131,7 @@ func rest(game_break: bool) -> void:
 
 
 func reset_point(board: Board) -> void:
+	target.center = Vector3.INF
 	_clear_call()
 	for id in players.size():
 		if controllers[id]:
@@ -165,6 +170,7 @@ func set_controls(inputs: Array[Command], board: Board) -> void:
 			continue
 		_manual ^= 1 << id
 		var feet := players[id]
+		feet.human_controlled = human
 		feet.top_speed = feet.stats.motion.human_speed if human else feet.stats.motion.cpu_speed
 		feet.cancel_swing()
 		controllers[id].reset_point()
@@ -205,7 +211,7 @@ func next_shot(
 		var stroke := players[hitter].stroke
 		var preferred := _strategy.front[team]
 		var specialist := net_specialist(team)
-		if specialist >= 0 and stroke in [&"net", &"drop", &"slice", &"fast_drop"]:
+		if specialist >= 0 and stroke in [&"net", &"drop", &"slice", &"fast_drop", &"block"]:
 			preferred = specialist
 		elif specialist >= 0 and stroke in [&"lift", &"clear", &"attack_clear"]:
 			preferred = specialist ^ 2
@@ -224,6 +230,11 @@ func next_shot(
 			_clear_call()
 			for feet in players:
 				feet.cancel_swing()
+
+	# A tape clip can move the target partway through the same flight.
+	target.plan(bird, velocity, players[assigned].position, players[hitter].stroke_age)
+	for id in players.size():
+		players[id].return_center = target.center if id % 2 == team else Vector3.INF
 
 
 ## Let the partner fill in when the human hasn't covered a reachable lane.
@@ -351,7 +362,7 @@ func _control(
 		feet.cancel_swing()
 	match command.action:
 		var action when Command.CHARGES.has(action):
-			feet.begin_charge(command.movement, Command.CHARGES[action])
+			feet.begin_charge(command.movement, Command.CHARGES[action], bird, incoming)
 		&"release":
 			feet.release_charge(bird, incoming)
 			if feet.charge_armed:
@@ -359,8 +370,8 @@ func _control(
 		&"jump":
 			feet.jump()
 		&"", &"hold":
-			if feet.swing == &"hit" and not feet.charge_armed:
-				feet.try_rescue(bird, feet.approach)
+			if (feet.swing == &"hit" or feet.pickup) and not feet.charge_armed:
+				feet.try_rescue(bird, feet.approach, incoming)
 		_:
 			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
 	# A deliberate release locks the displayed target. Ordinary taps
@@ -378,6 +389,10 @@ func _control(
 		feet.swing_depth = signf(command.movement.y) * (-1 if id % 2 == 0 else 1)
 		command.movement = Vector2.ZERO
 		command.sprint = false
+
+
+func movement(id: int) -> Vector2:
+	return _commands[id].movement
 
 
 func _observe(
@@ -432,7 +447,7 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 			start,
 			finish,
 			_config.reach,
-			Shots.minimum(feet.swing, _config),
+			_config.pickup_min_height if feet.pickup else Shots.minimum(feet.swing, _config),
 			_config.max_contact,
 			available,
 			_config

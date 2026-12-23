@@ -135,8 +135,13 @@ static func automatic(
 	jump: float,
 	energy: float,
 	recovery: float,
-	config: Config
+	config: Config,
+	incoming: StringName = &""
 ) -> StringName:
+	# A quick defensive tap absorbs a downward attack. A flat drive
+	# still leaves the receiver free to counter-drive from a good stance.
+	if config.is_attack(incoming) and incoming != &"drive" and point.y < config.smash_height:
+		return &"block"
 	var offset := Vector2(point.x - body.x, point.z - body.z)
 	if (
 		offset.length() > config.reach * config.attack_reach_ratio
@@ -188,9 +193,9 @@ static func profile(kind: StringName, x: float, point: Vector3, config: Config) 
 		&"drop", &"slice", &"fast_drop":
 			var soft := config.drop if kind == &"drop" else config.slice
 			return drop(config.fast_drop if kind == &"fast_drop" else soft, point, config)
-		&"net":
-			var touch := config.net_shot
-			touch.y -= 0.195 * point.y
+		&"block", &"net":
+			var touch := config.block if kind == &"block" else config.net_shot
+			touch.y -= (config.block_height_gain if kind == &"block" else 0.195) * point.y
 			return touch
 		&"drive":
 			var flat := config.drive
@@ -219,7 +224,7 @@ static func _place(
 				depth *= smoothstep(config.lift_height, config.smash_height, point.y)
 			var soft := config.fast_drop if depth > 0 else config.stop_drop
 			path = path.lerp(drop(soft, point, config), absf(depth))
-		&"net":
+		&"net", &"block":
 			if depth > 0.0:
 				depth *= smoothstep(config.hip_height, config.lift_height, point.y)
 			path += config.net_adjustment * depth
@@ -239,7 +244,8 @@ static func resolve(
 	feet: Footwork,
 	config: Config,
 	depth_aim: float = 0.0,
-	charge := 0.0
+	charge := 0.0,
+	incoming: StringName = &""
 ) -> Result:
 	var auto_hit := action == &"hit"
 	if auto_hit:
@@ -250,11 +256,16 @@ static func resolve(
 			feet.jump_height,
 			feet.energy,
 			feet.recovery,
-			config
+			config,
+			incoming
 		)
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)
 	result.target_x = x
+	# Steering into a rescue also aims toward that sideline. Leave room
+	# for the outward placement error of a stretched defensive return.
+	if auto_hit and config.is_attack(incoming) and result.kind in [&"block", &"clear", &"lift"]:
+		result.target_x *= config.defense_aim_ratio
 	result.path = _place(result.kind, x, point, config, clampf(depth_aim, -1.0, 1.0))
 
 	var offset := Vector2(point.x - feet.position.x, point.z - feet.position.z)
@@ -272,6 +283,10 @@ static func resolve(
 	penalty *= 1.0 - 0.35 * boost
 	# Defensive control applies only to late or stretched contacts.
 	penalty *= lerpf(1.0, feet.stats.defense, maxf(late, stretched))
+	# A return queued far ahead of contact comes off the strings weaker.
+	penalty += (
+		config.queue_penalty * smoothstep(config.queue_grace, config.queue_fade, feet.queue_age)
+	)
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
 	result.backhand = offset.x < -0.25
 	if feet.stats.id:
@@ -282,7 +297,7 @@ static func resolve(
 		config.max_placement_error * feet.stats.precision * (1.0 - result.quality) * drift
 	)
 	match result.kind:
-		&"drop", &"fast_drop", &"net", &"slice":
+		&"drop", &"fast_drop", &"net", &"block", &"slice":
 			# A hurried soft shot sits up and travels deeper.
 			penalty *= feet.stats.touch
 			result.path.x += 0.65 * penalty
@@ -297,7 +312,7 @@ static func resolve(
 			result.path.y *= (1.0 + 0.25 * penalty) / result.pace
 		_:
 			result.path.x -= 1.25 * penalty
-	if auto_hit and result.kind == &"lift":
+	if (auto_hit or feet.pickup) and result.kind == &"lift":
 		# From close below the tape, trade depth for a steeper launch.
 		# Limit the target in proportion to the available run per metre of rise.
 		var rise := config.net_height + config.smash_margin - point.y

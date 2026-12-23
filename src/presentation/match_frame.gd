@@ -33,6 +33,9 @@ var ally_pose: Pose
 var rival_pose: Pose
 var human: Vector3
 var cpu: Vector3
+var return_center := Vector3.INF
+var return_landing := Vector3.ZERO
+var return_opens := INF
 var bird: Vector3
 var point_contact: Vector3
 var skirt: Vector3
@@ -60,6 +63,7 @@ var winner: int
 var outcome: int
 var live: bool
 var swing_pending: bool
+var return_queued := false
 var charging := false
 var charge_key := ""
 var charge := 0.0
@@ -160,12 +164,16 @@ func capture(game: Simulation, message: String) -> void:
 	ready = game.waiting and game.pause <= 0.0 and not board.game_over
 	human = game.human
 	cpu = game.cpu
+	return_center = game.lineup.target.center
+	return_landing = game.lineup.target.landing
+	return_opens = game.lineup.target.opens
 	bird = game.bird
 	point_contact = game.point_contact
 	skirt = game.landing.skirt if game.landing else Vector3.ZERO
 	velocity = game.velocity
 	server = game.server
 	receiver = game.receiver
+	return_queued = live and game.lineup.players[receiver].queue_age >= 0.0
 	swing_pending = game.lineup.players[receiver].swing != &"" and game.feedback.is_empty()
 	doubles = game.kind == Simulation.Kind.DOUBLES
 	mixed = game.lineup.pair != Simulation.Lineup.Pair.OPEN

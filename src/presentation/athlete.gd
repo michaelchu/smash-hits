@@ -278,7 +278,7 @@ func _finish(stroke: StringName, height: float) -> Vector3:
 			end = Vector3(_hand * 0.32, 1.84, -0.69)
 		&"smash", &"kill", &"jump_smash", &"half_smash":
 			end = Vector3(-_hand * 0.312, 0.828, -0.52)
-		&"drop", &"net", &"slice", &"fast_drop":
+		&"drop", &"net", &"block", &"slice", &"fast_drop":
 			end = Vector3(_hand * 0.36, 1.33, -0.94)
 		&"drive":
 			end = Vector3(-_hand * 0.4, 1.35, -0.68)

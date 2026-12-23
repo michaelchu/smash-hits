@@ -16,7 +16,7 @@ Open **Smash Hits.app** in the local `build` folder if you have the Mac build. F
 
 1. Press **Enter** twice to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** to serve. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.
-3. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For quick exchanges, tap Space. For a short drop, move toward the shuttle and tap a little early to lunge.
+3. Inside the return circle, tap a shot or release a charge to queue it. A solid mint ring means the shot will wait for contact while you stay inside. Better timing gives you a stronger return. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For fast drives and smashes, [move toward the line and tap Space](docs/game-design.md#timing-a-hit) to defend. For a short drop, tap **Space** to return or **J** to lift. Hold **W** to approach from farther back. Near the net you can stand still and hit on key-down.
 4. Press **Esc** to pause. If you need more time to learn the swing, choose **Training → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
 
 ## Controls

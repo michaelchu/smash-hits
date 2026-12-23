@@ -67,7 +67,7 @@ func recovery(bird: Vector3, velocity: Vector3, rival: Vector3, anticipation: fl
 		&"smash", &"jump_smash", &"half_smash", &"kill":
 			depth = lerpf(_base_depth, _config.short_service + 0.45, feet.quality)
 			shift = 1.0
-		&"net", &"drop", &"fast_drop", &"slice":
+		&"net", &"block", &"drop", &"fast_drop", &"slice":
 			depth = _config.short_service + (0.2 if feet.stroke == &"net" else 0.8)
 			shift = 0.9
 	if feet.energy < _config.fatigue_threshold or feet.quality < 0.65:

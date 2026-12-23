@@ -49,7 +49,7 @@ func impact(kind: StringName, speed_mps: float, point: Vector3) -> void:
 			key = &"drive"
 		&"slice":
 			key = &"slice"
-		&"net", &"drop", &"fast_drop":
+		&"net", &"block", &"drop", &"fast_drop":
 			key = &"touch"
 		&"serve":
 			key = &"serve"
@@ -57,7 +57,7 @@ func impact(kind: StringName, speed_mps: float, point: Vector3) -> void:
 			key = &"clear"
 	var power := clampf(speed_mps / 82.0, 0.0, 1.0)
 	var gain := lerpf(0.075, 0.32, sqrt(power))
-	if kind == &"net":
+	if kind in [&"net", &"block"]:
 		gain *= 0.64
 	_play(_next_hit, key, gain, 0.94 + power * 0.10, point)
 	_next_hit = Lane.HIT_B if _next_hit == Lane.HIT_A else Lane.HIT_A
