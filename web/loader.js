@@ -16,6 +16,10 @@
 
   function focusCourt() {
     if (controls.open) return;
+    if (!byId("unavailable").hidden) {
+      byId("home").focus({ preventScroll: true });
+      return;
+    }
     (running ? canvas : stopped ? byId("retry") : play).focus({ preventScroll: true });
   }
 
@@ -56,6 +60,21 @@
     play.disabled = true;
     play.hidden = true;
     if (!invited) byId("state").textContent = "Loading game…";
+    if (invited) {
+      try {
+        window.SMASH_INVITE = await resolveInvite();
+      } catch {
+        stop("Couldn’t check this invite", "Check your connection and try again.");
+        return;
+      }
+      if (!window.SMASH_INVITE) {
+        document.title = "Invite unavailable · Smash Hits";
+        byId("loading").hidden = true;
+        byId("unavailable").hidden = false;
+        focusCourt();
+        return;
+      }
+    }
     try {
       if (typeof Engine === "undefined" || !window.SMASH_CONFIG) {
         throw new Error("Missing Godot runtime or game configuration.");
@@ -64,13 +83,6 @@
       if (missing.length) {
         stop("Browser support needed", "Try a recent desktop browser with " + missing.join(", ") + " enabled.");
         return;
-      }
-      if (invited) {
-        window.SMASH_INVITE = await resolveInvite();
-        if (!window.SMASH_INVITE) {
-          stop("Room unavailable", "Check the link or ask the host for a new invite.");
-          return;
-        }
       }
       const engine = new Engine(window.SMASH_CONFIG);
       await engine.startGame({

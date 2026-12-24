@@ -526,6 +526,15 @@ func _doubles_room(app: Game, check: Callable) -> void:
 	check.call(
 		app.menu.subtitle.contains("doubles"), "Joining a doubles game uses its own code entry"
 	)
+	app.lobby.code = "FEATHR"
+	app.lobby.problem("Doubles room not found")
+	check.call(
+		(
+			app.menu.page == &"join_room"
+			and app.menu.rows[0].warning.begins_with("Invalid room code (FEATHR)")
+		),
+		"Unknown doubles code stays in doubles"
+	)
 	_press(KEY_ESCAPE)
 	check.call(
 		app.menu.page == &"doubles_online" and app.menu.selected == 1,
@@ -622,6 +631,12 @@ func _private_rooms(app: Game, check: Callable) -> void:
 		app.menu.page == &"join_room" and not app.lobby.link and app.menu.selected == 0,
 		"An empty join code cannot create a room"
 	)
+	var click := InputEventMouseButton.new()
+	click.position = Vector2(app.menu.LEFT + 50, app.menu.FIRST + app.menu.ROW + 20)
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	app._input(click)
+	check.call(app.menu.rows[1].disabled and app.menu.selected == 0, "Empty Connect ignores clicks")
 	_press(KEY_P)
 	for letter in "1a0bI2O34z":
 		var key := InputEventKey.new()
@@ -634,12 +649,32 @@ func _private_rooms(app: Game, check: Callable) -> void:
 		app.lobby.code == "PAB234" and app.menu.rows[0].value == "PAB234",
 		"Codes allow P, normalize case, omit ambiguous symbols and stop at six characters"
 	)
+	_press(KEY_DOWN)
+	check.call(app.menu.selected == 1, "A complete code enables Connect")
+	click.position = Vector2(app.menu.LEFT + 300, app.menu.FIRST + 20)
+	app._input(click)
 	_press(KEY_BACKSPACE)
 	_press(KEY_DOWN)
+	check.call(app.menu.rows[1].disabled and app.menu.selected == 2, "Skip incomplete Connect")
+	_press(KEY_UP)
 	_press(KEY_ENTER)
 	check.call(
 		app.menu.selected == 0 and app.lobby.code == "PAB23" and not app.lobby.link,
 		"Incomplete room codes return focus to the input without sending"
+	)
+	_press(KEY_4)
+	app.lobby.problem("Room not found")
+	check.call(
+		(
+			app.menu.page == &"join_room"
+			and app.menu.rows[0].warning.begins_with("Invalid room code (PAB234)")
+			and app.menu.rows[1].disabled
+		),
+		"Unknown code leaves an empty retry field"
+	)
+	_press(KEY_P)
+	check.call(
+		app.lobby.code == "P" and app.menu.rows[0].warning.is_empty(), "Typing clears the rejection"
 	)
 	_press(KEY_ESCAPE)
 	check.call(app.lobby.code.is_empty(), "Leaving the join screen clears its code")

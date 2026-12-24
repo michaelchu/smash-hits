@@ -188,9 +188,7 @@ func choose(action: StringName, direction: int) -> void:
 		&"join_room":
 			_join_room()
 		&"code":
-			if direction == 0:
-				_join_room()
-			else:
+			if direction != 0:
 				_open_room(false)
 		&"open_room", &"enter_room":
 			_open_room(action == &"open_room")
@@ -279,14 +277,19 @@ func _create_room(index: int) -> void:
 	)
 
 
-func _join_room(hint := "Type the six-character code and press Enter.") -> void:
-	var field := Menu.Entry.new(&"code", "Room code", code, hint)
+func _join_room(warning := "") -> void:
+	var field := Menu.Entry.new(
+		&"code", "Room code", code, "Type the six-character code and press Enter."
+	)
+	field.warning = warning
 	field.editable = true
+	var connect_button := Menu.Entry.new(&"enter_room", "Connect")
+	connect_button.disabled = not Session.valid_code(code)
 	menu.show_page(
 		&"join_room",
 		"Join room",
 		("Online doubles" if _four else "Online singles") + "     /     " + _player_name(),
-		[field, Menu.Entry.new(&"enter_room", "Connect"), Menu.Entry.new(&"cancel", "Back")]
+		[field, connect_button, Menu.Entry.new(&"cancel", "Back")]
 	)
 
 
@@ -536,6 +539,11 @@ func _type_code(event: InputEventKey) -> bool:
 
 func problem(status: String) -> void:
 	close()
+	if status in ["Room not found", "Doubles room not found"] and Session.valid_code(code):
+		var rejected := code
+		code = ""
+		_join_room("Invalid room code (%s). Check with the host and try again." % rejected)
+		return
 	menu.show_page(&"disconnected", "Multiplayer", status, [Menu.Entry.new(&"cancel", "Back")])
 
 

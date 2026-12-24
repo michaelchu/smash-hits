@@ -2,7 +2,7 @@
 
 Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
 
-Private invite links use `/join/ABCDEF`. The relay reserves each active code across both modes and returns its mode through `/invites/ABCDEF`. The code is part of the HTTP request path, so share it privately. Legacy fragment links still work. Both formats skip the intro and Play now button. The browser shows joining progress while the game loads, then connects to the singles match or doubles lobby automatically.
+Private invite links use `/join/ABCDEF`. The relay reserves each active code across both modes and returns its mode through `/invites/ABCDEF`. The code is part of the HTTP request path, so share it privately. Legacy fragment links still work. Invalid or expired room URLs show an invite warning with a link back to the game. Both formats skip the intro and Play now button. The browser shows joining progress while the game loads, then connects to the singles match or doubles lobby automatically.
 
 Singles, all four doubles divisions, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
 
@@ -23,7 +23,7 @@ The browser renders a 1280 × 800 canvas with a responsive 16:10 frame. The buil
 
 ## Local online playtest
 
-For private rooms, run the Go relay and Caddy in separate terminals from the project root after building. Use Go 1.26.2 or later and Caddy 2.11.9. The Python server above only serves static files.
+For private rooms, run the Go relay and Caddy in separate terminals from the project root after building. Use Go 1.26.2 or later and Caddy 2.11.9. The Python server above only serves static files and returns a 404 for direct invite links. Use the relay and Caddy below to test /join/ URLs.
 
 ```sh
 go -C tools/relay run .

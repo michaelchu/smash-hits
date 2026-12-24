@@ -20,6 +20,8 @@ class Entry:
 	var hint: String
 	var adjustable: bool
 	var editable := false
+	var disabled := false
+	var warning := ""
 
 	func _init(key: StringName, caption: String, detail := "", tip := "", cycle := false) -> void:
 		id = key
@@ -127,6 +129,14 @@ func _select(index: int) -> void:
 		queue_redraw()
 
 
+func _move_selection(direction: int) -> void:
+	for offset in range(1, rows.size() + 1):
+		var index := posmod(selected + offset * direction, rows.size())
+		if not rows[index].disabled:
+			_select(index)
+			return
+
+
 ## Browsers can consume Escape when leaving fullscreen.
 func cancel_requested(event: InputEvent) -> bool:
 	return (
@@ -157,7 +167,13 @@ func handle(event: InputEvent) -> void:
 				chosen.emit(&"back", 0)
 			return
 		var row := floori((at.y - _row_y()) / _spacing())
-		if row < 0 or row >= rows.size() or at.x < LEFT or at.x > LEFT + WIDTH:
+		if (
+			row < 0
+			or row >= rows.size()
+			or at.x < LEFT
+			or at.x > LEFT + WIDTH
+			or rows[row].disabled
+		):
 			return
 		_select(row)
 		if (
@@ -177,12 +193,12 @@ func handle(event: InputEvent) -> void:
 	if cancel_requested(event):
 		chosen.emit(&"back", 0)
 	elif event.is_action_pressed(&"ui_down", true):
-		_select((selected + 1) % rows.size())
+		_move_selection(1)
 	elif event.is_action_pressed(&"ui_up", true):
-		_select(posmod(selected - 1, rows.size()))
-	elif event.is_action_pressed(&"ui_accept"):
+		_move_selection(-1)
+	elif event.is_action_pressed(&"ui_accept") and not rows[selected].disabled:
 		chosen.emit(rows[selected].id, 1)
-	elif rows[selected].adjustable:
+	elif rows[selected].adjustable and not rows[selected].disabled:
 		if event.is_action_pressed(&"ui_left", true):
 			chosen.emit(rows[selected].id, -1)
 		elif event.is_action_pressed(&"ui_right", true):
@@ -231,6 +247,16 @@ func _draw() -> void:
 	for i in rows.size():
 		_row(rows[i], _row_y() + i * _spacing(), i == selected and cards.seat < 0)
 	var tip := rows[selected].hint if cards.seat < 0 else ""
+	if not rows[0].warning.is_empty():
+		tip = ""
+		label(
+			rows[0].warning,
+			LEFT + 2,
+			_row_y() + rows.size() * _spacing() + 36,
+			16,
+			Color("ff6868"),
+			bold
+		)
 	if not tip.is_empty():
 		var bottom := _row_y() + rows.size() * _spacing() + 36.0
 		label(tip, LEFT + 2, bottom, 16, MINT)
@@ -304,6 +330,30 @@ func _row(entry: Entry, y: float, active: bool) -> void:
 	var accent := INK if active else SOFT
 	var left := LEFT + 1.0
 	var right := LEFT + WIDTH
+	if entry.id == &"code":
+		label(entry.title, left + 25, y + 36, 23, PAPER, bold)
+		for i in 6:
+			var x := right - 258 + i * 44
+			var box := Rect2(x, y + 3, 38, 47)
+			var cursor := active and i == entry.value.length()
+			draw_rect(box, NAVY)
+			draw_rect(
+				box,
+				MINT if cursor or (active and entry.value.length() == 6) else SOFT,
+				false,
+				2.0 if cursor else 1.0
+			)
+			if i < entry.value.length():
+				center(entry.value[i], x + 19, y + 35, 22, PAPER, bold)
+			elif cursor:
+				block(x + 18, y + 14, 2, 25, MINT)
+			else:
+				block(x + 12, y + 36, 14, 2, SOFT)
+		return
+	if entry.disabled:
+		label(entry.title, left + 25, y + 36, 23, Color(SOFT, 0.55), bold)
+		block(left + 14, y + _spacing() - 3, WIDTH - 29, 1, Color(LINE, 0.63))
+		return
 	if page in [&"play", &"practice"] and entry.id != &"back":
 		block(left, y, WIDTH, 94, MINT if active else NAVY)
 		var number := rows.find(entry) + 1
