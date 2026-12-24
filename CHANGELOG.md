@@ -2,20 +2,16 @@
 
 ## 1.0.0 — December 24, 2026
 
-[Play in a desktop browser](https://smash-hits.fly.dev/) with a keyboard. Choose **Play** for a match or **Practice → Free rally** to warm up without keeping score.
+**[Play Smash Hits](https://smash-hits.fly.dev/)** in your desktop browser with a keyboard.
 
-### On court
+Welcome to Court 01. Draw your opponent to the net with a soft drop, send them scrambling back with a deep clear, then leap for the smash. And when a shot looks out of reach, a last-second dive might just keep the rally alive.
 
-- Play singles or choose from four doubles divisions. Share a keyboard locally or invite friends to private online rooms.
-- Take a player through three World Tour tournaments. Your season progress saves between matches.
-- Use timed shots, jump smashes and last-second dives. A dive costs 20% stamina and leaves you recovering even if you miss.
-- Practise clears, drops, smashes, footwork and dives at full, 75% or 50% speed. Each drill has eight feeds.
-- Review offline rallies in slow motion from four camera angles.
+### Choose your first match
 
-### Multiplayer compatibility
+- **Play a quick game.** Take on a singles opponent in Quick 11, or team up with a partner in doubles.
+- **Challenge friends.** Share a keyboard or invite up to three friends to a private online room. Computer players can fill any open spots.
+- **Chase the World Tour title.** Start at the Harbor Open and work your way to the Summit Masters. Your progress saves after each match.
 
-All players need ruleset 32. Refresh older browser tabs before joining a room. The game now rejects incompatible versions before play begins.
+### Make the court your own
 
-### Dive practice
-
-In [Dives](docs/training.md#diving-saves), holding the displayed direction through contact keeps the block aimed neutrally. In a match, release the direction once the dive starts for the same effect.
+Warm up in Free Rally or sharpen your clears, drops, smashes, footwork and dives with five practice drills. Try half speed while you learn the timing. After a great point offline, watch it back in slow motion from four camera angles.
