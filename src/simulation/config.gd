@@ -68,6 +68,7 @@ const INTERVAL := 1.0 / RATE
 @export var sprint_acceleration_ratio := 1.20
 @export var cpu_sprint_ratio := 1.18
 @export var backpedal_ratio := 0.93
+@export var straight_retreat_ratio := 0.79
 @export var recovery_ratio := 0.24
 @export var stroke_recovery := 0.08
 ## Duration of a pressed stroke in seconds. A lunge carries it through the step.
@@ -119,11 +120,13 @@ const INTERVAL := 1.0 / RATE
 @export var smash_cost := 0.085
 @export var drive_cost := 0.045
 @export var fatigue_recovery := 0.65
-@export var fatigue_penalty := 0.38
+@export var fatigue_penalty := 0.45
 @export var sprint_drain := 0.145
 @export var idle_recharge := 0.05
 @export var jump_cost := 0.16
 @export var lunge_cost := 0.08
+@export_range(0.01, 1.0) var pace_fade_start := 0.65
+@export_range(0.1, 1.0) var exhausted_pace := 0.77
 @export var fatigue_threshold := 0.38
 
 @export_group("Contact")
@@ -232,7 +235,7 @@ const INTERVAL := 1.0 / RATE
 ## Attack pace, aim error, defensive penalty and soft-shot error.
 @export var skill_range := Vector4(0.12, 0.30, 0.15, 0.25)
 @export var conditioning_range := 0.25
-@export var endurance_cost := 0.10
+@export var endurance_cost := 0.05
 @export var point_rest := 0.035
 @export var game_rest := 0.22
 @export var endurance_floor := 0.55

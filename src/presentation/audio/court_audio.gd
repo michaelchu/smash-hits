@@ -1,5 +1,6 @@
 extends "res://src/presentation/audio/match_audio.gd"
 
+const GAIT := preload("res://data/gait.tres")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const Rules := preload("res://src/simulation/rules.gd")
 
@@ -66,6 +67,6 @@ func _stride(seat: int, pose: Frame.Pose, point: Vector3, dt: float, net_limit: 
 		step_at(point, approach, seat, absf(point.z) <= net_limit)
 		return
 	_strides[seat] += speed * dt
-	if _strides[seat] >= COURT.stride_m:
+	if _strides[seat] >= GAIT.step_m:
 		step_at(point, speed, seat)
-		_strides[seat] = fmod(_strides[seat], COURT.stride_m)
+		_strides[seat] = fmod(_strides[seat], GAIT.step_m)

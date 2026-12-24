@@ -19,7 +19,6 @@ extends Resource
 @export var game_gain: float
 @export var match_gain: float
 @export var crowd_pitch: Vector2
-@export var stride_m: float
 @export var sprint_mps: float
 @export var squeak_mps: Vector2
 @export var cheer_strokes: int

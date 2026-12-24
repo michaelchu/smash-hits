@@ -36,7 +36,6 @@ applause_strokes = Vector2(2, 12)
 game_gain = 0.082
 match_gain = 0.113
 crowd_pitch = Vector2(0.97, 1.02)
-stride_m = 1.05
 sprint_mps = 4.5
 squeak_mps = Vector2(3.2, 5.5)
 cheer_strokes = 12

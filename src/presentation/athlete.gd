@@ -2,6 +2,7 @@ extends Node3D
 ## Local court frame. Both players look along -Z with the root on the floor.
 ## The visual skeleton consumes world-space snapshots and never changes the simulation.
 
+const GAIT := preload("res://data/gait.tres")
 const Shuttle := preload("res://src/presentation/shuttle.gd")
 const CourtSteps := preload("res://src/presentation/court_steps.gd")
 const StrokeMotion := preload("res://src/presentation/stroke_motion.gd")
@@ -99,9 +100,10 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 		_cycle = 0.0
 		_step_locked.fill(false)
 	_leading = lead
-	var rate := lerpf(1.5, 3.15, sqrt(run)) + 0.37 * minf(absf(stride.x) / RUN_SPEED, 1.0)
-	if not _steps.pivoting and run > 0.02:
-		_cycle = fposmod(_cycle + delta * rate, 1.0)
+	# One cycle covers a lead step and a gather. Braking slows the feet too.
+	var distance := 2.0 * GAIT.step_m
+	if not _steps.pivoting and run > 0.02 and not reset:
+		_cycle = fposmod(_cycle + travel.length() / distance, 1.0)
 	var split := sin(_split * PI) * (1.0 - run)
 	_jump_motion(pose)
 	var up := pose.jump_height + 0.047 * split
@@ -123,7 +125,7 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	_head(shuttle)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		_leg(i, side, travel, speed, rate, reach, up)
+		_leg(i, side, travel, speed, distance, reach, up)
 		_arm(i, side, pose, shuttle, run, weight, swing, approach, previous_chest)
 	_last_age = pose.stroke_age
 	kit.apply(FOREARM, pose)
@@ -175,9 +177,14 @@ func _torso(
 	hips.y = 0.91 + up + high * 0.048 + sin(_time * 4.0) * 0.006 * (1.0 - high)
 	hips.y -= pose.recovery * 0.04 + reach.length() * 0.14
 	var bob := lerpf(
-		0.036 + 0.031 * sin(2 * TAU * _cycle), 0.088 + 0.015 * cos(TAU * _cycle), _shuffle
+		0.036 + 0.031 * sin(2 * TAU * _cycle),
+		0.095 + GAIT.compression_m * sin(2 * TAU * _cycle),
+		_shuffle
 	)
 	hips.y -= bob * run
+	# Load the support leg just after touchdown, then push across to the other side.
+	var transfer := -_leading * cos(TAU * (_cycle - 0.08)) * run * _shuffle
+	hips += kit.hips.basis.x * GAIT.transfer_m * transfer * (1.0 - _air)
 	# Rise before the high contact so the shoulder can reach full extension.
 	var extension := smoothstep(0.34, 0.94, high) * (1.0 - _wind)
 	hips.y -= 0.053 * _steps.loading * (1.0 - _air) * (1.0 - extension)
@@ -279,7 +286,7 @@ func _head(shuttle: Vector3) -> void:
 
 
 func _leg(
-	i: int, side: float, travel: Vector3, speed: Vector3, rate: float, reach: Vector3, up: float
+	i: int, side: float, travel: Vector3, speed: Vector3, distance: float, reach: Vector3, up: float
 ) -> void:
 	var pelvis := kit.hips.basis
 	var hip := kit.torso.position + pelvis * Vector3(side * 0.109, 0, 0)
@@ -290,11 +297,13 @@ func _leg(
 	# A wide, quick chassé for lateral travel keeps the ankles on their own sides.
 	var lateral := absf(speed.dot(pelvis.x))
 	var width := 0.249 - run * 0.078 + minf(lateral / 4.0, 1.0) * 0.154
-	var lateral_limit := 2.0 * (width - 0.127) * rate / maxf(lateral, 0.001)
+	var lateral_limit := (
+		2.0 * (width - 0.127) / maxf(distance * absf(speed.normalized().dot(pelvis.x)), 0.001)
+	)
 	var stance := minf(0.49 - 0.14 * run, lateral_limit)
 	var swing := clampf((phase - stance) / (1.0 - stance), 0.0, 1.0)
 	var lift := sin(swing * PI) * run
-	var stride := speed / rate * stance
+	var stride := speed.normalized() * distance * stance
 	var foot := pelvis * Vector3(side * width, ANKLE + up, -side * _hand * 0.069)
 	if phase < stance:
 		foot += stride * (0.5 - phase / stance)
@@ -304,7 +313,7 @@ func _leg(
 	# Short, low swings keep the stance wide without crossing ankles.
 	var gather := 0.055 if not leading else -0.035
 	foot -= pelvis.x * side * gather * lift * _shuffle
-	foot.y += lift * lerpf(0.19, 0.094 if not leading else 0.086, _shuffle)
+	foot.y += lift * lerpf(0.19, GAIT.shuffle_lift_m, _shuffle)
 	var lead := (
 		side == _hand if reach.z < -0.1 or _stroke.backhand > 0.35 else side * reach.x > 0.10
 	)

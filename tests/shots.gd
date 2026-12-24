@@ -35,7 +35,19 @@ func run(check: Callable, _root: Window) -> bool:
 	check.call(wide.backhand and wide.quality < stationary.quality, "Wide return uses backhand")
 	var late := Shots.resolve(&"smash", 0, Vector3(0, 2, 4.1), feet, c)
 	check.call(late.quality < stationary.quality, "A low smash loses power")
+	var sample := Vector2(0.45, 0)
+	var fresh := Shots.resolve(&"clear", c.aim_width, high, feet, c, 0, 0, &"", sample)
 	feet.energy = 0
+	var line := Shots.resolve(&"clear", c.aim_width, high, feet, c, 0, 0, &"", sample)
+	var safe := Shots.resolve(&"clear", 0, high, feet, c, 0, 0, &"", sample)
+	check.call(
+		(
+			fresh.target_x < c.half_width
+			and line.target_x > c.half_width
+			and absf(safe.target_x) < c.half_width
+		),
+		"Exhaustion can push a line clear wide while a central clear stays in"
+	)
 	var tired := Shots.resolve(&"clear", 0, high, feet, c)
 	check.call(
 		tired.quality < stationary.quality and not feet.jump(), "Fatigue affects control and jump"

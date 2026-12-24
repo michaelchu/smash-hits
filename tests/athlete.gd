@@ -261,6 +261,19 @@ func _jump_motion(check: Callable, player: Athlete, hand: float) -> void:
 func _strokes(check: Callable, player: Athlete, hand: float) -> void:
 	var kit := player.kit
 	var index := 1 if hand > 0 else 0
+	# The same three metres should take two or three footfalls at either pace.
+	for ticks: int in [80, 180]:
+		var moving := Pose.new()
+		moving.velocity = player.basis.x * 3.0 / (ticks * DT)
+		player.sync(Vector3.ZERO, Vector3.FORWARD, Vector3.ZERO, 0.0, moving)
+		var contacts := 0
+		for tick in ticks:
+			var before := floori(player._cycle * 2)
+			player.sync(
+				moving.velocity * DT * (tick + 1), Vector3.FORWARD, Vector3.ZERO, DT, moving
+			)
+			contacts += int(before != floori(player._cycle * 2))
+		check.call(contacts in [2, 3], "Three metres takes two or three steps at either pace")
 	var gaps: Array[float] = []
 	for direction: float in [-1, 1]:
 		var runner := Pose.new()

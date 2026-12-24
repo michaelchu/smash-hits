@@ -97,4 +97,4 @@ func command() -> Command:
 ## Use speed along the requested direction so a tap or a reversal starts at normal pace.
 static func auto_sprint(feet: Feet, move: Vector2) -> bool:
 	var speed := Vector2(feet.velocity.x, feet.velocity.z).dot(move)
-	return feet.top_speed > 0 and speed >= feet.top_speed * feet.stats.motion.auto_sprint_threshold
+	return feet.top_speed > 0 and speed >= feet.run_speed * feet.stats.motion.auto_sprint_threshold

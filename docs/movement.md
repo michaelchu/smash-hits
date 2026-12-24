@@ -1,6 +1,6 @@
 # Footwork
 
-Both sides use the same [movement model](../src/simulation/footwork.gd). Each player has an individual position, velocity, last stroke, contact location and recovery clock. Computer control supplies direction and shot choice. Keyboard diagonals have the same speed limit as a single direction.
+Both sides use the same [movement model](../src/simulation/footwork.gd). Each player has an individual position, velocity, last stroke, contact location and recovery clock. Computer control supplies direction and shot choice. Diagonal input is normalized before applying the movement direction penalty.
 
 ## Playing
 
@@ -13,7 +13,7 @@ Both sides use the same [movement model](../src/simulation/footwork.gd). Each pl
 
 ## Tuning
 
-The [match settings](../data/match.tres) store accelerations in m/s², speeds in m/s, distances in m and durations in seconds. The human runs at 5.6 m/s. At full energy sprinting increases acceleration by 20% and top speed by 27%, reaching 7.11 m/s. CPU players retain the 18% sprint speed bonus and normal acceleration. Backpedalling reduces it. At full running speed, releasing the keys takes about 0.13 seconds and 0.36 m to stop. These values are gameplay tuning.
+The [match settings](../data/match.tres) store accelerations in m/s², speeds in m/s, distances in m and durations in seconds. The human runs at 5.6 m/s. At full energy sprinting increases acceleration by 20% and top speed by 27%, reaching 7.11 m/s. CPU players retain the 18% sprint speed bonus and normal acceleration. Both sides retreat at 79% of their forward speed, or about 95% on a 45° backward diagonal. A fresh Default human sprinting straight back reaches 5.62 m/s. At full running speed, releasing the keys takes about 0.13 seconds and 0.36 m to stop. These values are gameplay tuning.
 
 Inside the return circle, a queued swing waits in place for a legal interception. Outside the circle the ordinary deadlines below apply.
 
@@ -25,7 +25,7 @@ Outside the circle, pressing Space while moving forward toward a soft shot or sh
 
 On a [quick defensive tap](game-design.md#timing-a-hit) against a drive or smash-family shot, a low lateral lunge can start up to 0.87 m beyond normal reach and lasts up to 195 ms. The player must steer toward the shuttle and its lateral offset must be at least as large as its depth offset. The step moves directly sideways while the shuttle closes the depth gap. Against smashes and kills, Space starts a 310 ms window on press. Against drives, a defensive lunge extends the tap to 310 ms from release. Both windows include any time spent waiting for the step to start. Forward lunges against those attacks retain their usual distance.
 
-For Default players, a jump reaches up to 0.45 m. A queued Smash or Hit inside the circle can trigger an [automatic jump smash](game-design.md#jump-smashes). Pressing manual Smash inside the circle stops horizontal movement immediately and records approach speed for shot quality. Hit and the CPU still check braking distance. All three require overhead reach, stamina and time to reach the apex. Leaving the circle cancels a scheduled takeoff. Jump energy is spent at launch and stroke energy at contact. On landing, movement control recovers over 0.19 seconds. A second jump during flight or recovery is ignored. Each Default rally starts with full energy. [Named athletes](players.md) have individual movement rates and carry endurance across rallies.
+For Default players, a jump reaches up to 0.45 m. A queued Smash or Hit inside the circle can trigger an [automatic jump smash](game-design.md#jump-smashes). Pressing manual Smash inside the circle stops horizontal movement immediately and records approach speed for shot quality. Hit and the CPU still check braking distance. All three require overhead reach, stamina and time to reach the apex. Leaving the circle cancels a scheduled takeoff. Jump energy is spent at launch and stroke energy at contact. On landing, movement control recovers over 0.19 seconds. A second jump during flight or recovery is ignored. Every rally starts at the player’s current [endurance ceiling](players.md). Default and named players both carry fatigue across rallies.
 ### Stamina
 
 The lower-left bar shows your energy. The white mark indicates the fatigue threshold. The bar turns red and shows **TIRED** below that mark. In local multiplayer, Player 1 sees the left bar and Player 2 sees the right bar, even when you swap keyboards.
@@ -34,7 +34,9 @@ At full running speed a Default player spends 8.5% of the energy bar per second.
 
 A lunge costs 8% and a jump costs 16%. Drives and attacking clears cost 4.5% at contact. Smashes, half smashes, jump smashes and kills cost 8.5%. A jump smash therefore costs 24.5% including takeoff. Serves and softer strokes have no extra contact cost.
 
-Below 38%, sprint bonuses fade, the contact quality penalty increases and recovery takes longer. At zero energy the fatigue contribution to the shot penalty reaches 0.38 and recovery after strokes, landings and lunges takes up to 65% longer. Rest before the next attack to preserve accuracy.
+Below 65% energy, both human and CPU ground speed taper smoothly to 77% of base pace at empty. The same multiplier applies to running, sprinting and fine movement in every direction. Automatic sprint uses the current running pace. Braking, committed lunges and airborne momentum stay unchanged.
+
+Below 38%, sprint bonuses fade, the contact quality penalty increases and recovery takes longer. At zero energy the fatigue contribution to the shot penalty reaches 0.45 and recovery after strokes, landings and lunges takes up to 65% longer. Lower contact quality widens the existing placement spread, so aiming close to a line carries more risk than aiming centrally. Rest before the next attack to preserve accuracy.
 
 ## Regression checks
 

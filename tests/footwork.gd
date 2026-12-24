@@ -9,7 +9,9 @@ const ORIGIN := Vector3(0, 0, 4.1)
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_retreat(check)
 	_stamina(check)
+	_tired_pace(check)
 	_fine(check)
 	_sprint_chase(check)
 	var config := Config.new()
@@ -70,6 +72,32 @@ func run(check: Callable, _root: Window) -> bool:
 		feet.position.is_equal_approx(-rival.position), "Mirrored backpedal and back boundary"
 	)
 	return _lunges(check) and _swing_endpoints(check) and _corners(check) and _recovery(check)
+
+
+func _retreat(check: Callable) -> void:
+	var config: Config = preload("res://data/match.tres")
+	for side: float in [-1.0, 1.0]:
+		var feet := Footwork.new(config, side, config.human_speed)
+		var start := Vector3(0, 0, 3.0 * side)
+		feet.reset(start)
+		_run(feet, Vector2(0, side), 66, true)
+		check.call(
+			feet.position.distance_to(start) < 3.0, "A three-metre retreat takes over 550 ms"
+		)
+		_run(feet, Vector2(0, side), 12, true)
+		check.call(
+			feet.position.distance_to(start) >= 3.0, "A deep clear remains reachable by 650 ms"
+		)
+		var back := feet.velocity.length()
+		feet.reset(start)
+		_run(feet, Vector2(1, side), 30, true)
+		var diagonal := feet.velocity.length()
+		feet.reset(start)
+		_run(feet, Vector2.RIGHT, 30, true)
+		check.call(
+			back < diagonal and diagonal < feet.velocity.length(),
+			"Rear diagonals retain lateral pace"
+		)
 
 
 func _run(feet: Footwork, direction: Vector2, ticks: int, sprint := false) -> void:
@@ -275,6 +303,27 @@ func _recovery(check: Callable) -> bool:
 		"No second stroke during follow-through"
 	)
 	return true
+
+
+func _tired_pace(check: Callable) -> void:
+	var game := Match.new()
+	for feet: Footwork in [game.human_feet, game.cpu_feet]:
+		var side := 1.0 if feet == game.human_feet else -1.0
+		for sprint in [false, true]:
+			var previous := INF
+			for reserve: float in [1.0, 0.5, 0.2, 0.0]:
+				feet.reset(Vector3(0, 0, 2.0 * side))
+				feet.energy = reserve
+				_run(feet, Vector2(0, side), 48, sprint)
+				var speed := feet.velocity.length()
+				check.call(
+					speed > 0 and speed < previous, "Lower stamina slows both sides on retreat"
+				)
+				previous = speed
+		_run(feet, Vector2.ZERO, 240)
+		check.call(
+			feet.run_speed > feet.top_speed * game.config.exhausted_pace, "Rest restores pace"
+		)
 
 
 func _stamina(check: Callable) -> void:

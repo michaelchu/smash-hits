@@ -139,9 +139,10 @@ func _attributes(check: Callable) -> void:
 		game.reset_point()
 	check.call(
 		(
-			classic.human_feet.energy == 1.0
+			is_equal_approx(classic.human_feet.energy, 0.985)
+			and classic.cpu_feet.energy == 1.0
 			and rin.human_feet.energy > eli.human_feet.energy
-			and rin.human_feet.energy < 1.0
+			and is_equal_approx(rin.human_feet.energy, 0.95 + 0.035 * rin.human_feet.stats.recovery)
 		),
 		"Rest after a demanding point respects stamina"
 	)
@@ -149,6 +150,19 @@ func _attributes(check: Callable) -> void:
 		rin.human_feet.stats.motion.sprint_drain < eli.human_feet.stats.motion.sprint_drain,
 		"Sprint drain varies by athlete"
 	)
+	classic.human_feet.exertion = 10.0
+	classic.lineup.rest(false)
+	classic.reset_point()
+	check.call(
+		classic.human_feet.energy == classic.config.endurance_floor, "Default fatigue has a floor"
+	)
+	classic.lineup.rest(true)
+	classic.reset_point()
+	check.call(
+		is_equal_approx(classic.human_feet.energy, 0.77), "Default game break restores endurance"
+	)
+	classic.restart()
+	check.call(classic.human_feet.energy == 1.0, "Default restart clears fatigue")
 	eli.human_feet.endurance = 0.6
 	eli.lineup.rest(true)
 	check.call(eli.human_feet.endurance > 0.75, "Game break restores more energy")

@@ -12,7 +12,7 @@ Use **Racket hand** in Training and World Tour player profiles, online setup and
 
 The [card portraits](../src/presentation/court_portraits.gd) render the same 3D meshes and materials as the court. Each seat uses its match uniform, including the near-side swap when you play as the woman in Mixed Doubles. The menu renders the portraits once per roster or division change.
 
-**Default** keeps the original movement, shot handling and full energy on every point. Try Eli for a steep attack, Rin for a long rally, or Jae for a tight reply at the tape. You still need to reach the shuttle, aim and time the release. Choosing a name on the CPU side selects their style. Difficulty remains a separate choice.
+**Default** uses baseline movement, shot handling and stamina. Try Eli for a steep attack, Rin for a long rally, or Jae for a tight reply at the tape. You still need to reach the shuttle, aim and time the release. Choosing a name on the CPU side selects their style. Difficulty remains a separate choice.
 
 ## Ratings
 
@@ -33,7 +33,7 @@ A named jump smash is capped at 122% of the normal launch limit after the timing
 
 ### Energy across points
 
-A named player starts each match with full endurance. Running, sprinting, lunging, jumping and power shots accumulate exertion independently for each player. At a point break the ceiling for the next rally loses 10% of that expenditure and recovers 3.5 percentage points scaled by stamina. A game break restores 22 percentage points instead. The ceiling stays between 55% and 100%. Energy regenerates up to this ceiling. Restart clears accumulated fatigue.
+Every player starts each match with full endurance. Running, sprinting, lunging, jumping and power shots accumulate exertion independently for each player. At a point break the ceiling for the next rally loses 5% of that expenditure and recovers 3.5 percentage points scaled by stamina. A game break restores 22 percentage points instead. The ceiling stays between 55% and 100%. Each rally starts at this ceiling, which also limits recovery during play. Default uses a recovery multiplier of 1.0. Restart clears accumulated fatigue.
 
 ### Team and CPU play
 

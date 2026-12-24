@@ -237,7 +237,8 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 	# comfortable descent or early doubles interception. Otherwise chase the closest miss.
 	_forecast.reset(bird, velocity)
 	var best_gap := INF
-	var speed := _config.cpu_speed
+	var speed := _feet.run_speed
+	var sprint_ratio := _feet.sprint_limit
 	_goal = Vector2(bird.x, bird.z)
 	_urgent = false
 	for sample in 90:
@@ -254,7 +255,7 @@ func _plan(position: Vector2, bird: Vector3, velocity: Vector3) -> void:
 			var height := point.y - _config.hip_height
 			var span := sqrt(maxf(0.0, _config.swing_span ** 2 - height * height))
 			var distance := position.distance_to(target) - 0.55 * minf(_config.reach, span)
-			var gap := distance - travel * _config.cpu_sprint_ratio
+			var gap := distance - travel * sprint_ratio
 			if gap < best_gap:
 				best_gap = gap
 				_goal = target

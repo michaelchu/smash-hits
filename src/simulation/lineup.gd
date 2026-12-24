@@ -125,16 +125,11 @@ func rest(game_break: bool) -> void:
 	_clear_call()
 	var refill := _config.game_rest if game_break else _config.point_rest
 	for feet in players:
-		if feet.stats.id:
-			feet.endurance = clampf(
-				(
-					feet.endurance
-					- feet.exertion * _config.endurance_cost
-					+ refill * feet.stats.recovery
-				),
-				_config.endurance_floor,
-				1.0
-			)
+		feet.endurance = clampf(
+			feet.endurance - feet.exertion * _config.endurance_cost + refill * feet.stats.recovery,
+			_config.endurance_floor,
+			1.0
+		)
 		feet.exertion = 0.0
 
 

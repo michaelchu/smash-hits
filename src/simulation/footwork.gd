@@ -8,6 +8,10 @@ const TIME_EPSILON := 0.0000001
 
 var top_speed: float
 var human_controlled := true
+var run_speed: float:
+	get:
+		var reserve := smoothstep(0.0, _config.pace_fade_start, energy)
+		return top_speed * lerpf(_config.exhausted_pace, 1.0, reserve)
 var sprint_limit: float:
 	get:
 		var ratio := _config.sprint_ratio if human_controlled else _config.cpu_sprint_ratio
@@ -468,12 +472,16 @@ func preview(input: Vector2, dt: float, sprint: bool = false, fine := false) -> 
 	# Scale the first step as well as the steady pace. Keep full braking,
 	# aim, committed lunges and airborne momentum.
 	var pace := _config.fine_speed_ratio if fine else 1.0
-	var speed := top_speed * pace
+	var speed := run_speed * pace
 	_sprinting = (
 		sprint and not fine and not airborne() and not lunging() and not direction.is_zero_approx()
 	)
 	if direction.z * _side > 0.0:
-		speed *= lerpf(1.0, _config.backpedal_ratio, direction.z * _side)
+		# A side-on shuffle retains more speed than moving directly backward.
+		var rearward := direction.z * _side
+		var straight := smoothstep(sqrt(0.5), 1.0, rearward)
+		var ratio := lerpf(_config.backpedal_ratio, _config.straight_retreat_ratio, straight)
+		speed *= lerpf(1.0, ratio, rearward)
 	if _sprinting:
 		speed *= sprint_limit
 	var target := direction * speed * lerpf(1.0, _config.recovery_ratio, recovery)
@@ -538,7 +546,7 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 	if _sprinting:
 		_spend(_config.sprint_drain * dt)
 	elif not airborne() and not lunging():
-		var pace := clampf(velocity.length() / maxf(0.1, top_speed), 0.0, 1.0)
+		var pace := clampf(velocity.length() / maxf(0.1, run_speed), 0.0, 1.0)
 		_spend(_config.run_drain * pace * dt)
 		energy = minf(endurance, energy + (1.0 - pace) * dt * _config.idle_recharge)
 	# For a confirmed contact, strike() consumes the shot and starts recovery
