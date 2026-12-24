@@ -27,7 +27,7 @@ Whether you're picking up a racket for the first time or chasing a World Tour ch
 
 **Local multiplayer** supports two players on a shared keyboard. Play against each other or team up in doubles. The Mac app also supports [two separate keyboards](docs/network.md#two-keyboards-on-mac).
 
-**Online multiplayer** supports private rooms for two to four players. Choose **Play → Online multiplayer**, select singles or doubles, then create a room and share the six-character code with friends. In doubles, computer players fill any open seats.
+**Online multiplayer** supports private rooms for two to four players. Choose **Play → Online multiplayer**, select singles or doubles, then create a room and select **Copy invite link**. Friends can open the link to join directly. In doubles, computer players fill any open seats.
 
 ## Project documentation
 

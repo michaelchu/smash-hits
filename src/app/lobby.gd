@@ -1,7 +1,7 @@
 extends RefCounted
 
-## Room codes and LAN addresses stay in memory. Opening the setup menus
-## never creates a socket. Only an explicit create or join action does.
+## Opening setup menus never creates a socket. Creating a room, joining by
+## code or opening an invite link starts the connection.
 enum LocalMode { SINGLES, TOGETHER, VERSUS }
 const MODES := ["Singles", "Doubles together", "Doubles versus"]
 const MODE_TIPS := [
@@ -31,6 +31,8 @@ var address := Session.LOCAL
 var port := Session.PORT
 var code := ""
 var _four := false
+var _copy_success: JavaScriptObject
+var _copy_failure: JavaScriptObject
 var _local := PackedStringArray()
 var _replace := true
 
@@ -51,6 +53,26 @@ func show(focus := 0) -> void:
 	]
 	if not menu.browser:
 		items.append(Menu.Entry.new(&"lan", "LAN", "Singles"))
+	items.append(Menu.Entry.new(&"back", "Back"))
+	menu.show_page(
+		&"multiplayer",
+		"Online multiplayer",
+		"Choose a match type.",
+		items,
+		PackedStringArray(),
+		focus
+	)
+
+
+func show_singles(page: StringName, focus := 0) -> void:
+	var lan := page == &"lan"
+	var items: Array[Menu.Entry] = []
+	if lan:
+		items.append(Menu.Entry.new(&"host", "Host a match"))
+		items.append(Menu.Entry.new(&"join", "Join a match"))
+	else:
+		items.append(Menu.Entry.new(&"create_room", "Create room"))
+		items.append(Menu.Entry.new(&"join_room", "Join room"))
 	items.append(
 		Menu.Entry.new(
 			&"online_player", "Your player", _player_name(), "Choose your online athlete.", true
@@ -65,11 +87,11 @@ func show(focus := 0) -> void:
 			true
 		)
 	)
-	items.append(Menu.Entry.new(&"back", "Back"))
+	items.append(Menu.Entry.new(&"cancel", "Back"))
 	menu.show_page(
-		&"multiplayer",
-		"Online multiplayer",
-		"Choose a private match.",
+		page,
+		"LAN singles" if lan else "Online singles",
+		"Play on the same local network." if lan else "Create a private match or join with a code.",
 		items,
 		PackedStringArray(),
 		focus
@@ -142,28 +164,7 @@ func choose(action: StringName, direction: int) -> void:
 			_four = false
 			code = ""
 			menu.trail = "PLAY   /   ONLINE MULTIPLAYER"
-			if action == &"lan":
-				menu.show_page(
-					&"lan",
-					"LAN singles",
-					"Play on the same local network.",
-					[
-						Menu.Entry.new(&"host", "Host a match"),
-						Menu.Entry.new(&"join", "Join a match"),
-						Menu.Entry.new(&"cancel", "Back")
-					]
-				)
-			else:
-				menu.show_page(
-					&"singles_online",
-					"Online singles",
-					"Play a private match with a room code.",
-					[
-						Menu.Entry.new(&"create_room", "Create room"),
-						Menu.Entry.new(&"join_room", "Join room"),
-						Menu.Entry.new(&"cancel", "Back")
-					]
-				)
+			show_singles(&"lan" if action == &"lan" else &"singles_online")
 		&"online_doubles":
 			menu.trail = "PLAY   /   ONLINE MULTIPLAYER"
 			_four = true
@@ -265,7 +266,7 @@ func _create_room(index: int) -> void:
 			"Online singles     /     " + _player_name(),
 			[
 				Menu.Entry.new(
-					&"open_room", "Create room", "", "Share your code after the room opens."
+					&"open_room", "Create room", "", "Copy an invite link after the room opens."
 				),
 				Menu.Entry.new(
 					&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true
@@ -287,6 +288,26 @@ func _join_room(hint := "Type the six-character code and press Enter.") -> void:
 		("Online doubles" if _four else "Online singles") + "     /     " + _player_name(),
 		[field, Menu.Entry.new(&"enter_room", "Connect"), Menu.Entry.new(&"cancel", "Back")]
 	)
+
+
+static func invite_url(base: String, four: bool, room_code: String) -> String:
+	return base + "#join/" + ("doubles" if four else "singles") + "/" + room_code
+
+
+func join_invite(fragment: String) -> void:
+	var parts := fragment.split("/")
+	if (
+		parts.size() != 3
+		or parts[0] != "#join"
+		or parts[1] not in ["singles", "doubles"]
+		or not Session.valid_code(parts[2])
+	):
+		problem("Invalid invite link. Ask for a new link or enter a room code.")
+		return
+	menu.trail = "PLAY   /   ONLINE MULTIPLAYER"
+	_four = parts[1] == "doubles"
+	code = parts[2]
+	_open_room(false)
 
 
 static func _room_url(four := false) -> String:
@@ -326,12 +347,44 @@ func refresh_room() -> void:
 	if menu.heading == title and menu.subtitle == link.status:
 		return
 	var details := PackedStringArray()
+	var actions: Array[Menu.Entry] = []
 	if invitation:
-		details.append("Share this code with your friend to start.")
+		actions.append(Menu.Entry.new(&"copy_invite", "Copy invite link"))
+		details.append("Send the invite link to a friend to start.")
 		details.append("Format|" + Pages.FORMATS[format])
-	menu.show_page(
-		&"connecting", title, link.status, [Menu.Entry.new(&"cancel", "Cancel")], details
-	)
+	actions.append(Menu.Entry.new(&"cancel", "Cancel"))
+	menu.show_page(&"connecting", title, link.status, actions, details)
+
+
+func copy_invite() -> void:
+	if not link or not Session.valid_code(link.room_code):
+		return
+	var room_code := link.room_code
+	var base := "https://smash-hits.fly.dev/"
+	if OS.has_feature("web"):
+		var location := JavaScriptBridge.get_interface("location")
+		base = String(location.origin) + String(location.pathname)
+	var invite := invite_url(base, link is Four.Room, room_code)
+	if OS.has_feature("web"):
+		var navigator := JavaScriptBridge.get_interface("navigator")
+		if navigator.clipboard == null:
+			_copy_result([], room_code, false)
+			return
+		_copy_success = JavaScriptBridge.create_callback(_copy_result.bind(room_code, true))
+		_copy_failure = JavaScriptBridge.create_callback(_copy_result.bind(room_code, false))
+		navigator.clipboard.writeText(invite).then(_copy_success, _copy_failure)
+	else:
+		DisplayServer.clipboard_set(invite)
+		_copy_result([], room_code, DisplayServer.clipboard_get() == invite)
+
+
+func _copy_result(_args: Array, invite: String, success: bool) -> void:
+	if not link or link.room_code != invite:
+		return
+	for row in menu.rows:
+		if row.id == &"copy_invite":
+			row.value = "Copied!" if success else "Copy failed"
+			menu.queue_redraw()
 
 
 func _keyboard(index: int, dual := false) -> void:

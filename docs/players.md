@@ -43,7 +43,7 @@ The AI uses the same profile motion settings as the simulated player. Style sets
 
 Lineups are saved per mode in settings. Men’s Doubles, each Mixed Doubles role, Women’s Doubles and Open remember separate selections. Training and World Tour have a **Player profile** row. The first recorded result in a Tour season locks the athlete until the next season. Maya fills the chosen rival's draw position. Default keeps the original seven opponents.
 
-Under **Play → Online multiplayer → Your player**, choose your online athlete. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
+Under **Play → Online multiplayer**, choose **Singles** or **LAN** to set your player and racket hand. In doubles, choose them in the room before readying up. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
 
 The [lineup selector](../src/players/selection.gd) filters both local and online choices. Online mixed doubles uses the same seat order as the local mixed lineup with a man in seat 0. Default can occupy multiple seats. After changing the roster or mixed eligibility, run `godot --headless --script tools/relay/generate_roster.gd` from the project root and commit the generated Go seat masks with the roster. The profile tests check the generated file against every profile and seat.
 

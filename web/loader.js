@@ -71,7 +71,11 @@
     }
   }
 
-  play.addEventListener("click", start, { once: true });
+  if (location.hash.startsWith("#join/")) {
+    start();
+  } else {
+    play.addEventListener("click", start, { once: true });
+  }
   byId("retry").addEventListener("click", () => location.reload());
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", focusCourt);

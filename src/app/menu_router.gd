@@ -43,6 +43,9 @@ func _init(rooms: Lobby, settings: Options) -> void:
 
 ## Handle navigation that stays inside the menus. Court transitions belong to Game.
 func route(id: StringName, direction: int) -> bool:
+	if id == &"copy_invite":
+		lobby.copy_invite()
+		return true
 	if menu.page == &"four" and id != &"cancel":
 		if id == &"back" and not lobby.doubles.seat_picker:
 			lobby.choose(&"cancel", 1)

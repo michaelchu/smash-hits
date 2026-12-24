@@ -458,12 +458,10 @@ func _browser(root: Window, check: Callable) -> void:
 	app._choose(&"multiplayer", 1)
 	check.call(
 		(
-			app.menu.rows.size() == 5
+			app.menu.rows.size() == 3
 			and app.menu.rows[0].id == &"online_singles"
 			and app.menu.rows[1].id == &"online_doubles"
-			and app.menu.rows[2].id == &"online_player"
-			and app.menu.rows[3].id == &"online_hand"
-			and app.menu.rows[4].id == &"back"
+			and app.menu.rows[2].id == &"back"
 		),
 		"Web offers private rooms without LAN"
 	)
@@ -545,7 +543,11 @@ func _doubles_room(app: Game, check: Callable) -> void:
 	app.lobby.link = room
 	app.lobby.refresh_room()
 	check.call(
-		app.menu.page == &"four" and app.menu.heading.contains(room.room_code),
+		(
+			app.menu.page == &"four"
+			and app.menu.heading.contains(room.room_code)
+			and app.menu.rows[-2].id == &"copy_invite"
+		),
 		"Doubles invite visible"
 	)
 	check.call(app.menu.rows[0].id == &"ready", "Host cannot launch before ready")
@@ -567,7 +569,7 @@ func _doubles_room(app: Game, check: Callable) -> void:
 	room.swaps[1] = 0
 	app.lobby.refresh_room()
 	check.call(
-		app.menu.rows.size() == 5 and app.menu.room.notice.contains("swap"),
+		app.menu.rows.size() == 6 and app.menu.room.notice.contains("swap"),
 		"Host migration removes settings and shows swap offer"
 	)
 	_press(KEY_ESCAPE)
@@ -579,11 +581,21 @@ func _doubles_room(app: Game, check: Callable) -> void:
 
 func _private_rooms(app: Game, check: Callable) -> void:
 	_press(KEY_ESCAPE)
-	_press(KEY_DOWN)
-	_press(KEY_RIGHT)
-	_press(KEY_UP)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
+	_press(KEY_DOWN)
+	_press(KEY_DOWN)
+	_press(KEY_RIGHT)
+	check.call(
+		(
+			app.menu.page == &"singles_online"
+			and app.menu.selected == 2
+			and app.menu.rows[3].id == &"online_hand"
+		),
+		"Player changes keep focus in singles setup"
+	)
+	_press(KEY_UP)
+	_press(KEY_UP)
 	_press(KEY_ENTER)
 	var name := Game.Menu.Roster.player(app.lobby.athlete).title
 	check.call(
@@ -631,14 +643,35 @@ func _private_rooms(app: Game, check: Callable) -> void:
 	)
 	_press(KEY_ESCAPE)
 	check.call(app.lobby.code.is_empty(), "Leaving the join screen clears its code")
+	for four in [false, true]:
+		var url := Game.Lobby.invite_url("https://example.org/", four, "PAB234")
+		var mode := "doubles" if four else "singles"
+		check.call(
+			url == "https://example.org/#join/" + mode + "/PAB234",
+			"Invite includes mode and room only"
+		)
+	app.lobby.join_invite("#join/singles/INVALID")
+	check.call(
+		not app.lobby.link and app.menu.page == &"disconnected", "Bad invites never open a socket"
+	)
+	_press(KEY_P)
 	var link := Game.Lobby.Session.new()
 	app.lobby.link = link
 	link.room_code = "PAB234"
 	link.status = "Waiting for a player"
 	app.lobby.refresh_room()
 	check.call(
-		app.menu.page == &"connecting" and app.menu.heading.contains(link.room_code),
+		(
+			app.menu.page == &"connecting"
+			and app.menu.heading.contains(link.room_code)
+			and app.menu.rows[0].id == &"copy_invite"
+		),
 		"The waiting screen shows the private invite code"
+	)
+	app.lobby._copy_result([], link.room_code, true)
+	check.call(
+		app.menu.rows[0].value == "Copied!" and not link.ended,
+		"Copy confirms without leaving the room"
 	)
 	_press(KEY_P)
 	check.call(

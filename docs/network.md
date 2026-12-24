@@ -2,10 +2,10 @@
 
 ## Online singles
 
-Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each computer. Keep the game in the foreground. Choose your athlete under **Play → Online multiplayer → Players** before entering a room. Then choose **Singles**.
+Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each computer. Keep the game in the foreground. Choose **Play → Online multiplayer → Singles**. You can change your player and racket hand here before creating or joining a room.
 
-1. The host selects **Create room**, chooses the format and confirms. Share the six-character code with one friend. Anyone with the code can take the guest slot. Empty rooms expire after five minutes.
-2. The guest selects **Join room**, types the code and presses **Enter**. The host is Player 1 and serves first. The guest is Player 2. Each sees their own athlete at the bottom. Both use W to move toward the net or aim deep, D to move or aim right, and Space to serve or hit.
+1. The host selects **Create room**, chooses the format and confirms. Select **Copy invite link** and send it privately to one friend. Anyone with the code can take the guest slot. Empty rooms expire after five minutes.
+2. The guest opens the link to start the game and join automatically with their saved player. Alternatively, select **Join room**, type the six-character code and press **Enter**. The host is Player 1 and serves first. The guest is Player 2. Each sees their own athlete at the bottom. Both use W to move toward the net or aim deep, D to move or aim right, and Space to serve or hit.
 3. **P** in the browser or **Esc** on Mac opens the disconnect menu. The match continues. At match end both players must press **Space** for a rematch. Pressing it once requests a rematch, and the other player can accept or leave.
 
 A disconnect ends the room. Create a fresh room to play again. No accounts, public matchmaking, ranked results or reconnects are involved. Use the same build on both devices, preferably two browsers, since different native physics builds can disagree.
@@ -14,7 +14,7 @@ The [relay](../tools/relay/main.go) pairs two sockets using CREATE and JOIN. ROO
 
 ## Online doubles
 
-Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each device. Keep each game visible and use the same release on all devices. Go to **Play → Online multiplayer → Doubles**. One person selects **Create room** and shares the six-character code privately. Everyone else selects **Join room** in the doubles menu. Anyone with the code can take an open seat during setup.
+Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each device. Keep each game visible and use the same release on all devices. Go to **Play → Online multiplayer → Doubles**. One person selects **Create room** and uses **Copy invite link** to invite friends privately. Open the link to enter the doubles lobby directly, or use **Join room** with the six-character code. Anyone with the code can take an open seat during setup.
 
 | Players | Setup |
 | --- | --- |

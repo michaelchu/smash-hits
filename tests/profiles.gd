@@ -417,6 +417,7 @@ func _menu(check: Callable, root: Window) -> void:
 	for page: StringName in [&"training", &"tour", &"multiplayer"]:
 		app._choose(page, 1)
 		if page == &"multiplayer":
+			app._choose(&"online_singles", 1)
 			app._choose(&"online_player", -1)
 		else:
 			app._choose(&"players", 1)

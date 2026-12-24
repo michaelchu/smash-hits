@@ -97,7 +97,7 @@ func refresh(room: Room, focus := -1) -> void:
 	_menu.show_page(
 		&"four",
 		"Room " + room.room_code,
-		"Share this code with friends. Open seats fill with CPU.",
+		"Share the invite link. Open seats fill with CPU.",
 		_seat_rows(room) if seat_picker else _rows(room),
 		PackedStringArray(),
 		_menu.selected if focus < 0 else focus
@@ -161,6 +161,7 @@ func _rows(room: Room) -> Array[Menu.Entry]:
 			)
 		)
 		items.append(Menu.Entry.new(&"difficulty", "CPU difficulty", LEVELS[room.level], "", true))
+	items.append(Menu.Entry.new(&"copy_invite", "Copy invite link"))
 	items.append(Menu.Entry.new(&"cancel", "Leave room"))
 	return items
 

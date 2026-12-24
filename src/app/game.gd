@@ -55,6 +55,11 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		RenderingServer.force_draw(false)
 	_home()
+	if OS.has_feature("web"):
+		var location := JavaScriptBridge.get_interface("location")
+		var fragment := String(location.hash)
+		if fragment.begins_with("#join/"):
+			lobby.join_invite(fragment)
 
 
 func _process(dt: float) -> void:
@@ -327,7 +332,7 @@ func _choose(id: StringName, direction: int) -> void:
 			lobby.athlete = ids[0]
 			options.selection.saved[&"multiplayer"] = ids
 			_save_options()
-			lobby.show(menu.selected)
+			lobby.show_singles(menu.page, menu.selected)
 		&"multiplayer":
 			_free = false
 			lobby.show()
