@@ -1,6 +1,6 @@
 # Smash Hits release notes
 
-## 1.0.0 (unreleased)
+## 1.0.0 — December 24, 2026
 
 [Play in a desktop browser](https://smash-hits.fly.dev/) with a keyboard. Choose **Play** for a match or **Practice → Free rally** to warm up without keeping score.
 
