@@ -161,6 +161,11 @@ func _records(check: Callable) -> void:
 			hello.size() == Lockstep.SIZE and Lockstep.valid_hello(hello),
 			"Each scoring format has a fixed handshake"
 		)
+	# Pre-dive builds also used 31, but calculate different state tags.
+	for online in [false, true]:
+		var previous := Lockstep.hello(27, Board.Format.QUICK, 0, 0, online)
+		previous.encode_u32(8, 31)
+		check.call(not Lockstep.valid_hello(previous, online), "Reject ruleset 31 before playing")
 	var hello := Lockstep.hello(27, Board.Format.QUICK)
 	for offset: int in [0, 2, 3, 7, 8, 12, 13, 14, 16]:
 		var changed := hello.duplicate()

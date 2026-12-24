@@ -52,7 +52,7 @@ Check https://smash-hits.fly.dev/ after deployment. Keep the address stable for 
 
 The [browser workflow](../.github/workflows/web.yml) checks GDScript formatting and lint, Go formatting and vet, game tests, the web export and multiplayer on pull requests targeting `main` and pushes to `main`. It uploads the tested browser build. Successful pushes deploy that artifact and relay to [Smash Hits](https://smash-hits.fly.dev/) automatically. Deployments run one at a time and skip superseded commits. Manual runs only publish when **Publish to Fly.io** is checked on `main`.
 
-Renew the repository secret `FLY_API_TOKEN` before its one-year expiry with `fly tokens create deploy --app smash-hits --expiry 8760h | gh secret set FLY_API_TOKEN --repo goldspanlabs/smash-hits`.
+Renew the repository secret `FLY_API_TOKEN` before its one-year expiry with `fly tokens create deploy --app smash-hits --expiry 8760h | gh secret set FLY_API_TOKEN --repo michaelchu/smash-hits`.
 
 ## Playtest
 

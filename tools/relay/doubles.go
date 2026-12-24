@@ -20,7 +20,7 @@ import (
 const (
 	doublesCapacity = 64
 	// Match Lockstep.RULESET and the last index of CommandCodec.FOUR_ACTIONS.
-	doublesRuleset   = "31"
+	doublesRuleset   = "32"
 	maxDoublesAction = 16
 	reconnectTime    = 30 * time.Second
 	historySize      = 40 * 120

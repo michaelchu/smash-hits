@@ -17,6 +17,7 @@ func run(check: Callable, _root: Window) -> bool:
 						% [Training.LABELS[mode], hz, Training.SPEED_LABELS[speed]]
 					)
 				)
+	_dive_held_direction(check)
 	_corners(check)
 	_running_smash(check)
 	_meter(check)
@@ -24,6 +25,34 @@ func run(check: Callable, _root: Window) -> bool:
 	_restart(check)
 	_carry_position(check)
 	return true
+
+
+func _dive_held_direction(check: Callable) -> void:
+	for hz in [60, 120]:
+		var game := Simulation.new()
+		var coach := Training.new(game, Training.Drill.DIVE)
+		var dt := 1.0 / float(hz)
+		coach.step(dt, Vector2.ZERO, 0, &"serve")
+		for side: float in [-1.0, 1.0]:
+			var before := coach.attempts
+			var pressed := false
+			for tick in range(5 * hz):
+				var meter := coach.timing_meter()
+				var tap := (
+					not pressed
+					and meter.x >= meter.y
+					and meter.x <= meter.z
+					and meter.x + dt / game.config.practice_dive_feed.y > meter.z
+				)
+				pressed = pressed or tap
+				var move := Vector2(side, 0) if pressed else Vector2.ZERO
+				coach.step(dt, move, move.x, &"serve" if tap else &"")
+				if coach.attempts > before:
+					break
+			check.call(
+				pressed and coach.score == before + 1,
+				"Hold the dive direction through contact on the final green tick at %d Hz" % hz
+			)
 
 
 # Play with A/D aiming and one timed press. React 250 ms after the

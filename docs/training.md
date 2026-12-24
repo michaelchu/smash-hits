@@ -1,6 +1,6 @@
 # Practice court
 
-Choose a drill and press **Space** to start eight feeds. In Clears, Drops and Footwork, **Get set** appears shortly before a high contact. Tap the stroke key as the white marker enters the mint band. Use **A** or **D** during the swing to aim at the gold ring. Hold your direction through contact. Add **W** for more depth or **S** for less. **NOW** tells you when to tap or release. The next feed follows automatically.
+Choose a drill and press **Space** to start eight feeds. In Clears, Drops and Footwork, **Get set** appears shortly before a high contact. Tap the stroke key as the white marker enters the mint band. In the four placement drills, use **A** or **D** during the swing to aim at the gold ring. Hold your direction through contact. Add **W** for more depth or **S** for less. **NOW** tells you when to tap or release. The next feed follows automatically.
 
 For more time, select **Practice speed** before picking a drill. Use the arrow keys to cycle between full speed, 75% and 50%. The whole drill slows down, including the rest between feeds. Try half speed for smashes, then speed up after you can land a few. This setting stays in the practice menu for the session. Regular matches always run at full speed.
 
@@ -12,7 +12,7 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | Footwork | A or D, then J | Move to each wide feed and brake. Tap J with the opposite direction to clear diagonally. |
 | Dives | A + Space or D + Space | Block a wide smash back into the court while diving. |
 
-In **Dives**, start at 50% practice speed. Press Space once to start, then release it. Stay centred until **NOW** and tap the displayed direction and Space together. The first smash goes left, then the sides alternate. Each feed resets your position. Only an in-bounds diving block scores. The summary shows saves and total contacts. There is no placement ring or movement circle for this drill.
+In **Dives**, start at 50% practice speed. Press Space once to start, then release it. Stay centred until **NOW** and tap the displayed direction and Space together. In this drill you can hold that direction through contact. It selects the dive side and keeps your aim neutral. Press the opposite direction to steer across court. In matches, release the direction after starting the dive for neutral aim. The first smash goes left, then the sides alternate. Each feed resets your position. Only an in-bounds diving block scores. The summary shows saves and total contacts. There is no placement ring or movement circle for this drill.
 
 In **Smashes**, press L while running inside the circle to plant your feet. **Get set** means you can prepare a charge. Tap or release L on **NOW · Jump smash** as the shuttle approaches its peak. Release S and aim with A or D for a straight smash. **Ground smash** means the jump window has closed and you can still swing from the floor. Either smash can score.
 
