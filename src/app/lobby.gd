@@ -290,8 +290,8 @@ func _join_room(hint := "Type the six-character code and press Enter.") -> void:
 	)
 
 
-static func invite_url(base: String, four: bool, room_code: String) -> String:
-	return base + "#join/" + ("doubles" if four else "singles") + "/" + room_code
+static func invite_url(base: String, room_code: String) -> String:
+	return base + "join/" + room_code
 
 
 func join_invite(fragment: String) -> void:
@@ -363,8 +363,8 @@ func copy_invite() -> void:
 	var base := "https://smash-hits.fly.dev/"
 	if OS.has_feature("web"):
 		var location := JavaScriptBridge.get_interface("location")
-		base = String(location.origin) + String(location.pathname)
-	var invite := invite_url(base, link is Four.Room, room_code)
+		base = String(location.origin) + "/"
+	var invite := invite_url(base, room_code)
 	if OS.has_feature("web"):
 		var navigator := JavaScriptBridge.get_interface("navigator")
 		if navigator.clipboard == null:

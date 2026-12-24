@@ -65,6 +65,7 @@ type room struct {
 type relay struct {
 	mu       sync.Mutex
 	rooms    map[string]*room
+	invites  *sync.Map // shared by both modes, keyed by active room code
 	visitors map[netip.Addr]*bucket
 	slots    chan struct{}
 }
@@ -72,6 +73,7 @@ type relay struct {
 func newRelay() *relay {
 	return &relay{
 		rooms:    make(map[string]*room),
+		invites:  new(sync.Map),
 		visitors: make(map[netip.Addr]*bucket),
 		slots:    make(chan struct{}, 2*maxRooms+16),
 	}
@@ -115,6 +117,7 @@ func (s *relay) end(p *player, reason string) {
 		return
 	}
 	delete(s.rooms, p.room.code)
+	s.invites.Delete(p.room.code)
 	p.room.timer.Stop()
 	p.room = nil
 	p.stop <- reason
@@ -142,7 +145,7 @@ func (s *relay) enter(p *player, request string) string {
 		if len(s.rooms) >= maxRooms {
 			return "Server full. Try later"
 		}
-		code := roomCode(s.rooms)
+		code := s.reserveCode("singles")
 		r := &room{code: code, host: p}
 		s.rooms[r.code] = r
 		p.room = r
@@ -252,8 +255,23 @@ func routes() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
-	mux.Handle("/rooms", newRelay())
-	mux.Handle("/doubles", newDoubles())
+	singles, doubles := newRelay(), newDoubles()
+	doubles.admission.invites = singles.invites
+	mux.Handle("/rooms", singles)
+	mux.Handle("/doubles", doubles)
+	mux.HandleFunc("GET /invites/{code}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if !singles.allowRequest(w, r) {
+			return
+		}
+		mode, ok := singles.invites.Load(r.PathValue("code"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain")
+		w.Write([]byte(mode.(string)))
+	})
 	return mux
 }
 
@@ -262,28 +280,35 @@ func main() {
 	log.Fatal(server.ListenAndServe())
 }
 
-func roomCode[T any](rooms map[string]*T) string {
+func (s *relay) reserveCode(mode string) string {
 	var code [6]byte
 	for {
 		rand.Read(code[:])
 		for i, n := range code {
 			code[i] = alphabet[int(n)%len(alphabet)]
 		}
-		if rooms[string(code[:])] == nil {
+		if _, taken := s.invites.LoadOrStore(string(code[:]), mode); !taken {
 			return string(code[:])
 		}
 	}
 }
 
-func (s *relay) accept(w http.ResponseWriter, r *http.Request, limit int64, invalid string, serve func(*websocket.Conn, string)) {
-	// Caddy preserves Host. The default upgrader checks browser Origin
-	// against Host and allows native clients without an Origin header.
+func (s *relay) allowRequest(w http.ResponseWriter, r *http.Request) bool {
 	ip, err := netip.ParseAddr(r.Header.Get("Fly-Client-IP"))
 	if err != nil {
 		ip = netip.IPv4Unspecified()
 	}
 	if !s.admit(ip, time.Now()) {
 		http.Error(w, "Try later", http.StatusTooManyRequests)
+		return false
+	}
+	return true
+}
+
+func (s *relay) accept(w http.ResponseWriter, r *http.Request, limit int64, invalid string, serve func(*websocket.Conn, string)) {
+	// Caddy preserves Host. The default upgrader checks browser Origin
+	// against Host and allows native clients without an Origin header.
+	if !s.allowRequest(w, r) {
 		return
 	}
 	select {

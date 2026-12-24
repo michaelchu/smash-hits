@@ -56,10 +56,9 @@ func _ready() -> void:
 		RenderingServer.force_draw(false)
 	_home()
 	if OS.has_feature("web"):
-		var location := JavaScriptBridge.get_interface("location")
-		var fragment := String(location.hash)
-		if fragment.begins_with("#join/"):
-			lobby.join_invite(fragment)
+		var browser := JavaScriptBridge.get_interface("window")
+		if browser.SMASH_INVITE:
+			lobby.join_invite(String(browser.SMASH_INVITE))
 
 
 func _process(dt: float) -> void:

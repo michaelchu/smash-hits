@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <base href="/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071929">
@@ -9,7 +10,9 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <script>
     // Decide before the first paint, even while the deferred engine scripts load.
-    if (location.hash.startsWith("#join/")) document.documentElement.classList.add("invited");
+    if (location.pathname.startsWith("/join/") || location.hash.startsWith("#join/")) {
+      document.documentElement.classList.add("invited");
+    }
   </script>
   <link rel="stylesheet" href="styles.css">
   <script defer src="game.config.js"></script>

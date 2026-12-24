@@ -82,6 +82,7 @@ func (c *court) expire(after time.Duration) {
 
 func (c *court) close(reason string) {
 	delete(c.hub.rooms, c.Code)
+	c.hub.admission.invites.Delete(c.Code)
 	c.timer.Stop()
 	for i, p := range c.players {
 		if p != nil {

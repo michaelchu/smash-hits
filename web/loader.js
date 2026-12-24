@@ -42,6 +42,16 @@
     byId("state").textContent = total > 0 && current >= total ? "Opening court…" : "Loading game…";
   }
 
+  async function resolveInvite() {
+    if (!location.pathname.startsWith("/join/")) return location.hash;
+    const code = location.pathname.slice(6).toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return "";
+    const result = await fetch("/invites/" + code, { cache: "no-store" });
+    if (result.status === 404) return "";
+    if (!result.ok) throw new Error("Room lookup failed");
+    return "#join/" + await result.text() + "/" + code;
+  }
+
   async function start() {
     play.disabled = true;
     play.hidden = true;
@@ -54,6 +64,13 @@
       if (missing.length) {
         stop("Browser support needed", "Try a recent desktop browser with " + missing.join(", ") + " enabled.");
         return;
+      }
+      if (invited) {
+        window.SMASH_INVITE = await resolveInvite();
+        if (!window.SMASH_INVITE) {
+          stop("Room unavailable", "Check the link or ask the host for a new invite.");
+          return;
+        }
       }
       const engine = new Engine(window.SMASH_CONFIG);
       await engine.startGame({

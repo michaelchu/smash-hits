@@ -643,13 +643,13 @@ func _private_rooms(app: Game, check: Callable) -> void:
 	)
 	_press(KEY_ESCAPE)
 	check.call(app.lobby.code.is_empty(), "Leaving the join screen clears its code")
-	for four in [false, true]:
-		var url := Game.Lobby.invite_url("https://example.org/", four, "PAB234")
-		var mode := "doubles" if four else "singles"
-		check.call(
-			url == "https://example.org/#join/" + mode + "/PAB234",
-			"Invite includes mode and room only"
-		)
+	check.call(
+		(
+			Game.Lobby.invite_url("https://example.org/", "PAB234")
+			== "https://example.org/join/PAB234"
+		),
+		"Share links contain only the room code"
+	)
 	app.lobby.join_invite("#join/singles/INVALID")
 	check.call(
 		not app.lobby.link and app.menu.page == &"disconnected", "Bad invites never open a socket"

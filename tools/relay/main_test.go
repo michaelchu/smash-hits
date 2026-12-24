@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -256,4 +257,43 @@ func TestSimultaneousJoin(t *testing.T) {
 	s.mu.Lock()
 	s.end(a, "Done")
 	s.mu.Unlock()
+}
+
+func TestInviteLookup(t *testing.T) {
+	url := testServer(t)
+	root := strings.TrimSuffix(url, "/rooms")
+	a, code := host(t, url)
+	b := dial(t, root+"/doubles", invite("CREATE 0"))
+	other := roster(t, b).Code
+	lookup := func(code string) string {
+		t.Helper()
+		res, err := http.Get("http" + strings.TrimPrefix(root, "ws") + "/invites/" + code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Fatal("lookup should not be cached")
+		}
+		if res.StatusCode == 404 {
+			return ""
+		}
+		body, err := io.ReadAll(res.Body)
+		if err != nil || res.StatusCode != 200 {
+			t.Fatal(res.Status, err)
+		}
+		return string(body)
+	}
+	if code == other || lookup(code) != "singles" || lookup(other) != "doubles" {
+		t.Fatal("invite mode mismatch")
+	}
+	a.Close()
+	b.Close()
+	for range 20 {
+		if lookup(code) == "" && lookup(other) == "" {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("closed rooms still listed")
 }

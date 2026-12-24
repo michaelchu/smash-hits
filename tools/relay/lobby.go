@@ -81,7 +81,7 @@ func (h *doublesHub) enter(p *visitor, text string) string {
 		if len(h.rooms) >= doublesCapacity {
 			return "Doubles rooms are full"
 		}
-		code := roomCode(h.rooms)
+		code := h.admission.reserveCode("doubles")
 		c = &court{hub: h, Code: code, Host: 0, Format: 2, Level: 1, Lead: 12}
 		h.rooms[c.Code] = c
 		c.expire(waitTime)

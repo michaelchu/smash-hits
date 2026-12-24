@@ -9,10 +9,12 @@ http://:{$SITE_PORT:8080} {
 	header {
 		Cache-Control "public, max-age=0, must-revalidate"
 		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
+		Referrer-Policy no-referrer
 	}
 	header /game.wasm Content-Type application/wasm
 	header /game.pck Content-Type application/octet-stream
+	rewrite /join/* /
+	reverse_proxy /invites/* 127.0.0.1:9090
 	reverse_proxy /rooms 127.0.0.1:9090
 	reverse_proxy /doubles 127.0.0.1:9090
 	reverse_proxy /healthz 127.0.0.1:9090
