@@ -7,6 +7,9 @@ The game shell owns menu navigation, preferences and saves. The match controller
 | Owner | Responsibility |
 | --- | --- |
 | `src/app/game.gd`, `src/ui/menu*.gd` | Own title and pause navigation. Configure a new court or resume one. |
+| `src/app/menu_router.gd`, `tour_flow.gd`, `keyboard_pairing.gd` | Route menu navigation, handle season and result transitions, and manage the two-device helper. The game shell owns transitions into and out of the court. |
+| `src/app/court_controls.gd` | Resolve the receiving seat, human ownership and shared-device mapping for prompts and frames. |
+| `src/simulation/serve_windup.gd` | Track the server’s press, hold, release, CPU wait and countdown. Match commits the shuttle position and launch. |
 | `src/players/` | Map stable roster IDs to read-only profiles, filter lineups and derive private athlete settings. See [ratings](players.md). |
 | `src/progression/` | Supply fixtures, store tour results and run drills through the same physics. |
 | `src/presentation/replay.gd`, `match_camera.gd` | Store up to 12 seconds of copied frames, animate four camera angles and play back exact recorded skeletons. |
@@ -39,13 +42,17 @@ Local doubles maps two commands to four seats using the same simulation as a pri
 
 The Mac two-keyboard controller needs physical device identity, which the game’s merged keyboard events lack. This is a platform integration. The [native helper](../tools/macos/keyboards.m) matches keyboard collections across transports and assigns the first two distinct Space presses. It sends only pairing status and game key transitions over a private pipe while the game is frontmost. It stores no keystrokes on disk. The [controller](../src/controllers/two_keyboards.gd) keeps separate held keys and shot buffers, clears them during menus and replay, and feeds the same local two-player simulation. The shell stops the helper when leaving the mode.
 
+The match controller clears pending shots, both keyboard buffers and doubles calls together on focus loss. Local suspension also exits replay and stops sound. A network court continues stepping while the disconnect menu is open.
+
+The scoreboard shares the line tolerances, service-box tests and stance checks between formats. Doubles overrides court width and the long service limit and owns pair rotation.
+
 ## Service timing
 
 The initial press selects a serve. Space release before 0.5 seconds selects a backhand flick. Holding through the threshold switches the preview and preparation to a high serve. K stays short. A continued hold from the server pauses preparation and samples both aim axes. Release locks the last preview. The flick uses the flick flight profile with the same short windup. Each held aim axis is suppressed briefly after contact until released, reversed or timed out. The charge forecast and launch use the same service target and flight model. The match counts down preparation in simulation time with movement and flight paused. During this interval the simulation stores the launch point and the view records the held shuttle, release and drop for replay. The launch tick starts the rally, emits the stroke and establishes the receiver forecast. Both ends mirror the service position using the server’s playing hand.
 
 ## A physics tick
 
-The controller calls `step(dt, movement, aim, action, sprint, fine)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick tap, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming except during committed pickups and lunges, which carry the original approach. Network peers derive depth from the same decoded movement under ruleset 31.
+The controller calls `step(dt, movement, aim, action, sprint, fine)` at 120 Hz for a human player against the CPU. Two-player singles uses `step_pair(dt, near, far)`. Movement uses the court's X/Z plane. The lateral aim sample comes from the same keys as horizontal movement. During a pending quick tap, the simulation samples both axes until contact, using the sign of vertical movement for depth relative to the receiving court. Feet brake while aiming except during committed pickups and lunges, which carry the original approach. Network peers derive depth from the same decoded movement under ruleset 33.
 
 On a low soft return in the forecourt, Space and J open a pickup window on key-down. The release has no pending charge to trigger. Otherwise Space starts automatic preparation. Manual keys send a shot-specific preparation command so both peers forecast the same shot and minimum contact height. Held samples steer the aim and release opens a single contact window. A grounded charged release freezes aim. Once a jump smash is scheduled, the latest nonzero direction sets both aim axes until contact, including during flight. The simulation suppresses movement and sprint while aiming. The [landing forecast](../src/simulation/charge_forecast.gd) brakes a private copy of the player's motion, predicts the first legal contact, and resolves the same shot and drag model as play. Only the local HUD reads this prediction. It cannot hit or steer a shuttle. An action represents a single request, such as a smash. Only the simulation decides whether contact succeeds.
 

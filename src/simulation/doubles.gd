@@ -70,37 +70,17 @@ func start_position(id: int, config: Config) -> Vector3:
 	return Vector3(x * service_sign(team), 0.0, side * depth)
 
 
-func service_in(point: Vector3, config: Config) -> bool:
-	var receiver := Seats.opponent_of(server)
-	return (
-		doubles_in(point, receiver, config)
-		and absf(point.z) >= config.short_service - LINE_EPSILON
-		and absf(point.z) <= config.long_service + LINE_EPSILON
-		and point.x * service_sign(receiver) >= -LINE_WIDTH / 2.0 - LINE_EPSILON
-	)
+func _width(config: Config) -> float:
+	return config.doubles_half_width
 
 
-## Only the server's and designated receiver's feet must be in the box.
-func stance_in(point: Vector3, side: int, config: Config) -> bool:
-	var x := point.x * service_sign(side)
-	var depth := absf(point.z)
-	return (
-		doubles_in(point, side, config)
-		and x > LINE_WIDTH / 2.0 + LINE_EPSILON
-		and x < config.doubles_half_width - LINE_WIDTH - LINE_EPSILON
-		and depth > config.short_service + LINE_WIDTH + LINE_EPSILON
-		and depth < config.long_service - LINE_WIDTH - LINE_EPSILON
-	)
-
-
-func landing_in(point: Vector3, receiver: int, config: Config) -> bool:
-	return doubles_in(point, receiver, config)
+func _service_limit(config: Config) -> float:
+	return config.long_service
 
 
 static func doubles_in(point: Vector3, receiver: int, config: Config) -> bool:
-	var depth := point.z if receiver == 0 else -point.z
-	return (
-		depth > 0.0
-		and depth <= config.half_length + LINE_EPSILON
-		and absf(point.x) <= config.doubles_half_width + LINE_EPSILON
-	)
+	return _inside(point, receiver, config.doubles_half_width, config.half_length)
+
+
+func sync_state() -> Array:
+	return [super.sync_state(), _right]

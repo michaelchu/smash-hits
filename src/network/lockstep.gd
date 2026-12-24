@@ -8,7 +8,7 @@ const Board := preload("res://src/simulation/scoreboard.gd")
 const Codec := preload("res://src/network/command_codec.gd")
 const SIZE := Codec.SIZE
 const INPUT := Codec.INPUT
-const RULESET := 32
+const RULESET := 33
 const Roster := preload("res://src/players/roster.gd")
 const RATE := Simulation.Config.RATE
 const LEAD := 6
@@ -116,82 +116,5 @@ func catch_up_input() -> Command:
 
 
 static func _state_tag(game: Simulation) -> int:
-	var board := game.board
-	var state := [
-		game.kind,
-		game.bird,
-		game.velocity,
-		game.receiver,
-		game.waiting,
-		game.serving,
-		game.serve_remaining,
-		game.serve_aim,
-		game.serve_depth,
-		game.serve_hold,
-		game.serve_flick,
-		game.serve_input,
-		game.service.sequence,
-		game.service.pressure,
-		game.serve_short,
-		game.pause,
-		game.hitter,
-		game.lineup.leaving,
-		game.stats.totals,
-		game.stats.pressured,
-		game.strokes,
-		game.outcome,
-		board.format,
-		board.server,
-		board.score,
-		board.games,
-		board.history,
-		board.winner,
-		board.ends_swapped,
-		board.game_over
-	]
-	if game.lineup.four_seats:
-		state.append_array(
-			[
-				game.server_id,
-				game.lineup.assigned,
-				game.lineup.call_id,
-				game.lineup.call_action,
-				game.lineup.call_time
-			]
-		)
-	for feet in game.lineup.players:
-		state.append_array(
-			[
-				feet.position,
-				feet.velocity,
-				feet.energy,
-				feet.stats.choice,
-				feet.endurance,
-				feet.exertion,
-				feet.jump_height,
-				feet.recovery,
-				feet.stroke,
-				feet.stroke_age,
-				feet.serve_direction,
-				feet.swing,
-				feet.swing_aim,
-				feet.swing_depth,
-				feet.charging,
-				feet.charge_shot,
-				feet.charge_time,
-				feet.charge_threshold,
-				feet.charge_armed,
-				feet.approach,
-				feet.pickup,
-				feet.queue_age,
-				feet.jump_pending,
-				feet.jump_error,
-				feet.plant_speed,
-				feet.return_center,
-				feet.low_forecourt,
-				feet.lunge,
-				feet.diving
-			]
-		)
 	# Zero denotes a frame without a comparison.
-	return maxi(1, hash(state) & 0xffffffff)
+	return maxi(1, hash(game.sync_state()) & 0xffffffff)

@@ -1,6 +1,9 @@
 extends Node
 
+const Pairing := preload("res://src/app/keyboard_pairing.gd")
 const Dual := preload("res://src/controllers/two_keyboards.gd")
+const TourFlow := preload("res://src/app/tour_flow.gd")
+const Router := preload("res://src/app/menu_router.gd")
 const Card := preload("res://src/ui/player_card.gd")
 const Lobby := preload("res://src/app/lobby.gd")
 const Court := preload("res://src/app/match_controller.gd")
@@ -17,7 +20,9 @@ var court := CourtScene.instantiate() as Court
 var menu := Menu.new()
 var lobby := Lobby.new(menu)
 var options := Options.new()
-var career: Tour
+var career: Tour:
+	get:
+		return _tour.career
 var settings_path := Options.FILE
 var career_path := Tour.SAVE_PATH
 var mode: StringName = &"singles"
@@ -25,12 +30,10 @@ var mode: StringName = &"singles"
 var _portrait := TitleStage.new()
 var _on_title := false
 var _free := false
-var _help_origin := &""
+var _router := Router.new(lobby, options)
 var _selected := 0
 var _practice_speed := 0
-var _fixture: Tour.Fixture
-var _save_error := OK
-var _saved := false
+var _tour := TourFlow.new(menu)
 
 
 func _ready() -> void:
@@ -41,6 +44,9 @@ func _ready() -> void:
 	add_child(court)
 	add_child(menu)
 	menu.chosen.connect(_choose)
+	_tour.launch.connect(_launch.bind(&"tour"))
+	_tour.show_tour.connect(_show_tour)
+	_tour.result_checked.connect(_return_to_tour)
 	court.match_finished.connect(_finish)
 	court.disconnected.connect(_disconnected)
 	_apply_settings()
@@ -61,77 +67,20 @@ func _notification(what: int) -> void:
 		return
 	if court.link:
 		# The other player can still be returning a live shuttle.
-		court.controls.clear()
+		court.clear_input()
 		return
-	if court.replay.active:
-		court.stop_replay()
 	_pause()
 
 
-func _close_keys() -> void:
-	if court.dual:
-		court.dual.close()
-		court.dual = null
-
-
 func _pair_page() -> void:
-	var message := "Press Space on the first keyboard to join."
-	menu.paired_count = -1
-	var details := PackedStringArray()
-	var rows: Array[Menu.Entry] = [Menu.Entry.new(&"back", "Back" if _on_title else "Leave match")]
-	match court.dual.state:
-		Dual.State.PLAYER_1:
-			menu.paired_count = 0
-		Dual.State.PLAYER_2:
-			menu.paired_count = 1
-			message = "Now press Space on the other keyboard."
-		Dual.State.READY:
-			menu.paired_count = 2
-			message = "Both keyboards are ready. Press Enter or click below."
-			rows.push_front(
-				Menu.Entry.new(
-					&"start_local" if _on_title else &"resume",
-					"Start match" if _on_title else "Resume match"
-				)
-			)
-			rows.insert(1, Menu.Entry.new(&"pair_keys", "Pair again"))
-		Dual.State.PERMISSION:
-			message = "Allow Input Monitoring, then try again."
-			details.append("System Settings → Privacy & Security")
-			details.append("Reopen the game if macOS asks.")
-		Dual.State.LOST:
-			message = "Reconnect both keyboards and try again."
-		Dual.State.MISSING:
-			message = "Keyboard helper missing. Rebuild the Mac app."
-	if court.dual.state in [Dual.State.PERMISSION, Dual.State.LOST, Dual.State.MISSING]:
-		rows.push_front(Menu.Entry.new(&"pair_keys", "Try again"))
-	menu.pair_labels.clear()
-	for device in 2:
-		var player := device ^ int(lobby.swapped)
-		var name := Options.Selection.Roster.player(lobby.local_profiles[player]).title
-		var position := "Near" if player == 0 or menu.partners else "Far"
-		menu.pair_labels.append("Player %d   /   %s   /   %s" % [player + 1, name, position])
-	menu.show_page(&"pairing", "Two keyboards", message, rows, details)
-
-
-func _poll_keys() -> void:
-	var keys := court.dual
-	var previous := keys.state
-	keys.poll()
-	if keys.state != previous:
-		if not _on_title and not menu.visible:
-			if court.replay.active:
-				court.stop_replay()
-			_playing(false)
-			court.sound.stop_all()
-		_pair_page()
-	if menu.visible or court.replay.active:
-		keys.clear()
+	Pairing.show(court, lobby, _on_title)
 
 
 func _physics_process(dt: float) -> void:
-	if court.dual:
-		_poll_keys()
+	if court.dual and Pairing.changed(court, menu):
+		if not _on_title and not menu.visible:
+			_playing(false)
+		_pair_page()
 	if not menu.visible or menu.page not in [&"connecting", &"four"] or not lobby.link:
 		return
 	var link := lobby.link
@@ -179,16 +128,16 @@ func _input(event: InputEvent) -> void:
 func _playing(active: bool) -> void:
 	court.set_physics_process(active)
 	court.set_process_unhandled_input(active)
-	court.controls.clear()
-	court.keyboard.clear()
-	if court.dual:
-		court.dual.clear()
+	if active:
+		court.clear_input()
+	else:
+		court.suspend()
 	court.view._hud.visible = active
 	menu.visible = not active
 
 
 func _home() -> void:
-	_close_keys()
+	Pairing.close(court)
 	lobby.close()
 	court.link = null
 	_playing(false)
@@ -207,7 +156,7 @@ func _pause() -> void:
 	menu.trail = ""
 	if court.link:
 		court.network_blocked = true
-		court.controls.clear()
+		court.clear_input()
 		menu.show_page(
 			&"leave",
 			"Network match",
@@ -220,7 +169,6 @@ func _pause() -> void:
 		)
 		return
 	_playing(false)
-	court.sound.stop_all()
 	Pages.pause(menu, court.replay.count >= 2, mode != &"tour")
 
 
@@ -234,8 +182,6 @@ func _launch(game: Simulation, kind: StringName, practice: Training = null) -> v
 	_portrait.leave()
 	_on_title = false
 	mode = kind
-	_saved = false
-	_save_error = OK
 	court.competition = mode == &"tour"
 	var rival := game.cpu_feet.stats.id
 	court.view._hud.opponent = Options.Selection.Roster.player(rival).title if rival else "CPU"
@@ -309,14 +255,6 @@ func _change_card(direction: int, hand: bool) -> void:
 
 
 func _choose(id: StringName, direction: int) -> void:
-	if menu.page == &"four" and id != &"cancel":
-		if id == &"back" and not lobby.doubles.seat_picker:
-			lobby.choose(&"cancel", 1)
-		else:
-			lobby.doubles.choose(
-				lobby.link as Lobby.Four.Room, &"done" if id == &"back" else id, direction
-			)
-		return
 	if id == &"players" or menu.page == &"players":
 		_profiles(id, direction)
 		return
@@ -328,6 +266,8 @@ func _choose(id: StringName, direction: int) -> void:
 		menu.trail = "HOME"
 		_selected = menu.selected
 	court.sound.ui(id not in [&"home", &"back"])
+	if _router.route(id, direction):
+		return
 	match id:
 		&"home":
 			if not _on_title and menu.page == &"pause" and _unsaved_result():
@@ -344,8 +284,6 @@ func _choose(id: StringName, direction: int) -> void:
 		&"restart":
 			court.restart()
 			_resume()
-		&"play", &"practice", &"solo", &"free", &"locals":
-			Pages.branch(menu, id)
 		&"singles", &"doubles":
 			_free = menu.page == &"free"
 			_setup(id, 0)
@@ -371,11 +309,6 @@ func _choose(id: StringName, direction: int) -> void:
 			)
 			game.board.rally_practice = id == &"practice_rally"
 			_launch(game, menu.page)
-		&"local_singles", &"together", &"versus":
-			lobby.local_mode = (
-				[&"local_singles", &"together", &"versus"].find(id) as Lobby.LocalMode
-			)
-			lobby.choose(&"local", 1)
 		&"court_player", &"court_hand":
 			_change_card(direction, id == &"court_hand")
 		&"online_player", &"online_hand":
@@ -395,27 +328,15 @@ func _choose(id: StringName, direction: int) -> void:
 			options.selection.saved[&"multiplayer"] = ids
 			_save_options()
 			lobby.show(menu.selected)
-		&"online_singles", &"lan":
-			lobby.choose(id, direction)
 		&"multiplayer":
 			_free = false
 			lobby.show()
-		&"online_doubles", &"create_room", &"join_room", &"code", &"open_room", &"enter_room":
-			lobby.choose(id, direction)
-		&"dual", &"local", &"devices", &"pair_format":
-			lobby.choose(id, direction)
 		&"first_keys", &"second_keys":
 			lobby.choose(id, direction)
 			_save_options()
-		&"local_lineup", &"swap_keys":
-			lobby.choose(id, direction)
-		&"host", &"join", &"bind", &"address", &"listen", &"connect", &"cancel":
-			lobby.choose(id, direction)
 		&"pair_keys":
 			if not menu.browser and OS.has_feature("macos"):
-				_close_keys()
-				court.dual = Dual.new()
-				court.dual.open()
+				Pairing.open(court)
 				_pair_page()
 		&"start_local":
 			var together := lobby.local_mode == Lobby.LocalMode.TOGETHER
@@ -426,14 +347,9 @@ func _choose(id: StringName, direction: int) -> void:
 			if doubles:
 				game.setup_local_doubles(together)
 			_launch(game, &"dual" if court.dual else &"local")
-		&"settings":
-			Pages.settings(menu, options, 0)
 		&"sound", &"guide", &"effects_volume", &"crowd_volume", &"ui_volume":
 			_change_setting(id, direction)
 			Pages.settings(menu, options, menu.selected)
-		&"help":
-			_help_origin = menu.page
-			Pages.help(menu)
 		&"training":
 			menu.trail = "HOME   /   PRACTICE"
 			_show_training()
@@ -453,20 +369,15 @@ func _choose(id: StringName, direction: int) -> void:
 			)
 			_launch(game, &"training", Training.new(game, menu.selected, _practice_speed))
 		&"tour", &"fixture", &"season", &"standings", &"bracket", &"retry":
-			_tour_action(id)
+			_tour.choose(id, career_path, options, court.simulation.board.winner)
 
 
 func _back() -> void:
-	if menu.page == &"help" and _help_origin in [&"local", &"dual"]:
-		lobby.choose(_help_origin, 1)
-		return
 	match menu.page:
-		&"home":
-			return
 		&"pause", &"leave":
 			_resume()
 		&"pairing":
-			_close_keys()
+			Pairing.close(court)
 			if _on_title:
 				lobby.choose(&"dual", 1)
 			else:
@@ -474,16 +385,6 @@ func _back() -> void:
 		&"singles", &"doubles":
 			_portrait.select_player(false)
 			Pages.branch(menu, &"free" if _free else &"solo", int(menu.page == &"doubles"))
-		&"solo", &"locals", &"multiplayer":
-			Pages.branch(menu, &"play", [&"solo", &"locals", &"multiplayer"].find(menu.page))
-		&"training", &"free":
-			Pages.branch(menu, &"practice", int(menu.page == &"training"))
-		&"local", &"dual":
-			Pages.branch(menu, &"locals", lobby.local_mode)
-		&"host", &"join", &"connecting", &"disconnected":
-			lobby.choose(&"cancel", 1)
-		&"create_room", &"join_room", &"lan", &"singles_online", &"doubles_online":
-			lobby.choose(&"cancel", 1)
 		&"standings", &"bracket":
 			_show_tour()
 		_:
@@ -499,7 +400,7 @@ func _disconnected(status: String) -> void:
 
 
 func _exit_tree() -> void:
-	_close_keys()
+	Pairing.close(court)
 	lobby.close()
 
 
@@ -528,85 +429,19 @@ func _show_tour() -> void:
 	Pages.tour(menu, career)
 
 
-func _tour_action(id: StringName) -> void:
-	match id:
-		&"tour":
-			career = Tour.new(27, career_path)
-			_save_error = career.restore() if not career_path.is_empty() else OK
-			if _save_error not in [OK, ERR_FILE_NOT_FOUND]:
-				_problem("The existing season could not be read.", &"tour")
-				return
-			if career.can_choose:
-				career.select_player(options.lineup(&"tour")[0])
-			_show_tour()
-		&"fixture":
-			_fixture = career.next_match()
-			if _fixture:
-				_launch(
-					Simulation.new(
-						_fixture.seed_value,
-						null,
-						_fixture.mode,
-						_fixture.difficulty,
-						_fixture.style,
-						Simulation.Kind.SINGLES,
-						Simulation.Lineup.Pair.OPEN,
-						PackedInt32Array([career.athlete, _fixture.athlete_id])
-					),
-					&"tour"
-				)
-		&"season":
-			_save_error = career.next_season()
-			if _save_error != OK:
-				_problem("Unable to save a new season.", &"season")
-				return
-			_show_tour()
-		&"standings":
-			menu.show_page(
-				id,
-				"Standings",
-				"Season %d" % career.season,
-				[Menu.Entry.new(&"back", "Back")],
-				career.standings()
-			)
-		&"bracket":
-			menu.show_page(
-				id,
-				"Draw",
-				career.event_name,
-				[Menu.Entry.new(&"back", "Back")],
-				career.bracket_lines()
-			)
-		&"retry":
-			_finish(court.simulation.board.winner)
-			_return_to_tour()
-
-
 func _finish(winner: int) -> void:
-	if mode == &"tour" and not _saved:
-		_save_error = career.record_result(_fixture.seed_value, winner)
-		_saved = _save_error == OK
+	if mode == &"tour":
+		_tour.finish(winner)
 
 
 func _unsaved_result() -> bool:
-	return mode == &"tour" and court.simulation.board.winner >= 0 and not _saved
+	return mode == &"tour" and court.simulation.board.winner >= 0 and not _tour.saved
 
 
 func _return_to_tour() -> void:
-	if not _saved:
+	if not _tour.saved:
 		_playing(false)
-		_problem("The result could not be saved.", &"retry")
+		_tour.save_problem()
 		return
 	_home()
 	_show_tour()
-
-
-func _problem(message: String, action: StringName) -> void:
-	var exit_text := "Leave without saving" if action == &"retry" else "Main menu"
-	menu.show_page(
-		&"problem",
-		"World tour",
-		message,
-		[Menu.Entry.new(action, "Retry"), Menu.Entry.new(&"home", exit_text)],
-		PackedStringArray([error_string(_save_error)])
-	)

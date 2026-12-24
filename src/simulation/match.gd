@@ -1,6 +1,7 @@
 extends RefCounted
 
-enum ServeInput { LOCKED, PRESSED, AIMING }
+const Windup := preload("res://src/simulation/serve_windup.gd")
+const ServeInput := Windup.ServeInput  # gdlint:ignore=constant-name
 
 const Service := preload("res://src/controllers/serve_tactics.gd")
 const Stats := preload("res://src/simulation/match_stats.gd")
@@ -23,7 +24,7 @@ const DEFAULTS := preload("res://data/match.tres")
 const HUMAN := 0
 const CPU := 1
 const MAX_INTERVAL := Config.INTERVAL
-const TIME_EPSILON := 0.0000001
+const TIME_EPSILON := Windup.TIME_EPSILON
 
 var service: Service
 var stats: Stats
@@ -60,13 +61,27 @@ var score: Array[int]:
 var server: int:
 	get:
 		return board.server
-var serve_remaining := 0.0
-var serve_short := false
-var serve_hold := 0.0
-var serve_flick := false
-var serve_aim := 0.0
-var serve_depth := 0.0
-var serve_input := ServeInput.LOCKED
+var serve_remaining: float:
+	get:
+		return _windup.serve_remaining
+var serve_short: bool:
+	get:
+		return _windup.serve_short
+var serve_hold: float:
+	get:
+		return _windup.serve_hold
+var serve_flick: bool:
+	get:
+		return _windup.serve_flick
+var serve_aim: float:
+	get:
+		return _windup.serve_aim
+var serve_depth: float:
+	get:
+		return _windup.serve_depth
+var serve_input: int:
+	get:
+		return _windup.serve_input
 var serving := false
 var receiver: int
 var strokes := 0
@@ -99,7 +114,7 @@ var _missed: StringName
 var _single := Command.new()
 var _local_inputs: Array[Command] = [null, null, null, null]
 var _pair: Array[Command] = [null, null]
-var _serve_wait := 0.0
+var _windup: Windup
 
 
 func _init(
@@ -114,6 +129,7 @@ func _init(
 ) -> void:
 	board = Doubles.new(mode) if match_kind == Lineup.Kind.DOUBLES else Board.new(mode)
 	config = settings if settings != null else DEFAULTS.duplicate()
+	_windup = Windup.new(config)
 	lineup = Lineup.new(config, seed_value, level, profile, match_kind, pairing, ids)
 	cpu_enabled = match_kind != Lineup.Kind.VERSUS
 	human_feet = lineup.players[HUMAN]
@@ -136,15 +152,8 @@ func restart() -> void:
 func reset_point() -> void:
 	stats.pressured = false
 	landing = null
-	serve_remaining = 0.0
-	serve_short = false
-	serve_hold = 0.0
-	serve_flick = false
-	serve_aim = 0.0
-	serve_depth = 0.0
-	serve_input = ServeInput.LOCKED
 	lineup.reset_point(board)
-	_serve_wait = 0.0
+	_windup.reset()
 	hitter = -1
 	waiting = true
 	pause = 0.0
@@ -175,13 +184,8 @@ func service_point(offset: Vector3) -> Vector3:
 	return feet.position + offset * Vector3(-facing if left else facing, 1, facing)
 
 
-func _serve_duration() -> float:
-	var times := config.service_windup
-	return maxf(MAX_INTERVAL, times.y if serve_short else times.x)
-
-
 func serve_progress() -> float:
-	return 1.0 - serve_remaining / _serve_duration() if serve_remaining > 0.0 else 0.0
+	return _windup.serve_progress()
 
 
 func _cpu_serve() -> void:
@@ -191,19 +195,12 @@ func _cpu_serve() -> void:
 		seat, lineup.players[seat].position.z, ai.difficulty, board is Doubles
 	)
 	var choice := ai.choose_serve(board.service_sign(receiver), adjustment)
-	serve_flick = choice == &"flick"
-	_serve(choice != &"high", ai.aim if ai.singles else 0.0)
+	_serve(choice != &"high", ai.aim if ai.singles else 0.0, choice == &"flick")
 
 
-func _serve(short: bool, aim: float) -> void:
-	# A tap continues straight into the windup. Only the server can hold it.
-	serve_input = (
-		ServeInput.PRESSED if lineup.players[server_id].human_controlled else ServeInput.LOCKED
-	)
+func _serve(short: bool, aim: float, flick := false) -> void:
 	waiting = false
-	serve_short = short
-	serve_aim = aim
-	serve_remaining = _serve_duration()
+	_windup.begin(short, aim, flick, lineup.players[server_id].human_controlled)
 	if short:
 		bird = service_point(config.low_serve_offset)
 
@@ -235,7 +232,6 @@ func serve_shot() -> Shots.Result:
 
 
 func _launch_serve() -> void:
-	serve_input = ServeInput.LOCKED
 	var shot := serve_shot()
 	service.launched(server, serve_short, flicking())
 	hit(server_id, shot.target_x, shot.path.x, shot.path.y, shot.kind)
@@ -448,36 +444,18 @@ func step_four(dt: float, inputs: Array[Command]) -> void:
 	_step(dt, inputs)
 
 
-func _time_serve(button: Command, dt: float) -> void:
-	if serve_short and not serve_flick:
-		return
-	if serve_input == ServeInput.PRESSED:
-		serve_hold = _serve_duration() - serve_remaining
-	if button.action == &"hold":
-		serve_hold = minf(serve_hold + dt, config.high_serve_hold)
-	var flick := serve_hold + TIME_EPSILON < config.high_serve_hold
-	if flick != serve_flick:
-		serve_short = flick
-		serve_flick = flick
-		bird = service_point(config.low_serve_offset if flick else config.serve_offset)
-		serve_remaining = _serve_duration()
-
-
 func _step(dt: float, inputs: Array[Command]) -> void:
 	# Sample once per input, before subdividing time. Commit the last visible
 	# target even if the player lets go of the direction and shot together.
 	if serve_input != ServeInput.LOCKED:
 		var button := inputs[server_id] if server_id < inputs.size() else null
-		if button and button.action in [&"hold", &"release"]:
-			_time_serve(button, dt)
-		if button and button.action == &"hold":
-			serve_input = ServeInput.AIMING
-			serve_remaining = _serve_duration()
-			serve_aim = button.aim
-			serve_depth = button.depth_aim(server)
+		var previous := serve_flick
+		var held := _windup.sample(button, server, dt)
+		if previous != serve_flick:
+			bird = service_point(config.low_serve_offset if serve_flick else config.serve_offset)
+		if held:
 			lineup.players[server_id].serve_direction = button.movement.sign()
 			return
-		serve_input = ServeInput.LOCKED
 	# Releasing an aim key during the windup frees it for a fresh step.
 	if serve_remaining > 0.0 and server_id < inputs.size() and inputs[server_id]:
 		lineup.filter_serve_movement(lineup.players[server_id], inputs[server_id].movement)
@@ -543,11 +521,10 @@ func _ready_four(dt: float, inputs: Array[Command], new_press: bool) -> void:
 		return
 	var sample := inputs[server_id]
 	if not sample:
-		_serve_wait += dt
-		if _serve_wait + TIME_EPSILON >= config.doubles_serve_delay:
+		if _windup.cpu_ready(dt):
 			_cpu_serve()
 		return
-	_serve_wait = 0.0
+	_windup.wait_time = 0.0
 	if new_press and sample.action in [&"serve", &"drop", &"charge_drop"]:
 		_serve(sample.action != &"serve", sample.aim)
 
@@ -565,9 +542,7 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 			return
 		new_press = false
 	if serve_remaining > 0.0:
-		serve_remaining -= dt
-		if serve_remaining <= TIME_EPSILON:
-			serve_remaining = 0.0
+		if _windup.advance(dt):
 			_launch_serve()
 		return
 	_feedback_time -= dt
@@ -642,3 +617,25 @@ func _play_segment(seconds: float) -> float:
 				clipped_tape = true
 				lineup.next_shot(receiver, bird, velocity, board, serving, hitter, strokes)
 	return time
+
+
+func sync_state() -> Array:
+	return [
+		bird,
+		velocity,
+		receiver,
+		waiting,
+		serving,
+		pause,
+		hitter,
+		strokes,
+		outcome,
+		clipped_tape,
+		cpu_enabled,
+		board.sync_state(),
+		lineup.sync_state(),
+		_windup.sync_state(),
+		service.sync_state(),
+		stats.sync_state(),
+		landing.sync_state() if landing else null
+	]

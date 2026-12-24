@@ -632,3 +632,50 @@ func stop(dt: float) -> void:
 	recovery = maxf(0.0, recovery - 4.0 * dt)
 	if recovery <= 0:
 		diving = false
+
+
+func _sync_state() -> Array:
+	return [
+		position,
+		velocity,
+		energy,
+		stats.choice,
+		endurance,
+		exertion,
+		jump_height,
+		recovery,
+		stroke,
+		stroke_age,
+		serve_direction,
+		swing,
+		swing_aim,
+		swing_depth,
+		charging,
+		charge_shot,
+		charge_time,
+		charge_threshold,
+		charge_armed,
+		approach,
+		pickup,
+		queue_age,
+		jump_pending,
+		jump_error,
+		plant_speed,
+		return_center,
+		low_forecourt,
+		lunge,
+		diving,
+		human_controlled,
+		top_speed,
+		quality,
+		backhand,
+		tap_window,
+		_swing_time,
+		_pickup_press,
+		_air_time,
+		_sprinting,
+		_lunge_time,
+		_lunge_duration,
+		_lunge_direction,
+		_recover_seconds
+	]

@@ -8,8 +8,9 @@ const Availability := preload("res://src/simulation/stroke_availability.gd")
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 
+const Controls := preload("res://src/app/court_controls.gd")
 const Prompt := preload("res://src/app/prompt.gd")
-var dual := false
+var controls: Controls
 var simulation: Simulation
 var link: Session
 var competition: bool
@@ -18,7 +19,8 @@ var _options: Availability
 var _prompt := Prompt.new()
 
 
-func _init(game: Simulation, forecast: ChargeForecast) -> void:
+func _init(game: Simulation, forecast: ChargeForecast, mapping: Controls) -> void:
+	controls = mapping
 	simulation = game
 	_options = Availability.new(game, forecast)
 
@@ -52,8 +54,8 @@ func _hint() -> String:
 
 
 func _local_hint() -> String:
-	var assigned := simulation.lineup.assigned
-	if not simulation.lineup.players[assigned].human_controlled:
+	var assigned := controls.return_seat(link)
+	if not controls.controls_return(assigned):
 		return "CPU covering"
 	var hint := _stroke_hint(assigned)
 	return _local_name(assigned) + ("   ·   " + hint if not hint.is_empty() else " to return")
@@ -62,7 +64,7 @@ func _local_hint() -> String:
 func _four_hint(room: Four) -> String:
 	if room.waiting_to_play:
 		return "CPU covering    •    Control returns next point"
-	if simulation.receiver != Seats.team_of(room.side) or simulation.lineup.assigned != room.side:
+	if not controls.controls_return(room.side) or simulation.lineup.assigned != room.side:
 		return ""
 	if simulation.lineup.players[room.side].lunging():
 		return ""
@@ -143,8 +145,8 @@ func _four_serve() -> String:
 
 
 func _versus_hint() -> String:
-	var side := simulation.receiver
-	if link and link.side != side:
+	var side := controls.return_seat(link)
+	if not controls.controls_return(side):
 		return ""
 	if simulation.lineup.players[side].lunging():
 		return ""

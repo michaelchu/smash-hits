@@ -36,7 +36,7 @@ func invite(request string) string {
 func TestDoublesRuleset(t *testing.T) {
 	h := newDoubles()
 	for _, request := range []string{"CREATE 0", "JOIN ABCDEF 0", "RESUME ABCDEF token 1 0"} {
-		for _, suffix := range []string{"", " 30", " 31", " 33"} {
+		for _, suffix := range []string{"", " 30", " 32", " 34"} {
 			p := &visitor{player: newPlayer()}
 			if reason := h.enter(p, request+suffix); reason != "Incompatible doubles ruleset" || p.court != nil {
 				t.Fatalf("accepted or misclassified incompatible request %q: %s", request+suffix, reason)
@@ -344,10 +344,10 @@ func TestRemainingRematchVotes(t *testing.T) {
 func TestProfileEligibility(t *testing.T) {
 	for seat := range 4 {
 		c := court{}
-		if c.suitable(seat, -1) || c.suitable(seat, len(mixedSeats)) {
+		if c.suitable(seat, -1) || c.suitable(seat, len(eligibleSeats[mixed])) {
 			t.Fatal("out-of-range athlete accepted")
 		}
-		for profile, mask := range mixedSeats {
+		for profile, mask := range eligibleSeats[mixed] {
 			c.Lineup = openLineup
 			if !c.suitable(seat, profile) {
 				t.Fatalf("open seat %d rejected profile %d", seat, profile)
@@ -380,4 +380,19 @@ func TestRacketHand(t *testing.T) {
 	if !c.suitable(1, 32|1) || !c.suitable(2, 16) {
 		t.Fatal("valid hand rejected")
 	}
+}
+
+func TestTimeoutStartsOnlyOneNewRound(t *testing.T) {
+	h := newDoubles()
+	c := &court{hub: h, Code: "review", Round: 1, Votes: 6}
+	h.rooms[c.Code] = c
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for i := 0; i < 3; i++ {
+		c.attach(&visitor{player: newPlayer()}, i)
+	}
+	if c.checkProgress(1, 0) || c.Round != 2 || c.Humans != 6 {
+		t.Fatalf("round=%d humans=%04b", c.Round, c.Humans)
+	}
+	c.close("test complete")
 }

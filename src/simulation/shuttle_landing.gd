@@ -74,3 +74,7 @@ func _tip(dt: float) -> void:
 		if absf(_spin) < _config.min_rock_speed:
 			_spin = 0.0
 	skirt = Vector3.UP * cos(_tilt) + _trail * sin(_tilt)
+
+
+func sync_state() -> Array:
+	return [position, velocity, skirt, settled, _trail, _tilt, _spin]

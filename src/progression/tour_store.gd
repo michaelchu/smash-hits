@@ -41,10 +41,25 @@ func read() -> Error:
 
 
 func write(base: int, number: int, log_text: String, profile := 0) -> Error:
-	if not Roster.valid(profile):
+	var data := {
+		"version": VERSION, "seed": base, "season": number, "results": log_text, "athlete": profile
+	}
+	if not _valid(data):
 		return ERR_INVALID_PARAMETER
 	if _path.is_empty():
 		return OK
+	# Atomic directory creation serializes the revision check and rename across processes.
+	var lock := _path + ".lock"
+	var error := DirAccess.make_dir_absolute(lock)
+	if error != OK:
+		return ERR_BUSY if DirAccess.dir_exists_absolute(lock) else error
+	var result := _write_locked(JSON.stringify(data))
+	if DirAccess.remove_absolute(lock) != OK:
+		push_warning("Could not release tour save lock at " + lock)
+	return result
+
+
+func _write_locked(text: String) -> Error:
 	# Refuse to overwrite an unread, corrupt or externally updated tour.
 	if FileAccess.file_exists(_path):
 		var existing := FileAccess.open(_path, FileAccess.READ)
@@ -60,15 +75,6 @@ func write(base: int, number: int, log_text: String, profile := 0) -> Error:
 	elif not _revision.is_empty():
 		return ERR_FILE_NOT_FOUND
 
-	var text := JSON.stringify(
-		{
-			"version": VERSION,
-			"seed": base,
-			"season": number,
-			"results": log_text,
-			"athlete": profile
-		}
-	)
 	return _replace(text)
 
 

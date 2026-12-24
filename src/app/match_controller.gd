@@ -3,6 +3,7 @@ extends Node3D
 signal match_finished(winner: int)
 signal disconnected(message: String)
 
+const Controls := preload("res://src/app/court_controls.gd")
 const NetworkDriver := preload("res://src/app/network_match_driver.gd")
 const FrameBuilder := preload("res://src/app/frame_builder.gd")
 const Seats := preload("res://src/simulation/seats.gd")
@@ -57,10 +58,7 @@ func restart() -> void:
 
 func start(game: Simulation, practice: Training = null, connection: Session = null) -> void:
 	link = connection
-	_call = &""
-	keyboard.clear()
-	if dual:
-		dual.clear()
+	clear_input()
 	network_blocked = false
 	_network = NetworkDriver.new()
 	view._hud.stalled = false
@@ -70,12 +68,26 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	view.guide.configure(game.config, link.input_delay if link else 0.0)
 	replay.clear()
 	sound.reset()
-	controls.clear()
 	view.camera.select(
 		Camera.Angle.END, link != null and link.online and Seats.team_of(link.side) == 1
 	)
 	view._hud.replay_progress = -1.0
 	_present(0.0)
+
+
+func clear_input() -> void:
+	_call = &""
+	controls.clear()
+	keyboard.clear()
+	if dual:
+		dual.clear()
+
+
+func suspend() -> void:
+	if replay.active:
+		stop_replay()
+	clear_input()
+	sound.stop_all()
 
 
 func set_sound(enabled: bool) -> void:
@@ -130,10 +142,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func start_replay() -> bool:
 	if link or not replay.begin():
 		return false
-	controls.clear()
-	keyboard.clear()
-	if dual:
-		dual.clear()
+	clear_input()
 	sound.stop_all()
 	view.camera.select(Camera.Angle.SIDELINE)
 	_show_replay(replay.current())
@@ -239,7 +248,7 @@ func _network_command() -> Command:
 
 func _paired_tick(dt: float) -> void:
 	if not link:
-		var first := int(swapped_keys)
+		var first := Controls.device(0, swapped_keys)
 		var one := dual.command(first) if dual else keyboard.command(first)
 		var two := dual.command(1 - first) if dual else keyboard.command(1 - first)
 		if (
@@ -264,8 +273,7 @@ func _paired_tick(dt: float) -> void:
 		start(rematch, null, link)
 		network_blocked = blocked
 	if link is Four and link.waiting_to_play:
-		controls.clear()
-		_call = &""
+		clear_input()
 	var command := _network_command() if link.wants_input else null
 	_network.advance(link, simulation, dt, command, _present)
 	view._hud.stalled = _network.stalled

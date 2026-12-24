@@ -29,6 +29,19 @@ func run(check: Callable, root: Window) -> bool:
 		not app.menu.visible and court.simulation.board.target == 11 and court.frame.ready,
 		"Start a Quick match without leaking the menu button"
 	)
+	# Model a delayed network sample with a call and a stroke still queued.
+	court.link = Game.Court.Four.new()
+	court._call = &"mine"
+	var stroke := InputEventAction.new()
+	stroke.action = &"serve"
+	stroke.pressed = true
+	court.controls.capture(stroke)
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check.call(
+		court._call == &"" and court.controls.take_action() == &"" and not app.menu.visible,
+		"Focus loss clears pending network calls and shots without pausing"
+	)
+	court.link = null
 	_press(KEY_SPACE)
 	court._physics_process(DT)
 	_press(KEY_ESCAPE)

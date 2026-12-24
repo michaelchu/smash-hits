@@ -212,3 +212,19 @@ func role(id: int) -> String:
 			return "Partner"
 		return "Server" if target_phase[team] == Phase.SERVING else "Receiver"
 	return "Left" if left[team] == id else "Right"
+
+
+func sync_state() -> Array:
+	return [
+		phase,
+		target_phase,
+		front,
+		left,
+		goals,
+		_start,
+		_elapsed,
+		_channel,
+		_receiving,
+		_deep,
+		_serving
+	]

@@ -378,3 +378,29 @@ func _doubles_shot(bird: Vector3, velocity: Vector3, stretch: float) -> StringNa
 				return &"slice"
 			return SHOTS[i]
 	return &"clear"
+
+
+func sync_state() -> Array:
+	return [
+		_rng.state,
+		difficulty,
+		style,
+		direction,
+		sprint,
+		wants_swing,
+		action,
+		aim,
+		planned_shot,
+		wants_jump,
+		_attack_high,
+		_early,
+		_ready_time,
+		_receiving,
+		_reaction,
+		_replan,
+		_offset,
+		_height,
+		_goal,
+		_urgent,
+		_previous
+	]

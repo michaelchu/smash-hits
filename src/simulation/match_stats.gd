@@ -48,3 +48,7 @@ func finish(
 		var width := config.doubles_half_width if board is Doubles else config.half_width
 		var wide := absf(point.x) > width + Board.LINE_EPSILON
 		totals[Metric.WIDE if wide else Metric.LONG][loser] += 1
+
+
+func sync_state() -> Array:
+	return [totals, pressured]

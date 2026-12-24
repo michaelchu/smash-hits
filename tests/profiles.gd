@@ -427,7 +427,7 @@ func _menu(check: Callable, root: Window) -> void:
 		elif page == &"tour":
 			app._choose(&"fixture", 1)
 			check.call(
-				app.court.simulation.cpu_feet.stats.id == app._fixture.athlete_id,
+				app.court.simulation.cpu_feet.stats.id == app._tour.fixture.athlete_id,
 				"Tour assigns the drawn player"
 			)
 		else:

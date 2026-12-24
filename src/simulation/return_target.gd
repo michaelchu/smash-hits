@@ -142,3 +142,7 @@ func _takeoff(feet: Feet, automatic: bool, lead: float) -> float:
 			return INF
 		return wait
 	return INF
+
+
+func sync_state() -> Array:
+	return [center, low_forecourt, landing, opens, _overheads, _peak, _first_high]

@@ -57,3 +57,7 @@ static func choose(roll: float, short_rate: float, share: float, adjustment: flo
 	if roll >= 1.0 - flick:
 		return &"flick"
 	return &"short" if roll < short_rate else &"high"
+
+
+func sync_state() -> Array:
+	return [sequence, pressure]

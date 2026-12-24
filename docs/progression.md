@@ -22,7 +22,9 @@ After the last event, the final bracket, ranking and record stay available until
 2. When the match has a winner, call `record_result(fixture.seed_value, board.winner)` once. Side 0 is the player. In the Summit Masters final, wait until one player has won two games. Leaving an unfinished match returns you to the start of the same fixture.
 3. Advance the menu only on `OK`. A failed save leaves the result available for retry. Space, Esc and returning to the main menu from pause show **Retry** and **Leave without saving** when the game cannot save the result. Duplicate results and unfinished matches return `ERR_INVALID_PARAMETER`. After the final event, `next_season()` saves a fresh season.
 
-[TourStore](../src/progression/tour_store.gd) writes a temporary file beside `user://tour.json`, then renames it into place. It refuses to replace an unread or changed file. A stale session returns `ERR_BUSY` and can reload the newer progress.
+[TourStore](../src/progression/tour_store.gd) writes a temporary file beside `user://tour.json`, then renames it into place. It validates outgoing saves with the reader’s schema. On a shared filesystem, atomic creation of a sibling `tour.json.lock` directory gives one writer exclusive access from the revision check through replacement. The writer releases it on success or error. It refuses to replace an unread or changed file. A stale session returns `ERR_BUSY` and can reload the newer progress.
+
+If a process crashes while writing, the empty lock directory can remain. Close every instance using that save before removing the empty directory. Leave `tour.json` intact. Separate browser tabs may use isolated virtual filesystems, so this lock cannot coordinate those copies.
 
 Version 3 saves the selected athlete and racket hand together. Version 2 restores the athlete with their natural hand. Version 1 files load as Default. The next successful save writes version 3. Back up your progress before returning to an older build.
 

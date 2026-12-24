@@ -212,8 +212,36 @@ func _retry(check: Callable, directory: String) -> void:
 
 
 func _stale(check: Callable, path: String) -> void:
+	var store := Tour.Store.new(path)
+	for args: Array in [[-1, 1, ""], [27, 0, ""], [27, 1, "LLLL"], [27, 1, "X"]]:
+		check.call(
+			(
+				store.write(args[0], args[1], args[2]) == ERR_INVALID_PARAMETER
+				and not FileAccess.file_exists(path)
+			),
+			"Invalid outgoing tour cannot create a save"
+		)
+	var lock := path + ".lock"
+	check.call(
+		(
+			DirAccess.make_dir_absolute(lock) == OK
+			and store.write(27, 1, "W") == ERR_BUSY
+			and not FileAccess.file_exists(path)
+		),
+		"Concurrent initial writer cannot replace a tour"
+	)
+	DirAccess.remove_absolute(lock)
 	var writer := Tour.new(27, path)
 	writer.record_result(27, 0)
+	check.call(
+		(
+			store.read() == OK
+			and store.write(27, 1, "WWWWWWWWWW") == ERR_INVALID_PARAMETER
+			and store.read() == OK
+			and store.results == "W"
+		),
+		"Invalid result history preserves existing tour"
+	)
 	var stale := Tour.new(27, path)
 	stale.restore()
 	var fixture := stale.next_match()

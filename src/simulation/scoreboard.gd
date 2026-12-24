@@ -97,11 +97,20 @@ func service_sign(side: int) -> int:
 	return right if score[server] % 2 == 0 else -right
 
 
-## A singles serve may land on the full centre stripe and back boundary.
+func _width(config: Config) -> float:
+	return config.half_width
+
+
+func _service_limit(config: Config) -> float:
+	return config.half_length
+
+
+## The centre stripe counts as in for either service court.
 func service_in(point: Vector3, config: Config) -> bool:
 	var receiver := 1 - server
 	return (
-		singles_in(point, receiver, config)
+		landing_in(point, receiver, config)
+		and absf(point.z) <= _service_limit(config) + LINE_EPSILON
 		and absf(point.z) >= config.short_service - LINE_EPSILON
 		and point.x * service_sign(receiver) >= -LINE_WIDTH / 2.0 - LINE_EPSILON
 	)
@@ -113,24 +122,39 @@ func stance_in(point: Vector3, side: int, config: Config) -> bool:
 	var x := point.x * service_sign(side)
 	var depth := absf(point.z)
 	return (
-		singles_in(point, side, config)
+		landing_in(point, side, config)
 		and x > LINE_WIDTH / 2.0 + LINE_EPSILON
-		and x < config.half_width - LINE_WIDTH - LINE_EPSILON
+		and x < _width(config) - LINE_WIDTH - LINE_EPSILON
 		and depth > config.short_service + LINE_WIDTH + LINE_EPSILON
-		and depth < config.half_length - LINE_WIDTH - LINE_EPSILON
+		and depth < _service_limit(config) - LINE_WIDTH - LINE_EPSILON
 	)
 
 
 func landing_in(point: Vector3, receiver: int, config: Config) -> bool:
-	return singles_in(point, receiver, config)
+	return _inside(point, receiver, _width(config), config.half_length)
 
 
 ## Court extents include the paint. The simulated point is the first
 ## contact with the floor, independent of the enlarged display mesh.
 static func singles_in(point: Vector3, receiver: int, config: Config) -> bool:
+	return _inside(point, receiver, config.half_width, config.half_length)
+
+
+static func _inside(point: Vector3, receiver: int, width: float, length: float) -> bool:
 	var depth := point.z if receiver == 0 else -point.z
-	return (
-		depth > 0.0
-		and depth <= config.half_length + LINE_EPSILON
-		and absf(point.x) <= config.half_width + LINE_EPSILON
-	)
+	return depth > 0.0 and depth <= length + LINE_EPSILON and absf(point.x) <= width + LINE_EPSILON
+
+
+func sync_state() -> Array:
+	return [
+		format,
+		server,
+		score,
+		games,
+		history,
+		winner,
+		ends_swapped,
+		game_over,
+		changed_ends,
+		rally_practice
+	]

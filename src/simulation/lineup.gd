@@ -530,3 +530,30 @@ func commit(fraction := 1.0) -> void:
 func stop(dt: float) -> void:
 	for feet in players:
 		feet.stop(dt)
+
+
+func sync_state() -> Array:
+	var state := [
+		_seed,
+		kind,
+		pair,
+		leaving,
+		striker,
+		four_seats,
+		assigned,
+		call_id,
+		call_action,
+		call_time,
+		_manual,
+		_serving,
+		_handoff,
+		_review,
+		target.sync_state()
+	]
+	if _strategy:
+		state.append(_strategy.sync_state())
+	for id in players.size():
+		state.append(players[id]._sync_state())
+		if controllers[id]:
+			state.append(controllers[id].sync_state())
+	return state

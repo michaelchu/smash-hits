@@ -142,17 +142,8 @@ func (s *relay) enter(p *player, request string) string {
 		if len(s.rooms) >= maxRooms {
 			return "Server full. Try later"
 		}
-		var code [6]byte
-		for {
-			rand.Read(code[:])
-			for i, b := range code {
-				code[i] = alphabet[int(b)%len(alphabet)]
-			}
-			if s.rooms[string(code[:])] == nil {
-				break
-			}
-		}
-		r := &room{code: string(code[:]), host: p}
+		code := roomCode(s.rooms)
+		r := &room{code: code, host: p}
 		s.rooms[r.code] = r
 		p.room = r
 		r.timer = s.expire(r, waitTime)
@@ -188,7 +179,7 @@ func (s *relay) receive(p *player, msg message) bool {
 	case !p.inputs.allow(time.Now(), 125, 120):
 		// 120 Hz with slack for clock drift, control packets and catch-up.
 		s.end(p, "Too many inputs")
-	case msg.kind == websocket.BinaryMessage && len(msg.data) == 20:
+	case msg.kind == websocket.BinaryMessage && len(msg.data) == commandSize:
 		s.send(p.peer, msg)
 	case msg.kind == websocket.TextMessage && string(msg.data) == "REMATCH":
 		if !p.voted {
@@ -236,6 +227,55 @@ func (p *player) write(c *websocket.Conn) {
 }
 
 func (s *relay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.accept(w, r, 64, "Expected room request", func(c *websocket.Conn, request string) {
+		p := newPlayer()
+		if reason := s.enter(p, request); reason != "" {
+			fail(c, reason)
+			c.Close()
+			return
+		}
+		go p.write(c)
+		for {
+			kind, data, err := c.ReadMessage()
+			if err != nil || !s.receive(p, message{kind, data}) {
+				break
+			}
+		}
+		s.mu.Lock()
+		s.end(p, "Connection closed")
+		s.mu.Unlock()
+	})
+}
+
+func routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.Handle("/rooms", newRelay())
+	mux.Handle("/doubles", newDoubles())
+	return mux
+}
+
+func main() {
+	server := http.Server{Addr: "127.0.0.1:9090", Handler: routes(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	log.Fatal(server.ListenAndServe())
+}
+
+func roomCode[T any](rooms map[string]*T) string {
+	var code [6]byte
+	for {
+		rand.Read(code[:])
+		for i, n := range code {
+			code[i] = alphabet[int(n)%len(alphabet)]
+		}
+		if rooms[string(code[:])] == nil {
+			return string(code[:])
+		}
+	}
+}
+
+func (s *relay) accept(w http.ResponseWriter, r *http.Request, limit int64, invalid string, serve func(*websocket.Conn, string)) {
 	// Caddy preserves Host. The default upgrader checks browser Origin
 	// against Host and allows native clients without an Origin header.
 	ip, err := netip.ParseAddr(r.Header.Get("Fly-Client-IP"))
@@ -258,45 +298,15 @@ func (s *relay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	c.SetReadLimit(64)
+	c.SetReadLimit(limit)
 	c.SetReadDeadline(time.Now().Add(10 * time.Second))
 	kind, data, err := c.ReadMessage()
 	if err != nil || kind != websocket.TextMessage {
-		fail(c, "Expected room request")
-		c.Close()
-		return
-	}
-	p := newPlayer()
-	if reason := s.enter(p, string(data)); reason != "" {
-		fail(c, reason)
+		fail(c, invalid)
 		c.Close()
 		return
 	}
 	c.SetReadDeadline(time.Now().Add(pongTime))
 	c.SetPongHandler(func(string) error { return c.SetReadDeadline(time.Now().Add(pongTime)) })
-	go p.write(c)
-	for {
-		kind, data, err = c.ReadMessage()
-		if err != nil || !s.receive(p, message{kind, data}) {
-			break
-		}
-	}
-	s.mu.Lock()
-	s.end(p, "Connection closed")
-	s.mu.Unlock()
-}
-
-func routes() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-	mux.Handle("/rooms", newRelay())
-	mux.Handle("/doubles", newDoubles())
-	return mux
-}
-
-func main() {
-	server := http.Server{Addr: "127.0.0.1:9090", Handler: routes(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
-	log.Fatal(server.ListenAndServe())
+	serve(c, string(data))
 }

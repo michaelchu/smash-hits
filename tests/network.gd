@@ -32,6 +32,7 @@ class RoomProbe:
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_sync_checks(check)
 	var offline := Session.new()
 	check.call(
 		not offline.ready and not offline.wants_input and not offline.advance(Command.new()),
@@ -164,8 +165,8 @@ func _records(check: Callable) -> void:
 	# Pre-dive builds also used 31, but calculate different state tags.
 	for online in [false, true]:
 		var previous := Lockstep.hello(27, Board.Format.QUICK, 0, 0, online)
-		previous.encode_u32(8, 31)
-		check.call(not Lockstep.valid_hello(previous, online), "Reject ruleset 31 before playing")
+		previous.encode_u32(8, 32)
+		check.call(not Lockstep.valid_hello(previous, online), "Reject ruleset 32 before playing")
 	var hello := Lockstep.hello(27, Board.Format.QUICK)
 	for offset: int in [0, 2, 3, 7, 8, 12, 13, 14, 16]:
 		var changed := hello.duplicate()
@@ -393,4 +394,21 @@ func _doubles(check: Callable) -> void:
 	check.call(
 		room._step(1.0 / 120, game, bytes) and not room.waiting_to_play,
 		"Seat returns at next point"
+	)
+
+
+func _sync_checks(check: Callable) -> void:
+	var game := Simulation.new(11, null, Board.Format.CLASSIC, 1, 0, Simulation.Kind.DOUBLES)
+	var baseline := Lockstep._state_tag(game)
+	var board := game.board as Simulation.Doubles
+	board.set_openers(0, 3)
+	check.call(Lockstep._state_tag(game) != baseline, "Receiver rotation changes sync tag")
+	board.set_openers(0, 1)
+	game._windup.cpu_ready(Simulation.MAX_INTERVAL)
+	check.call(Lockstep._state_tag(game) != baseline, "CPU serve delay changes sync tag")
+	game._windup.reset()
+	check.call(Lockstep._state_tag(game) == baseline, "Restored state has same tag")
+	game.lineup.controllers[2]._rng.randf()
+	check.call(
+		Lockstep._state_tag(game) != baseline, "Partner RNG divergence detected before next shot"
 	)
