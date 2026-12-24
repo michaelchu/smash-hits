@@ -33,7 +33,7 @@
     </header>
 
     <section id="stage" aria-label="Badminton court">
-      <canvas id="canvas" width="1280" height="800" tabindex="-1" aria-label="Smash Hits game" aria-describedby="keys">
+      <canvas id="canvas" width="1280" height="800" tabindex="-1" aria-label="Smash Hits game">
         Smash Hits requires a browser with WebGL 2 and WebAssembly.
       </canvas>
       <div id="cover">
@@ -61,11 +61,6 @@
       </button>
     </section>
 
-    <footer id="keys">
-      <span><kbd>WASD</kbd> Move / aim</span>
-      <span><kbd>Space</kbd> Serve / hit</span>
-      <span><kbd>P</kbd> Menu</span>
-    </footer>
     <p class="touch">Connect a keyboard to play. Rotate your device for a wider view.</p>
     <dialog id="controls" aria-labelledby="controls-title">
       <div class="toolbar">
@@ -76,19 +71,42 @@
           </button>
         </form>
       </div>
-      <p>Press <kbd>Enter</kbd> four times from the main menu to start singles. Tap <kbd>Space</kbd> to serve.</p>
-      <p>Hold a direction to sprint into the ring. Hold <kbd>Shift</kbd> for small steps. Hold <kbd>Space</kbd> or a shot key to charge, aim with <kbd>WASD</kbd> and release when the cue turns mint. Tap for quick returns.</p>
-      <p>For an automatic jump smash, stand in the ring and tap or release <kbd>L</kbd> or <kbd>Space</kbd> as the shuttle peaks.</p>
-      <dl>
-        <dt>Move / aim</dt><dd><kbd>WASD</kbd></dd>
-        <dt>Clear / lift</dt><dd><kbd>J</kbd></dd>
-        <dt>Drop / net / short serve</dt><dd><kbd>K</kbd></dd>
-        <dt>Smash</dt><dd><kbd>L</kbd></dd>
-        <dt>Drive / slice</dt><dd><kbd>I</kbd> <kbd>O</kbd></dd>
-        <dt>Mute / replay</dt><dd><kbd>M</kbd> <kbd>T</kbd></dd>
-        <dt>Pause / back</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd>
-      </dl>
-      <p>Use <kbd>P</kbd> to pause before opening controls. In fullscreen, <kbd>Esc</kbd> exits fullscreen.</p>
+      <p class="quick-start">For singles, press <kbd>Enter</kbd> four times from the main menu.</p>
+      <div class="bindings">
+        <section>
+          <h3>Serves and shots</h3>
+          <dl>
+            <dt>Flick serve</dt><dd>Tap <kbd>Space</kbd></dd>
+            <dt>High serve</dt><dd>Hold <kbd>Space</kbd></dd>
+            <dt>Short serve</dt><dd><kbd>K</kbd></dd>
+            <dt>Auto hit</dt><dd><kbd>Space</kbd></dd>
+            <dt>Clear or lift</dt><dd><kbd>J</kbd></dd>
+            <dt>Drop or net shot</dt><dd><kbd>K</kbd></dd>
+            <dt>Smash</dt><dd><kbd>L</kbd></dd>
+            <dt>Drive</dt><dd><kbd>I</kbd></dd>
+            <dt>Slice</dt><dd><kbd>O</kbd></dd>
+          </dl>
+        </section>
+        <section>
+          <h3>Movement and match</h3>
+          <dl>
+            <dt>Move / Aim during a shot</dt><dd><kbd>WASD</kbd></dd>
+            <dt>Small steps</dt><dd>Hold <kbd>Shift</kbd></dd>
+            <dt>Mute sound</dt><dd><kbd>M</kbd></dd>
+            <dt>Toggle replay</dt><dd><kbd>T</kbd></dd>
+            <dt>Restart friendly or drill</dt><dd><kbd>R</kbd></dd>
+            <dt>Pause</dt><dd><kbd>P</kbd></dd>
+            <dt>Go back / Exit fullscreen</dt><dd><kbd>Esc</kbd></dd>
+          </dl>
+        </section>
+      </div>
+      <section class="tips">
+        <h3>On court</h3>
+        <p><strong>Timing</strong> Tap for a quick return. To charge, hold the shot key, aim and release when the cue turns mint.</p>
+        <p><strong>Jump smash</strong> Stop in the ring and tap Smash or Auto hit as the shuttle peaks.</p>
+        <p><strong>Dive</strong> Move toward a low shuttle beyond lunge range and tap Auto hit. Release the direction for neutral aim. In the Dives drill, you can keep holding it.</p>
+      </section>
+      <p>Pause before opening Controls. Online matches keep running.</p>
       <a href="GODOT_COPYRIGHT.txt" target="_blank" rel="noopener">Godot Engine licenses</a>
     </dialog>
   </main>

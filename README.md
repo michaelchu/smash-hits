@@ -6,6 +6,8 @@ A 3D badminton game built with standard Godot 4.8, typed GDScript and original B
 | :---: | :---: |
 | [![Four players in a doubles rally with a green timing ring at the near player's feet](docs/screenshots/doubles.png)](docs/screenshots/doubles.png) | [![A 324 km/h smash crossing the net in the tracking camera view](docs/screenshots/replay.png)](docs/screenshots/replay.png) |
 
+[What’s new in v1.0](CHANGELOG.md)
+
 ## Start a rally
 
 [Play Smash Hits](https://smash-hits.fly.dev/). Click **Play now** and press **Enter** four times for singles. For online singles, select **Play → Online multiplayer → Singles → Create room**, choose the format and create the room. Share the six-character code privately. Your friend selects **Play → Online multiplayer → Singles → Join room**, types the code and presses **Enter**. See the [browser guide](docs/web.md) for setup.
@@ -21,7 +23,7 @@ Open **SmashHits.app** in the local `build` folder if you have the Mac build. Fr
 1. Press **Enter** four times to start singles. For a shorter game, choose **Format → Quick 11** before starting.
 2. Tap **Space** for a flick, hold it for 0.5 seconds and release for a high serve, or use **K** for a short serve. Hold either key, aim with **WASD**, then release to serve at the marker. Take a step toward centre, then use **WASD** to move into the return ring. Release the movement keys to brake as you enter it.
 3. Inside the return circle, tap a shot or release a charge to queue it. A solid mint ring means the shot will wait for contact while you stay inside. Better timing gives you a stronger return. For a high return, hold **Space** for automatic selection or **J, K, L, I or O** for a specific shot. Aim with **WASD** and watch the [landing marker](docs/game-design.md#charging-a-return) on the other side. **Release the shot key** when the cue turns mint. For fast drives and smashes, [move toward the line and tap Space](docs/game-design.md#timing-a-hit) to defend. For a short drop, tap **Space** to return or **J** to lift. Hold **W** to approach from farther back. Near the net you can stand still and hit on key-down.
-4. Press **Esc** to pause. If you need more time to learn the swing, choose **Practice → Training drills → Practice speed → 50%**. Aim at the gold ring and swing as the timing bar reaches mint.
+4. Press **Esc** to pause. If you need more time to learn the swing, choose **Practice → Training drills → Practice speed → 50%**. For placement drills, aim at the gold ring. In Dives, stay centred until **NOW** and press the displayed direction with **Space**.
 
 ## Controls
 
@@ -36,6 +38,7 @@ Use the arrow keys to move through menus or change a setting. **Enter** selects 
 | Receive, quick Hit or continue | Tap Space |
 | Plant, aim and swing | Hold Space or a manual shot key, aim with WASD, release on mint |
 | [Automatic jump smash](docs/game-design.md#jump-smashes) | Stop in the ring and tap or release L or Space as the shuttle peaks |
+| [Dive](docs/movement.md) | Move toward a low shuttle beyond lunge range and tap Space. Release the direction for neutral aim in matches. |
 | Call Mine / Yours in online doubles | Q / E |
 | Short serve | K |
 | Backhand flick serve | Tap Space |
@@ -58,7 +61,7 @@ Before the first serve in a singles friendly, **F** changes format, **C** change
 - **[Players](docs/players.md)** lets you choose eight named athletes or Default. Click the arrows on a court card, or press **Tab**, move with the arrow keys and press **Enter** to edit. Changes save automatically.
 - **[Singles](docs/opponents.md#singles)** offers five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). Watch for a fast drop if you stay deep. On Normal and Hard, the CPU learns which corners give you trouble during the match.
 - **[Doubles](docs/doubles.md)** offers the same styles, levels and formats. Choose **Men’s Doubles**, **Mixed Doubles**, **Women’s Doubles** or **Open** under **Division**. Your teammate covers the net when you attack from the back and defends beside you after a lift.
-- **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes or footwork. Each drill has three speeds.
+- **[Training](docs/training.md)** runs eight feeds of clears, drops, smashes, footwork or dives. Each drill has three speeds.
 - **[World tour](docs/progression.md)** saves after each completed fixture. Reopen the tour to resume the draw. On macOS the season and settings normally live in `~/Library/Application Support/Godot/app_userdata/Smash Hits/` as `tour.json` and `settings.cfg`.
 - **[Multiplayer](docs/network.md)** supports private singles and doubles rooms with two to four players. On Mac, [Two keyboards](docs/network.md#two-keyboards-on-mac) lets both players use WASD and identical shot keys. Singles and doubles support a shared keyboard. Singles also supports a private LAN on Mac. Online rooms use secure WebSockets. LAN games use unencrypted TCP.
 

@@ -34,7 +34,7 @@ tools/macos/build.sh portable
 
 Use the standard export templates matching the editor from the [official Godot 4.8 stable archive](https://godotengine.org/download/archive/4.8-stable/). For this version, the script expects `~/Library/Application Support/Godot/export_templates/4.8.stable/macos.zip`. It copies the template into a temporary build environment and invokes `--export-release` with the [macOS preset](../export_presets.cfg). An optional second argument selects a new output path just as for the local app.
 
-The script installs and downloads nothing. The development bundle identifier is `local.smashhits.game`, version 0.1.0, build 1. The portable build uses Godot's ad hoc signature for local testing. No developer account, distribution certificate or notarization service is used.
+The script installs and downloads nothing. The development bundle identifier is `local.smashhits.game`, version 1.0.0, build 2. The portable build uses Godot's ad hoc signature for local testing. No developer account, distribution certificate or notarization service is used.
 
 ## Godot notices
 

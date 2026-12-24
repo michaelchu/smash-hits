@@ -89,10 +89,11 @@ static func draw(c: Canvas, browser: bool, swapped: bool, partners: bool) -> voi
 	for i in ACTIONS.size():
 		_row(c, LABELS[i], shot_keys(ACTIONS[i]), 352 + i * 36, tints)
 	c.label("Hold Shift for small steps. Release to run and auto-sprint.", 80, 608, 17, Canvas.MINT)
-	c.block(80, 635, 638, 1, Canvas.LINE)
-	c.label("Tap serve for a flick. Hold for 0.5 seconds for a high serve.", 80, 665, 17)
-	c.label("Hold a shot to aim. Release when the cue turns green.", 80, 691, 17)
-	c.label("For a jump smash, stop in the ring and smash near the peak.", 80, 717, 17)
+	c.block(80, 623, 638, 1, Canvas.LINE)
+	c.label("Tap serve for a flick. Hold for 0.5 seconds for a high serve.", 80, 647, 17)
+	c.label("Hold a shot to aim. Release when the cue turns green.", 80, 670, 17)
+	c.label("For a jump smash, stop in the ring and smash near the peak.", 80, 693, 17)
+	c.label("Dive toward a low shuttle beyond lunge range. Tap auto hit as you move.", 80, 716, 17)
 	c.block(768, 132, 458, 602, Canvas.NAVY)
 	c.block(768, 132, 458, 3, Canvas.GOLD)
 	_group(
