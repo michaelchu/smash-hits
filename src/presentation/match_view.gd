@@ -120,7 +120,7 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		if frame.doubles:
 			_actors._ally.sync(frame.ally, bird, frame.velocity, delta, frame.ally_pose)
 			_actors._rival.sync(frame.rival, bird, frame.velocity, delta, frame.rival_pose)
-	target.visible = frame.drill >= 0 and frame.summary.is_empty()
+	target.visible = frame.drill >= 0 and frame.radius > 0 and frame.summary.is_empty()
 	if target.visible:
 		target.position = frame.target + Vector3.UP * 0.017
 		target.scale = Vector3.ONE * frame.radius

@@ -189,7 +189,8 @@ static func _state_tag(game: Simulation) -> int:
 				feet.plant_speed,
 				feet.return_center,
 				feet.low_forecourt,
-				feet.lunge
+				feet.lunge,
+				feet.diving
 			]
 		)
 	# Zero denotes a frame without a comparison.

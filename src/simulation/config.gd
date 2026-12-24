@@ -103,6 +103,12 @@ const INTERVAL := 1.0 / RATE
 @export var side_runoff := 0.35
 @export var back_runoff := 0.60
 @export var net_standoff := 0.40
+@export var dive_distance := 0.75
+@export var dive_height := 1.10
+@export var dive_duration := 0.27
+@export var dive_speed := 8.5
+@export var dive_cost := 0.20
+@export var dive_recovery := 0.95
 @export var lunge_height := 1.75
 @export var lunge_distance := 0.65
 @export var lunge_duration := 0.16
@@ -242,6 +248,10 @@ const INTERVAL := 1.0 / RATE
 @export var attack_cap := 1.22
 
 @export_group("Training")
+@export var practice_dive_origin := Vector3(2.4, 2.65, -4)
+@export var practice_dive_depth := 4.9
+@export var practice_dive_feed := Vector2(5.9, 0.6)
+@export var practice_dive_window := Vector2(0.18, 0.33)
 @export var practice_radius := 0.70
 @export var practice_feed_offset := 0.6
 @export var practice_clean_quality := 0.88

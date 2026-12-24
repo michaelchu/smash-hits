@@ -38,6 +38,7 @@ var _wind := 0.0
 var _drive := 0.0
 var _air := 0.0
 var _scissor := 0.0
+var _dive := 0.0
 var _landing := 0.0
 
 
@@ -64,6 +65,7 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	_delta = 0.0 if reset else delta
 	var shuttle := court * (bird - anchor)
 	var speed := court * pose.velocity
+	_dive = pose.dive
 	var reach := court * pose.lunge
 	var incoming := (court * flight).z > 0.0
 	if reset:
@@ -246,6 +248,10 @@ func _torso(
 	# against the chase. Preserve the heading while retaining both tilts.
 	if _steps.spinning and _steps.spin_direction == _hand:
 		body = Basis(Vector3.UP, turn - atan2(body.z.x, body.z.z)) * body
+	if pose.dive > 0:
+		var facing := Basis.looking_at(reach.normalized(), Vector3.UP)
+		body = body.slerp(facing * Basis(Vector3.RIGHT, -1.42), pose.dive)
+		hips = hips.lerp(Vector3.UP * 0.19, pose.dive)
 	if _delta > 0.0:
 		var blend := 1.0 - exp(-30.0 * _delta)
 		body = kit.torso.basis.slerp(body, blend)
@@ -378,6 +384,13 @@ func _leg(
 		forward = forward.lerp(Vector3.FORWARD, 0.65 * _steps.advance)
 	if lead:
 		forward = forward.lerp(reach.normalized(), reach.length() * 0.7)
+	if _dive > 0:
+		var trail := (
+			hip - reach.normalized() * 0.85 + Vector3.UP.cross(reach.normalized()) * side * 0.12
+		)
+		trail.y = ANKLE
+		foot = foot.lerp(trail, _dive)
+		forward = forward.lerp(Vector3.DOWN, _dive)
 	var knee := _joint(hip, foot, forward, LEG, LEG)
 	_limb(kit.thighs[i], hip, knee)
 	_limb(kit.calves[i], knee, foot)

@@ -10,6 +10,9 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | Drops | K | Land a soft shot just beyond the net. |
 | Smashes | L | High lifts alternate between the back-left and back-right corners, starting left. Move back with S + A or S + D, then tap L inside the circle and aim down the line. |
 | Footwork | A or D, then J | Move to each wide feed and brake. Tap J with the opposite direction to clear diagonally. |
+| Dives | A + Space or D + Space | Block a wide smash back into the court while diving. |
+
+In **Dives**, start at 50% practice speed. Press Space once to start, then release it. Stay centred until **NOW** and tap the displayed direction and Space together. The first smash goes left, then the sides alternate. Each feed resets your position. Only an in-bounds diving block scores. The summary shows saves and total contacts. There is no placement ring or movement circle for this drill.
 
 In **Smashes**, press L while running inside the circle to plant your feet. **Get set** means you can prepare a charge. Tap or release L on **NOW · Jump smash** as the shuttle approaches its peak. Release S and aim with A or D for a straight smash. **Ground smash** means the jump window has closed and you can still swing from the floor. Either smash can score.
 
@@ -17,7 +20,7 @@ The first three drills start each feed at centre court. Footwork carries your po
 
 ## Reading your results
 
-Each requested stroke that lands in bounds within 70 cm of the target centre earns one point. A set is worth eight points. The other counts help identify what to work on.
+In the four placement drills, each requested stroke that lands in bounds within 70 cm of the target centre earns one point. A set is worth eight points. The other counts help identify what to work on.
 
 - **Hits** count every racket contact, including a shot that hits the net or goes out.
 - **On time** counts high contacts. The default threshold is 1.95 m for clears, drops and footwork, and 2.25 m for smashes. The deeper lift descends faster, so the smash drill allows an extra 5 cm of descent for an on-time contact.

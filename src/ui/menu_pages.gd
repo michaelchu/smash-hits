@@ -23,6 +23,7 @@ const DRILL_TIPS := [
 	"Bring the shuttle down near the net with K.",
 	"Move to alternating back corners and smash with L.",
 	"Move side to side and clear diagonally with J.",
+	"Stay centred. Tap A or D with Space on NOW to dive.",
 ]
 
 
@@ -68,7 +69,7 @@ static func branch(menu: Menu, page: StringName, focus := 0) -> void:
 				[
 					Menu.Entry.new(&"free", "Free rally", "Singles or doubles without scoring"),
 					Menu.Entry.new(
-						&"training", "Training drills", "Clears, drops, smashes and footwork"
+						&"training", "Training drills", "Clears, drops, smashes, footwork and dives"
 					)
 				]
 			)
@@ -248,7 +249,11 @@ static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> v
 			Menu.Entry.new(
 				&"drill",
 				Training.LABELS[i],
-				String(Training.STROKES[i]).capitalize(),
+				(
+					"A/D + Space"
+					if i == Training.Drill.DIVE
+					else String(Training.STROKES[i]).capitalize()
+				),
 				DRILL_TIPS[i]
 			)
 		)

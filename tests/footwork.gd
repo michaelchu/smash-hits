@@ -9,6 +9,7 @@ const ORIGIN := Vector3(0, 0, 4.1)
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_dives(check)
 	_retreat(check)
 	_stamina(check)
 	_tired_pace(check)
@@ -405,3 +406,49 @@ func _sprint_chase(check: Callable) -> void:
 			game.strokes == 2 and game.bird.z < 0,
 			"A forward tap picks up the drop with sprint = %s" % sprint
 		)
+
+
+func _dives(check: Callable) -> void:
+	var game := Match.new()
+	game.cpu_enabled = false
+	game.human = ORIGIN
+	game.bird = Vector3(2.4, 2.65, -4)
+	game.hit(1, 2.4, 5.9, 0.48, &"smash")
+	game.bird = ORIGIN + Vector3(2.4, 0.95, 0)
+	game.velocity = Vector3(0, -2, 1)
+	game.step(DT, Vector2.RIGHT, 0, &"hit")
+	var feet := game.human_feet
+	check.call(feet.diving and is_equal_approx(feet.energy, 0.8), "A wide defensive dive costs 20%")
+	for tick in 24:
+		game.step(DT, Vector2.LEFT, 0, &"")
+	check.call(
+		feet.stroke == &"block" and feet.recovery > 0,
+		"A diving save blocks despite reversed steering"
+	)
+	game.restart()
+	check.call(not feet.diving and feet.recovery == 0, "Restart clears a dive")
+	game.cpu_enabled = true
+	game.cpu = -ORIGIN
+	game.bird = Vector3(2.4, 2.65, 4)
+	game.hit(0, 2.4, 5.9, 0.48, &"smash")
+	game.bird = -ORIGIN + Vector3(2.4, 1.09, 0.35)
+	game.velocity = Vector3(0, -2, -1)
+	for tick in 45:
+		game.step(DT, Vector2.ZERO, 0, &"")
+	check.call(
+		game.cpu_feet.diving and game.cpu_feet.stroke == &"block", "CPU dives for a wide smash"
+	)
+	feet.reset(ORIGIN)
+	var target := ORIGIN + Vector3(2.4, 0.8, 0)
+	feet.prepare(&"hit", 0, target, Vector2.RIGHT)
+	feet.try_dive(target, Vector3.UP, false)
+	check.call(not feet.diving, "Do not dive at a rising shuttle")
+	feet.try_dive(target, Vector3.DOWN, false)
+	_run(feet, Vector2.LEFT, 60)
+	feet.prepare(&"hit", 0, target, Vector2.RIGHT)
+	check.call(
+		feet.diving and feet.swing == &"" and feet.velocity.is_zero_approx(),
+		"Missed dive locks movement and swing"
+	)
+	_run(feet, Vector2.LEFT, 100)
+	check.call(not feet.diving and feet.velocity.x < 0, "Control returns after standing up")

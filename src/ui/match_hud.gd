@@ -190,6 +190,8 @@ func _drill() -> void:
 	if frame.practice_speed < 1.0:
 		label("%d%%" % roundi(frame.practice_speed * 100), 238, 53, 13, GOLD, bold)
 	var count := "1 target" if frame.targets == 1 else "%d targets" % frame.targets
+	if frame.drill == Training.Drill.DIVE:
+		count = "1 save" if frame.targets == 1 else "%d saves" % frame.targets
 	label(count, 42, 89, 23, PAPER, bold)
 	label("%d / %d" % [frame.attempts, Training.TOTAL], 202, 88, 18, SOFT, bold)
 	for i in Training.TOTAL:

@@ -31,6 +31,10 @@ var stroke: StringName = &""
 var stroke_age := INF
 var serve_direction := Vector2.ZERO
 var contact := Vector3.ZERO
+var predicted: Vector3:
+	get:
+		return _end_position
+var diving := false
 var lunge := Vector3.ZERO
 var recovery := 0.0
 var jump_height := 0.0
@@ -97,6 +101,7 @@ func _init(config: Config, court_side: float, speed: float, modifiers: Modifiers
 
 func reset(at: Vector3) -> void:
 	position = at
+	diving = false
 	low_forecourt = false
 	return_center = Vector3.INF
 	velocity = Vector3.ZERO
@@ -125,6 +130,7 @@ func reset(at: Vector3) -> void:
 ## Copy only motion into an independent view-side forecast.
 func copy_motion(other: RefCounted) -> void:
 	cancel_swing()
+	diving = other.diving
 	stats = other.stats
 	_config = stats.motion
 	top_speed = other.top_speed
@@ -208,6 +214,49 @@ func start_lunge(target: Vector3, input: Vector2, defending := false) -> bool:
 	return true
 
 
+func try_dive(bird: Vector3, flight: Vector3, defending: bool) -> void:
+	if (
+		diving
+		or lunging()
+		or airborne()
+		or recovery > 0
+		or energy < _config.dive_cost
+		or top_speed <= 0
+	):
+		return
+	if swing != &"hit" or charge_armed or queue_age >= 0 or flight.y >= 0:
+		return
+	if bird.z * _side <= 0 or bird.y > _config.dive_height or bird.y < _config.pickup_min_height:
+		return
+	var offset := (bird - position).slide(Vector3.UP)
+	var direction := offset.normalized()
+	var lateral := defending and absf(offset.x) >= absf(offset.z)
+	var step := _config.pickup_lunge_distance if pickup else _config.lunge_distance
+	if lateral:
+		step += _config.defense_lunge_distance
+	var gap := offset.length() - _config.reach - step
+	if gap <= 0 or gap > _config.dive_distance or direction.z * _side > 0.0:
+		return
+	if direction.dot(Vector3(approach.x, 0, approach.y)) < 0.5 or velocity.dot(direction) < -1:
+		return
+	# Let a shuttle already closing the gap come into ordinary lunge range.
+	var drift := flight.slide(Vector3.UP)
+	var closest := clampf(
+		-offset.dot(drift) / maxf(0.001, drift.length_squared()),
+		0.0,
+		minf(_config.dive_duration, bird.y / -flight.y)
+	)
+	if (offset + drift * closest).length() <= _config.reach + step:
+		return
+	diving = true
+	_spend(_config.dive_cost)
+	_lunge_direction = Vector3(signf(offset.x), 0, 0) if lateral else direction
+	_lunge_duration = _config.dive_duration
+	_lunge_time = _lunge_duration
+	_swing_time = _lunge_time
+	velocity = _lunge_direction * _config.dive_speed
+
+
 func _recover(seconds: float) -> void:
 	var fatigue := 1.0 - smoothstep(0.0, _config.fatigue_threshold, energy)
 	_recover_seconds = seconds * (1.0 + fatigue * _config.fatigue_recovery)
@@ -288,7 +337,7 @@ func _plant_smash(action: StringName) -> void:
 func begin_charge(
 	move: Vector2, shot: StringName, bird := Vector3.ZERO, incoming: StringName = &""
 ) -> void:
-	if lunging() or charging:
+	if diving or lunging() or charging:
 		return
 	# A low shuttle can fall during a normal key press. Commit now
 	# so holding or releasing the key cannot swing twice.
@@ -345,7 +394,7 @@ func prepare(
 	incoming: StringName = &"",
 	planted := false
 ) -> void:
-	if stroke_age < _config.swing_cooldown or lunging():
+	if diving or stroke_age < _config.swing_cooldown or lunging():
 		return
 	if (
 		action
@@ -452,7 +501,7 @@ func strike(kind: StringName, point: Vector3) -> void:
 	if lunging():
 		_lunge_time = 0.0
 		lunge = _lunge_direction
-		_recover(_config.lunge_recovery)
+		_recover(_config.dive_recovery if diving else _config.lunge_recovery)
 	else:
 		var stretch := smoothstep(_config.reach * 0.55, _config.reach, offset.length())
 		if point.y < _config.lunge_height:
@@ -495,6 +544,10 @@ func preview(input: Vector2, dt: float, sprint: bool = false, fine := false) -> 
 	# Recover from braking during the tap with a quick first step.
 	if pickup and (lunging() or (_sprinting and not braking)):
 		acceleration = _config.pickup_acceleration
+	if diving:
+		_sprinting = false
+		target = _lunge_direction * _config.dive_speed if lunging() else Vector3.ZERO
+		acceleration = _config.braking
 	# No steering in the air.
 	_end_velocity = velocity if airborne() else velocity.move_toward(target, acceleration * dt)
 	_end_position = position + 0.5 * (velocity + _end_velocity) * dt
@@ -526,10 +579,6 @@ func separate(normal: Vector3, distance: float) -> float:
 	return (_end_position - before).dot(normal)
 
 
-func predicted() -> Vector3:
-	return _end_position
-
-
 func commit(fraction: float = 1.0, contacting := false) -> void:
 	position = position.lerp(_end_position, fraction)
 	velocity = velocity.lerp(_end_velocity, fraction)
@@ -556,11 +605,13 @@ func commit(fraction: float = 1.0, contacting := false) -> void:
 		var weight := 1.0 - _lunge_time / _lunge_duration
 		lunge = _lunge_direction * smoothstep(0.0, 1.0, weight)
 		if not lunging():
-			_recover(_config.lunge_recovery)
+			_recover(_config.dive_recovery if diving else _config.lunge_recovery)
 	elif recovery > 0.0:
 		var previous := recovery
 		recovery = maxf(0.0, recovery - dt / _recover_seconds)
 		lunge *= recovery / previous
+		if recovery <= 0:
+			diving = false
 
 	if (
 		swing != &""
@@ -579,3 +630,5 @@ func stop(dt: float) -> void:
 	_lunge_time = 0.0
 	lunge = lunge.move_toward(Vector3.ZERO, 4.0 * dt)
 	recovery = maxf(0.0, recovery - 4.0 * dt)
+	if recovery <= 0:
+		diving = false

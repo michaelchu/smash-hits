@@ -8,6 +8,7 @@ var hand_flags := 0
 var classic_model := -1
 var velocity := Vector3.ZERO
 var lunging := false
+var dive := 0.0
 var lunge := Vector3.ZERO
 var contact := Vector3.ZERO
 var stroke: StringName = &""
@@ -33,6 +34,7 @@ func sync(feet: Footwork, preparing_serve: bool) -> void:
 	velocity = feet.velocity
 	lunging = feet.lunging()
 	lunge = feet.lunge
+	dive = smoothstep(0.0, 0.72, lunge.length()) if feet.diving else 0.0
 	contact = feet.contact
 	stroke = feet.stroke
 	stroke_age = feet.stroke_age

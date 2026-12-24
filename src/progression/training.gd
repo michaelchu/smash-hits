@@ -2,14 +2,14 @@ extends RefCounted
 
 ## Eight feeds on a dedicated singles court. The coach sets the initial
 ## flight and judges the resulting stroke and official landing.
-enum Drill { CLEAR, DROP, SMASH, FOOTWORK }
+enum Drill { CLEAR, DROP, SMASH, FOOTWORK, DIVE }
 
 const Practice := preload("res://src/simulation/practice_court.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Rules := preload("res://src/simulation/rules.gd")
-const LABELS := ["Clears", "Drops", "Smashes", "Footwork"]
+const LABELS := ["Clears", "Drops", "Smashes", "Footwork", "Dives"]
 const TOTAL := 8
-const STROKES := [&"clear", &"drop", &"smash", &"clear"]
+const STROKES := [&"clear", &"drop", &"smash", &"clear", &"hit"]
 const SPEEDS := [1.0, 0.75, 0.5]
 const SPEED_LABELS := ["Full speed", "75%", "50%"]
 
@@ -39,7 +39,7 @@ func _init(game: Simulation, mode: int = Drill.CLEAR, speed_index := 0) -> void:
 	_game = game
 	_court = Practice.new(game)
 	radius = game.config.practice_radius
-	drill = clampi(mode, Drill.CLEAR, Drill.FOOTWORK)
+	drill = clampi(mode, Drill.CLEAR, Drill.DIVE)
 	speed = SPEEDS[clampi(speed_index, 0, SPEEDS.size() - 1)]
 	_timing_height = game.config.smash_height
 	if drill == Drill.SMASH:
@@ -61,6 +61,12 @@ func _set_up(restart_set := false) -> void:
 	_court.prepare_feed(drill == Drill.FOOTWORK, restart_set)
 	var config := _game.config
 	var side := -1.0 if mini(attempts, TOTAL - 1) % 2 == 0 else 1.0
+	if drill == Drill.DIVE:
+		_court.prepare_dive(side)
+		target = _game.bird.slide(Vector3.UP)
+		radius = 0.0
+		_note = "Miss   •   Press direction and Space together on NOW"
+		return
 	var depth := config.clear.x
 	if drill == Drill.DROP:
 		depth = config.drop.x
@@ -75,6 +81,9 @@ func _set_up(restart_set := false) -> void:
 
 func _feed() -> void:
 	var config := _game.config
+	if drill == Drill.DIVE:
+		_court.launch_dive()
+		return
 	if drill == Drill.SMASH:
 		_court.launch_feed(
 			Practice.Feed.new(
@@ -110,7 +119,8 @@ func step(
 		and _game.receiver == Simulation.HUMAN
 		and action in [&"release", &"hit", &"clear", &"drop", &"smash", &"drive", &"slice"]
 	):
-		_note = _miss_hint()
+		if drill != Drill.DIVE:
+			_note = _miss_hint()
 	_input.movement = movement
 	_input.aim = aim
 	_input.action = action
@@ -144,6 +154,15 @@ func _judge() -> void:
 	if feet.stroke == &"":
 		return
 	hits += 1
+	if drill == Drill.DIVE:
+		if not _court.diving_hit:
+			_note = "Stay centred until NOW   •   Try a dive"
+		elif _game.outcome == Rules.Outcome.DOWN:
+			score += 1
+			_note = "Saved!   •   Diving block in"
+		else:
+			_note = "Diving block   •   Aim inside the court"
+		return
 	timed += int(feet.contact.y >= _timing_height)
 	clean += int(feet.quality >= _game.config.practice_clean_quality)
 	var kind := &"smash" if feet.stroke == &"jump_smash" else feet.stroke
@@ -168,20 +187,37 @@ func hint() -> String:
 	actionable = false
 	if complete:
 		return "Set complete   •   Try again"
+	if _started and _game.waiting:
+		return _note
+	if drill == Drill.DIVE:
+		return _dive_hint()
 	var cue := (
 		"%s   •   Aim %s"
 		% [String(STROKES[drill]).capitalize(), "left" if target.x < 0 else "right"]
 	)
 	if not _started:
 		return "Start %d feeds   •   %s" % [TOTAL, cue]
-	if _game.waiting:
-		return _note
 	if _game.receiver == Simulation.CPU:
 		var timing := "On time" if _game.human_feet.contact.y >= _timing_height else "Late"
 		return "%s   •   %d%% quality" % [timing, roundi(_game.human_feet.quality * 100)]
-	if drill == Drill.SMASH:
-		return _smash_hint()
-	return _approach_hint(cue)
+	return _smash_hint() if drill == Drill.SMASH else _approach_hint(cue)
+
+
+func _dive_hint() -> String:
+	if not _started:
+		return "Space to start   •   Stay centred until NOW"
+	if _game.receiver == Simulation.CPU:
+		return "Diving block" if _court.diving_hit else "Contact   •   Try a dive"
+	if _game.human_feet.diving:
+		return "Diving!"
+	var keys := "A + Space" if target.x < 0 else "D + Space"
+	var meter := timing_meter()
+	if meter.x < meter.y:
+		return "Get set   •   " + keys
+	if meter.x > meter.z:
+		return "Late   •   Press earlier next time"
+	actionable = true
+	return "NOW   •   " + keys
 
 
 func _smash_hint() -> String:
@@ -229,6 +265,10 @@ func timing_meter() -> Vector3:
 		return Vector3(-1, 0, 0)
 	if drill == Drill.SMASH:
 		return _jump_meter()
+	if drill == Drill.DIVE:
+		var window := _game.config.practice_dive_window
+		var duration := _game.config.practice_dive_feed.y
+		return Vector3(_game.cpu_feet.stroke_age, window.x, window.y) / duration
 	if _game.velocity.y >= 0:
 		return Vector3(-1, 0, 0)
 	var high := _game.config.max_contact + _game.human_feet.jump_height
@@ -260,6 +300,8 @@ func _jump_meter() -> Vector3:
 
 
 func summary() -> String:
+	if drill == Drill.DIVE:
+		return "%d/%d diving saves   •   %d hits" % [score, TOTAL, hits]
 	return (
 		"%d/%d targets   •   %d hits   •   %d on time   •   %d clean"
 		% [score, TOTAL, hits, timed, clean]

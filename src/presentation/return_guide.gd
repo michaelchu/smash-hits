@@ -62,7 +62,13 @@ func sync(frame: Frame) -> void:
 	if frame.local_second >= 0:
 		side = -1
 		covered = frame.assigned not in [0, frame.local_second]
-	if not enabled or not frame.live or (side >= 0 and frame.receiver != side) or covered:
+	if (
+		frame.drill == Training.Drill.DIVE
+		or not enabled
+		or not frame.live
+		or (side >= 0 and frame.receiver != side)
+		or covered
+	):
 		reset()
 		return
 	var feet := frame.receiver_position()

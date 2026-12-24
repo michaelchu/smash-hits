@@ -31,6 +31,30 @@ func run(check: Callable, _root: Window) -> bool:
 func _play_set(mode: int, hz: int, speed: int) -> bool:
 	var game := Simulation.new()
 	var coach := Training.new(game, mode, speed)
+	if mode == Training.Drill.DIVE:
+		coach.step(DT, Vector2.ZERO, 0, &"serve")
+		for attempt in Training.TOTAL:
+			var side := -1.0 if attempt % 2 == 0 else 1.0
+			var pressed := false
+			for tick in range(10 * hz):
+				var cue := coach.hint()
+				var tap := not pressed and cue.begins_with("NOW")
+				if tap and not cue.contains("A +" if side < 0 else "D +"):
+					return false
+				pressed = pressed or tap
+				coach.step(
+					1.0 / hz,
+					Vector2(side, 0) if tap else Vector2.ZERO,
+					side if tap else 0.0,
+					&"serve" if tap else &""
+				)
+				if coach.attempts > attempt:
+					break
+			if coach.score != attempt + 1:
+				return false
+		coach.restart()
+		coach.step(3.0 / coach.speed, Vector2.ZERO, 0, &"serve")
+		return coach.score == 0 and coach.attempts > 0
 	var elapsed := -1.0
 	var previous := 0
 	var last_side := 0.0

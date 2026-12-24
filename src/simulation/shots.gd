@@ -277,6 +277,9 @@ static func resolve(
 		)
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)
+	if feet.diving:
+		result.kind = &"block" if config.is_attack(incoming) else &"lift"
+		depth_aim = 0.0
 	result.target_x = x
 	# Steering into a rescue also aims toward that sideline. Leave room
 	# for the outward placement error of a stretched defensive return.
@@ -315,6 +318,8 @@ static func resolve(
 			feet.jump_error if result.kind == &"jump_smash" else feet.queue_age
 		)
 	)
+	if feet.diving:
+		penalty += config.fatigue_penalty
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
 	result.backhand = offset.x * signf(point.z) * (-1 if feet.stats.left else 1) < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)

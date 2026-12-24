@@ -297,14 +297,24 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, defendi
 		return
 	var offset := Vector2(bird.x, bird.z) - position
 	var distance := offset.length()
+	var dive := false
 	var lunging := distance > _config.reach
 	if lunging:
 		var step := _config.lunge_distance
 		if defending and absf(offset.x) >= absf(offset.y):
 			step += _config.defense_lunge_distance
-		if distance > _config.reach + step or bird.y > _config.lunge_height:
+		dive = distance > _config.reach + step
+		if (
+			dive
+			and (
+				distance > _config.reach + step + _config.dive_distance
+				or bird.y > _config.dive_height
+				or offset.y < 0
+				or _feet.energy < _config.dive_cost
+			)
+		):
 			return
-		if jump > 0 or velocity.y >= 0.0:
+		if bird.y > _config.lunge_height or jump > 0 or velocity.y >= 0.0:
 			return
 		if _will_enter_reach(offset, bird.y, velocity, defending):
 			return
@@ -314,7 +324,7 @@ func _prepare_swing(position: Vector2, bird: Vector3, velocity: Vector3, defendi
 		Vector3(position.x, 0.0, position.y), bird - Vector3.UP * jump, _config
 	):
 		return
-	if defending and lunging:
+	if dive or (defending and lunging):
 		action = &"hit"
 		planned_shot = &"block"
 		var error := _config.cpu_aim_error[difficulty]

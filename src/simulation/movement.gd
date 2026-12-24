@@ -12,7 +12,7 @@ static func racket_fraction(
 ) -> float:
 	return contact_fraction(
 		feet.position,
-		feet.predicted(),
+		feet.predicted,
 		bird - Vector3.UP * feet.jump_height,
 		end - Vector3.UP * feet.height_after(dt),
 		config.reach,

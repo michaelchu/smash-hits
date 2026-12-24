@@ -413,6 +413,9 @@ func prepare(
 			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
 		elif controllers[id].wants_jump and target.jump_wait(feet) <= dt * 0.5:
 			feet.jump()
+	for id in players.size():
+		if Seats.team_of(id) == team:
+			players[id].try_dive(bird, velocity, _config.is_attack(incoming))
 
 
 func movement(id: int) -> Vector2:
@@ -477,7 +480,9 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 		if feet.swing == &"":
 			continue
 		var minimum := (
-			_config.pickup_min_height if feet.pickup else Shots.minimum(feet.swing, _config)
+			_config.pickup_min_height
+			if feet.pickup or feet.diving
+			else Shots.minimum(feet.swing, _config)
 		)
 		var fraction := Movement.racket_fraction(feet, bird, end, time, minimum, _config)
 		if fraction >= 0 and fraction < first and feet.swing_active_at(time * fraction):
@@ -488,7 +493,7 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 
 func _separate(a: Footwork, b: Footwork) -> void:
 	var before := a.position - b.position
-	var delta := a.predicted() - b.predicted()
+	var delta := a.predicted - b.predicted
 	var gap := _config.teammate_spacing
 	if delta.length_squared() >= gap * gap:
 		# A racket hit can commit just the middle of a glancing pass.
