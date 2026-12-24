@@ -2,6 +2,8 @@
 
 Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
 
+Private invite links skip the intro and Play now button. The browser shows joining progress while the game loads, then connects to the singles match or doubles lobby automatically.
+
 Singles, all four doubles divisions, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
 
 Settings and Tour results belong to the current browser and site address. Check **Settings** for the storage status. Private browsing, storage restrictions, changing domains or clearing site data can affect access to saved progress.

@@ -7,6 +7,10 @@
   <meta name="description" content="Play Smash Hits, a 3D badminton game for your browser. Invite a friend to online singles with a private room code, play on one keyboard, or take on the CPU.">
   <title>Smash Hits · 3D Badminton</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    // Decide before the first paint, even while the deferred engine scripts load.
+    if (location.hash.startsWith("#join/")) document.documentElement.classList.add("invited");
+  </script>
   <link rel="stylesheet" href="styles.css">
   <script defer src="game.config.js"></script>
   <script defer src="game.js"></script>
@@ -44,10 +48,10 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2l14 8-14 8z"/></svg>
             Play now
           </button>
-          <div id="loading" role="status" hidden>
-            <label for="progress" id="state">Loading game</label>
-            <progress id="progress" max="1"></progress>
-          </div>
+        </div>
+        <div id="loading" role="status">
+          <label for="progress" id="state">Joining room…</label>
+          <progress id="progress" max="1"></progress>
         </div>
         <div id="error" role="alert" hidden>
           <h2 id="issue"></h2>

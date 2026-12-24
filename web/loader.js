@@ -2,6 +2,7 @@
   "use strict";
 
   const byId = (id) => document.getElementById(id);
+  const invited = document.documentElement.classList.contains("invited");
   const stage = byId("stage");
   const canvas = byId("canvas");
   const play = byId("play");
@@ -23,6 +24,7 @@
     running = false;
     canvas.tabIndex = -1;
     byId("intro").hidden = true;
+    byId("loading").hidden = true;
     byId("issue").textContent = title;
     byId("reason").textContent = reason;
     byId("error").hidden = false;
@@ -36,13 +38,14 @@
     } else {
       progress.removeAttribute("value");
     }
+    if (invited) return;
     byId("state").textContent = total > 0 && current >= total ? "Opening court…" : "Loading game…";
   }
 
   async function start() {
     play.disabled = true;
     play.hidden = true;
-    byId("loading").hidden = false;
+    if (!invited) byId("state").textContent = "Loading game…";
     try {
       if (typeof Engine === "undefined" || !window.SMASH_CONFIG) {
         throw new Error("Missing Godot runtime or game configuration.");
@@ -71,7 +74,7 @@
     }
   }
 
-  if (location.hash.startsWith("#join/")) {
+  if (invited) {
     start();
   } else {
     play.addEventListener("click", start, { once: true });

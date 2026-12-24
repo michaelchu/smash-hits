@@ -104,7 +104,10 @@ canvas, #cover {
     url("poster.png") right 67% / 140% auto no-repeat,
     var(--navy);
 }
-#intro { transform: translateY(-2cqw); }
+#intro, #loading { transform: translateY(-2cqw); }
+.invited #intro, html:not(.invited) #cover:has(#play:not([hidden])) #loading { display: none; }
+.invited #cover { background: var(--navy); padding: 0; align-items: center; }
+.invited #loading { transform: none; text-align: center; }
 .court {
   font-size: 1.46cqw;
   font-weight: 750;
