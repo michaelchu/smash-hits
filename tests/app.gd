@@ -55,6 +55,10 @@ func run(check: Callable, root: Window) -> bool:
 	check.call(app.menu.page == &"settings", "Open settings during a rally")
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
+	for i in 3:
+		_press(KEY_DOWN)
+		for step in i + 1:
+			_press(KEY_LEFT)
 	_press(KEY_ESCAPE)
 	_press(KEY_ENTER)
 	_press(KEY_H)
@@ -63,6 +67,9 @@ func run(check: Callable, root: Window) -> bool:
 	check.call(
 		(
 			not config.sound
+			and config.effects_volume == 90
+			and config.crowd_volume == 80
+			and config.ui_volume == 70
 			and not config.guide
 			and not court.sound_enabled
 			and not court.view.guide.enabled

@@ -162,7 +162,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			_pause()
 	elif event.is_action_pressed(&"mute"):
-		_toggle(&"sound")
+		_change_setting(&"sound", 1)
 	elif (
 		mode == &"tour"
 		and not court.replay.active
@@ -428,8 +428,8 @@ func _choose(id: StringName, direction: int) -> void:
 			_launch(game, &"dual" if court.dual else &"local")
 		&"settings":
 			Pages.settings(menu, options, 0)
-		&"sound", &"guide":
-			_toggle(id)
+		&"sound", &"guide", &"effects_volume", &"crowd_volume", &"ui_volume":
+			_change_setting(id, direction)
 			Pages.settings(menu, options, menu.selected)
 		&"help":
 			_help_origin = menu.page
@@ -505,11 +505,14 @@ func _exit_tree() -> void:
 
 func _apply_settings() -> void:
 	court.set_sound(options.sound)
+	court.sound.set_levels(
+		options.effects_volume / 100.0, options.crowd_volume / 100.0, options.ui_volume / 100.0
+	)
 	court.view.guide.enabled = options.guide
 
 
-func _toggle(id: StringName) -> void:
-	options.change(id, 1)
+func _change_setting(id: StringName, direction: int) -> void:
+	options.change(id, direction)
 	_apply_settings()
 	_save_options()
 

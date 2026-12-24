@@ -7,7 +7,8 @@ var _strokes := 0
 var _live := false
 var _tape := false
 var _landed := false
-var _strides := Vector2.ZERO
+var _strides := Vector4.ZERO
+var _lunge_speed := -Vector4.ONE
 
 
 func reset() -> void:
@@ -16,7 +17,8 @@ func reset() -> void:
 	_live = false
 	_tape = false
 	_landed = false
-	_strides = Vector2.ZERO
+	_strides = Vector4.ZERO
+	_lunge_speed = -Vector4.ONE
 
 
 func sync(frame: Frame, dt: float) -> void:
@@ -36,16 +38,34 @@ func sync(frame: Frame, dt: float) -> void:
 			net(frame.bird)
 		point_won(frame.server == 0, frame.game_over, frame.winner != -1, frame.strokes)
 	if frame.live:
-		for i in 2:
-			var pose := frame.near_pose if i == 0 else frame.far_pose
-			var speed := pose.velocity.length()
-			if pose.jump_height == 0.0:
-				_strides[i] += speed * dt
-			if _strides[i] >= 1.05:
-				step_at(frame.human if i == 0 else frame.cpu, speed > 4.5)
-				_strides[i] -= 1.05
+		_stride(0, frame.near_pose, frame.human, dt, frame.short_service)
+		_stride(1, frame.far_pose, frame.cpu, dt, frame.short_service)
+		if frame.doubles:
+			_stride(2, frame.ally_pose, frame.ally, dt, frame.short_service)
+			_stride(3, frame.rival_pose, frame.rival, dt, frame.short_service)
 	else:
-		_strides = Vector2.ZERO
+		_strides = Vector4.ZERO
+		_lunge_speed = -Vector4.ONE
 	_live = frame.live
 	_strokes = frame.strokes
 	_tape = frame.clipped
+
+
+func _stride(seat: int, pose: Frame.Pose, point: Vector3, dt: float, net_limit: float) -> void:
+	var speed := pose.velocity.length()
+	# A lunge ends at contact or full extension. Use approach speed before braking.
+	var approach := _lunge_speed[seat]
+	_lunge_speed[seat] = -1.0
+	if pose.jump_height > 0.0:
+		return
+	if pose.lunging:
+		_lunge_speed[seat] = maxf(approach, speed)
+		_strides[seat] = 0.0
+		return
+	if approach >= 0.0:
+		step_at(point, approach, seat, absf(point.z) <= net_limit)
+		return
+	_strides[seat] += speed * dt
+	if _strides[seat] >= COURT.stride_m:
+		step_at(point, speed, seat)
+		_strides[seat] = fmod(_strides[seat], COURT.stride_m)

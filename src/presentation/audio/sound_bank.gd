@@ -2,41 +2,36 @@ extends RefCounted
 
 ## Court samples and procedural cues are prepared once outside the physics loop.
 ## All variations are local to the listener and independent of the match seed.
-const TAKES := {
-	&"touch": 1,
-	&"serve": 1,
-	&"slice": 1,
-	&"drive": 2,
-	&"clear": 2,
-	&"smash": 2,
-	&"floor": 3,
-	&"shoe": 3,
-	&"skid": 1
-}
+const CourtMix := preload("res://src/presentation/audio/court_mix.gd")
+const MIX: CourtMix = preload("res://data/court_mix.tres")
 const RATE := 24000
-const PEAK := 0.84
+const CENTERED := [&"applause", &"ovation", &"select", &"back"]
 var _sounds: Dictionary[StringName, Array] = {}
 var _random := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	_random.seed = 721919
-	for key: StringName in TAKES:
-		for i in TAKES[key]:
-			var file := String(key) + (str(i) if TAKES[key] > 1 else "")
-			_add(key, _sample(file))
-	_add(&"cord", _cord())
-	_add(&"select", _button(true), false)
-	_add(&"back", _button(false), false)
-	_add(&"applause", _applause(false), false)
-	_add(&"ovation", _applause(true), false)
+	for key: StringName in MIX.samples:
+		for file in MIX.samples[key]:
+			_add(key, _sample(file), key not in CENTERED)
+	if not _sounds.has(&"cord"):
+		_add(&"cord", _cord())
+	if not _sounds.has(&"select"):
+		_add(&"select", _button(true), false)
+	if not _sounds.has(&"back"):
+		_add(&"back", _button(false), false)
+	if not _sounds.has(&"applause"):
+		_add(&"applause", _applause(false), false)
+	if not _sounds.has(&"ovation"):
+		_add(&"ovation", _applause(true), false)
 
 
 func stream(key: StringName, pan: int = 0, take := 0) -> AudioStreamWAV:
 	var variants: Array = _sounds[key]
-	if variants.size() == 1:
-		return variants[0]
-	return variants[3 * posmod(take, TAKES.get(key, 1)) + clampi(pan, -1, 1) + 1]
+	if key in CENTERED:
+		return variants[posmod(take, variants.size())]
+	return variants[posmod(3 * take, variants.size()) + clampi(pan, -1, 1) + 1]
 
 
 static func _sample(file: String) -> PackedFloat32Array:
@@ -154,35 +149,26 @@ func _applause(full: bool) -> PackedFloat32Array:
 
 
 func _add(key: StringName, data: PackedFloat32Array, spatial := true) -> void:
-	# Irregular delayed reflections. Filtering attenuates the highest modes
-	# on subsequent bounces, without a scene-wide reverb effect.
-	if key in [&"cord", &"applause", &"ovation"]:
-		for delay: int in [211, -337, 571, -827, 1123]:
-			var filtered := 0.0
-			var feedback := signi(delay) * (0.38 if spatial else 0.24)
-			for i in range(absi(delay), data.size()):
-				filtered += 0.65 * (data[i - absi(delay)] - filtered)
-				data[i] += feedback * filtered
 	var peak := 0.0
 	var dc := 0.0
 	for i in data.size():
 		dc += 0.008 * (data[i] - dc)
 		data[i] = (data[i] - dc) * smoothstep(0, 4, i) * smoothstep(0, 624, data.size() - 1 - i)
 		peak = maxf(peak, absf(data[i]))
-	var scale := 32767.0 * PEAK / maxf(peak, 0.00001)
+	var scale := 32767.0 * MIX.peak / maxf(peak, 0.00001)
 	var variants: Array[AudioStreamWAV] = []
 	for pan in range(-1 if spatial else 0, 2 if spatial else 1):
 		var pcm := PackedByteArray()
 		pcm.resize(data.size() * 4)
-		var left := scale * (0.69 if pan > 0 else 1.0)
-		var right := scale * (0.69 if pan < 0 else 1.0)
+		var left := scale * (MIX.pan_gain if pan > 0 else 1.0)
+		var right := scale * (MIX.pan_gain if pan < 0 else 1.0)
 		var audience := key == &"applause" or key == &"ovation"
 		for i in data.size():
 			# A diffuse audience across both stands, downmixable to mono.
 			var side := 0.0
 			if audience and i >= 447:
-				side = data[i - 447] * 0.32 * smoothstep(0, 624, data.size() - 1 - i)
-			var center := data[i] * (0.68 if audience else 1.0)
+				side = data[i - 447] * MIX.crowd_width * smoothstep(0, 624, data.size() - 1 - i)
+			var center := data[i] * (1.0 - MIX.crowd_width if audience else 1.0)
 			pcm.encode_s16(i * 4, roundi((center + side) * left))
 			pcm.encode_s16(i * 4 + 2, roundi((center - side) * right))
 		var wav := AudioStreamWAV.new()

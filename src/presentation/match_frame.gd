@@ -65,6 +65,7 @@ var speed: int
 var actionable := false
 var hint: String
 var auto_shot: StringName
+var short_service: float
 var hit_window: float
 var result: String
 var history: Array[Vector2i] = []
@@ -188,6 +189,7 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	call_id = -1
 	call_action = &""
 	auto_shot = &""
+	short_service = game.config.short_service
 	hit_window = game.config.swing_window
 	var board := game.board
 	outcome = game.outcome

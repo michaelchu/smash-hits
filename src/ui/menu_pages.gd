@@ -204,6 +204,27 @@ static func settings(menu: Menu, options: Options, selection: int) -> void:
 					&"sound", "Sound", _state(options.sound), "M toggles sound on court.", true
 				),
 				Menu.Entry.new(&"guide", "Return guide", _state(options.guide), tip, true),
+				Menu.Entry.new(
+					&"effects_volume",
+					"Effects",
+					"%d%%" % options.effects_volume,
+					"Rackets, court contact and footsteps.",
+					true
+				),
+				Menu.Entry.new(
+					&"crowd_volume",
+					"Crowd",
+					"%d%%" % options.crowd_volume,
+					"Applause after points and games.",
+					true
+				),
+				Menu.Entry.new(
+					&"ui_volume",
+					"Menu sounds",
+					"%d%%" % options.ui_volume,
+					"Menu selection and back sounds.",
+					true
+				),
 				Menu.Entry.new(&"back", "Back"),
 			],
 			PackedStringArray(),

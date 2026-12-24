@@ -7,6 +7,7 @@ var profile_id := 0
 var hand_flags := 0
 var classic_model := -1
 var velocity := Vector3.ZERO
+var lunging := false
 var lunge := Vector3.ZERO
 var contact := Vector3.ZERO
 var stroke: StringName = &""
@@ -30,6 +31,7 @@ func sync(feet: Footwork, preparing_serve: bool) -> void:
 	profile_id = feet.stats.id
 	hand_flags = feet.stats.choice ^ profile_id
 	velocity = feet.velocity
+	lunging = feet.lunging()
 	lunge = feet.lunge
 	contact = feet.contact
 	stroke = feet.stroke

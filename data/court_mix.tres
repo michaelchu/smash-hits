@@ -1,0 +1,48 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/audio/court_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+samples = Dictionary[StringName, PackedStringArray]({
+&"touch": PackedStringArray("touch"),
+&"serve": PackedStringArray("serve"),
+&"slice": PackedStringArray("slice"),
+&"drive": PackedStringArray("drive0", "drive1"),
+&"clear": PackedStringArray("clear0", "clear1"),
+&"smash": PackedStringArray("smash0", "smash1"),
+&"floor": PackedStringArray("floor0", "floor1", "floor2"),
+&"shoe": PackedStringArray("shoe0", "shoe1", "shoe2"),
+&"quick": PackedStringArray("quick"),
+&"turn": PackedStringArray("turn"),
+&"skid": PackedStringArray("skid"),
+&"applause": PackedStringArray("applause"),
+&"ovation": PackedStringArray("ovation")
+})
+peak = 0.84
+pan_gain = 0.69
+far_gain = 0.72
+pan_threshold = 0.68
+far_distance = 6.7
+crowd_width = 0.32
+gain_variation = Vector2(0.94, 1.0)
+pitch_variation = Vector2(0.973, 1.027)
+floor_gain = 0.05
+net_gain = 0.083
+net_pitch = 0.97
+ui_gain = 0.069
+applause_gain = Vector2(0.033, 0.076)
+applause_strokes = Vector2(2, 12)
+game_gain = 0.082
+match_gain = 0.113
+crowd_pitch = Vector2(0.97, 1.02)
+stride_m = 1.05
+sprint_mps = 4.5
+squeak_mps = Vector2(3.2, 5.5)
+cheer_strokes = 12
+step_gain = 0.003185
+sprint_gain = 0.004976
+net_lunge_gain = Vector2(0.008, 0.0125)
+step_pitch = Vector2(0.95, 1.05)
+floor_pitch = 1.0
+ui_pitch = 1.0

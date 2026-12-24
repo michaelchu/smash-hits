@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/audio/impact_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cues = Dictionary[StringName, StringName]({
+&"net": &"touch",
+&"block": &"serve",
+&"drop": &"serve",
+&"serve": &"serve",
+&"slice": &"slice",
+&"fast_drop": &"slice",
+&"drive": &"drive",
+&"lift": &"clear",
+&"clear": &"clear",
+&"attack_clear": &"clear",
+&"kill": &"smash",
+&"jump_smash": &"smash",
+&"smash": &"smash",
+&"half_smash": &"smash"
+})
+gain_scale = Dictionary[StringName, float]({&"net": 0.64, &"block": 0.64})
+full_power_mps = 82.0
+gain_range = Vector2(0.075, 0.32)
+pitch_range = Vector2(0.94, 1.04)

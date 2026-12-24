@@ -4,6 +4,7 @@ const Selection := preload("res://src/players/selection.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const OPTIONS := [&"sound", &"guide"]
+const VOLUMES := [&"effects_volume", &"crowd_volume", &"ui_volume"]
 const FILE := "user://settings.cfg"
 
 var selection := Selection.new()
@@ -18,6 +19,9 @@ var play_as_woman := false
 var format := Board.Format.CLASSIC
 var style := Tactics.Style.ALL_ROUNDER
 var difficulty := Tactics.Difficulty.NORMAL
+var effects_volume := 100
+var crowd_volume := 100
+var ui_volume := 100
 var sound := true
 var guide := true
 
@@ -29,6 +33,10 @@ func restore(path: String) -> void:
 	if data.load(path) != OK:
 		return
 	selection.read(data)
+	for key: StringName in VOLUMES:
+		var level: Variant = data.get_value("audio", key, 100)
+		if level is int:
+			set(key, clampi(level, 0, 100))
 	for option: StringName in OPTIONS:
 		var value: Variant = data.get_value("display", option, get(option))
 		if value is bool:
@@ -41,6 +49,8 @@ func save(path: String) -> Error:
 	var data := ConfigFile.new()
 	for option: StringName in OPTIONS:
 		data.set_value("display", option, get(option))
+	for key: StringName in VOLUMES:
+		data.set_value("audio", key, get(key))
 	selection.write(data)
 	return data.save(path)
 
@@ -66,5 +76,7 @@ func change(id: StringName, amount: int) -> void:
 		&"style":
 			style = posmod(style + amount, Tactics.STYLES.size()) as Tactics.Style
 		_:
-			if id in OPTIONS:
+			if id in VOLUMES:
+				set(id, clampi(int(get(id)) + amount * 10, 0, 100))
+			elif id in OPTIONS:
 				set(id, not get(id))
