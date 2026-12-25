@@ -14,6 +14,13 @@ const LABELS := [
 	"Slice"
 ]
 
+const TABS := ["Controls", "Shots & timing", "Replay"]
+const SCHEME := Rect2(865, 111, 355, 53)
+var tab := 0
+var shared := false
+var swapped := false
+var partners := false
+
 
 static func shot_keys(action: StringName) -> Array[String]:
 	var one: int = Shared.ACTIONS[0].find_key(action)
@@ -33,114 +40,173 @@ static func _key(c: Canvas, key: String, x: float, y: float, tint: Color) -> voi
 	c.center(key, x, y + 5, 16, tint, c.bold)
 
 
-static func _row(c: Canvas, title: String, keys: Array, y: float, tints: Array[Color]) -> void:
-	c.label(title, 80, y + 6, 18, Canvas.PAPER)
-	_key(c, keys[0], 389, y, Canvas.PAPER)
-	_key(c, keys[1], 546, y, tints[0])
-	_key(c, keys[2], 674, y, tints[1])
+func tab_rect(i: int) -> Rect2:
+	return Rect2(54 + 242 * i, 111, 232, 53)
 
 
-static func _group(c: Canvas, y: float, title: String, rows: Array) -> void:
-	c.label(title, 796, y, 15, Canvas.MINT, c.bold)
-	for pair: Array in rows:
-		y += 37
-		_key(c, pair[0], 856, y, Canvas.PAPER)
-		c.label(pair[1], 937, y + 6, 16, Canvas.PAPER)
+func handle(e: InputEvent) -> bool:
+	if (
+		e.is_action_pressed(&"ui_left")
+		or e.is_action_pressed(&"ui_right")
+		or e.is_action_pressed(&"ui_focus_next")
+		or e.is_action_pressed(&"ui_focus_prev")
+	):
+		var previous := e.is_action_pressed(&"ui_left") or e.is_action_pressed(&"ui_focus_prev")
+		tab = posmod(tab + (-1 if previous else 1), TABS.size())
+		return true
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_C and tab == 0:
+		shared = not shared
+		return true
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		for i in TABS.size():
+			if tab_rect(i).has_point(e.position):
+				tab = i
+				return true
+		if tab == 0 and SCHEME.has_point(e.position):
+			shared = not shared
+			return true
+	return false
 
 
-static func draw(c: Canvas, browser: bool, swapped: bool, partners: bool) -> void:
+func draw(c: Canvas, browser: bool) -> void:
 	c.block(0, 0, c.size.x, c.size.y, Canvas.INK)
-	c.wordmark(54, 50, 19)
-	c.label("How to play", 54, 105, 42, Canvas.PAPER, c.italic)
-	c.label("RETURN RING", 473, 89, 14, Canvas.SOFT, c.bold)
-	var colors := [Canvas.MINT, Canvas.GOLD, Color("ff9759")]
-	for i in 3:
-		var x := 617 + 126 * i
-		c.draw_circle(Vector2(x, 83), 8, colors[i], false, 3, true)
-		c.label(["Attack", "Net shot", "Defense"][i], x + 18, 89, 16, Canvas.PAPER)
-	if OS.is_debug_build():
-		c.label("F8    Tactics overlay", 1055, 110, 14, Canvas.SOFT)
-	c.block(BACK.position.x, BACK.position.y, BACK.size.x, BACK.size.y, Canvas.MINT)
-	c.center("Back     /     Enter", BACK.get_center().x, 67, 17, Canvas.INK, c.bold)
-	c.block(54, 132, 690, 602, Canvas.NAVY)
-	c.block(54, 132, 690, 3, Canvas.MINT)
-	c.label("ON COURT", 80, 187, 15, Canvas.MINT, c.bold)
-	c.center("STANDARD", 389, 187, 15, Canvas.PAPER, c.bold)
-	c.center("SHARED KEYBOARD", 610, 163, 13, Canvas.SOFT, c.bold)
-	var tints: Array[Color] = [Canvas.MINT, Color("81cdff") if partners else Canvas.GOLD]
+	c.wordmark(54, 67, 22)
+	c.label("How to play", 324, 72, 38, Canvas.PAPER, c.italic)
+	c.draw_rect(BACK, Canvas.NAVY)
+	c.center("Back   /   Enter", 1140, 68, 17, Canvas.PAPER, c.bold)
+	for i in TABS.size():
+		var rect := tab_rect(i)
+		c.draw_rect(rect, Canvas.MINT if tab == i else Canvas.NAVY)
+		c.center(
+			TABS[i], rect.get_center().x, 144, 20, Canvas.INK if tab == i else Canvas.PAPER, c.bold
+		)
+	if tab == 0:
+		c.draw_rect(SCHEME, Canvas.NAVY)
+		c.center(
+			"C    Shared keyboard" if shared else "C    Standard controls",
+			1042,
+			144,
+			18,
+			Canvas.MINT,
+			c.bold
+		)
+		_controls(c, browser)
+	elif tab == 1:
+		_panel(
+			c,
+			54,
+			"SERVING & AIM",
+			[
+				["Flick serve", "Tap the serve key."],
+				["High serve", "Hold serve for half a second."],
+				["Short serve", "Use the drop key when serving."],
+				["Aim", "Hold a shot and move to aim. Release on green."]
+			]
+		)
+		_panel(
+			c,
+			650,
+			"RETURN RING",
+			[
+				["Mint    /    Attack", "Stop in the ring and smash near the jump peak."],
+				["Gold    /    Net shot", "Use a drop to keep the shuttle near the net."],
+				["Orange    /    Defense", "Lift or clear to gain time to recover."],
+				["Diving save", "Move toward a low shuttle and tap auto hit."]
+			]
+		)
+	else:
+		_panel(
+			c,
+			54,
+			"INSTANT REPLAY    /    OFFLINE",
+			[
+				["T", "Open or close the replay."],
+				["Pause menu", "Choose Instant replay after play begins."],
+				["P", "Pause or resume playback."],
+				["Space", "Change playback speed."]
+			]
+		)
+		_panel(
+			c,
+			650,
+			"REVIEW A RALLY",
+			[
+				["Left / Right", "Seek through the rally."],
+				["Left / Right while paused", "Step through the action frame by frame."],
+				["C", "Switch camera."],
+				["Esc", "Leave replay."]
+			]
+		)
+	c.label("Left / Right    Change tab", 54, 770, 17, Canvas.SOFT, c.bold)
+	if tab == 0:
+		c.label("C    Switch controls", 422, 770, 17, Canvas.SOFT, c.bold)
+	c.label("Esc    Back", 1103, 770, 17, Canvas.SOFT, c.bold)
+
+
+func _panel(c: Canvas, x: int, title: String, items: Array) -> void:
+	c.block(x, 191, 575, 532, Canvas.NAVY)
+	c.label(title, x + 28, 234, 17, Canvas.MINT, c.bold)
+	for i in items.size():
+		var y := 260 + i * 111
+		c.block(x + 28, y, 519, 1, Canvas.LINE)
+		c.label(items[i][0], x + 28, y + 41, 21, Canvas.PAPER, c.bold)
+		c.label(items[i][1], x + 28, y + 77, 18, Canvas.SOFT)
+
+
+func _controls(c: Canvas, browser: bool) -> void:
+	c.block(54, 191, 575, 532, Canvas.NAVY)
+	c.label("ON COURT", 80, 234, 17, Canvas.MINT, c.bold)
+	var colors: Array[Color] = [Canvas.MINT, Canvas.MINT if partners else Canvas.GOLD]
 	if swapped:
-		tints.reverse()
-	c.center("PLAYER 2" if swapped else "PLAYER 1", 546, 187, 15, tints[0], c.bold)
-	c.center("PLAYER 1" if swapped else "PLAYER 2", 674, 187, 15, tints[1], c.bold)
-	c.block(80, 202, 638, 1, Canvas.LINE)
-	_row(c, "Move and aim", ["WASD", "WASD", "Arrows"], 228, tints)
-	_row(
-		c,
-		"Aim deep / short",
+		colors.reverse()
+	if shared:
+		c.center("PLAYER 2" if swapped else "PLAYER 1", 404, 234, 15, colors[0], c.bold)
+		c.center("PLAYER 1" if swapped else "PLAYER 2", 548, 234, 15, colors[1], c.bold)
+	else:
+		c.center("STANDARD", 514, 234, 16, Canvas.PAPER, c.bold)
+	c.block(80, 253, 520, 1, Canvas.LINE)
+	var keys: Array = [
+		["WASD", "WASD", "Arrows"],
 		[
 			"W / S",
 			"S / W" if swapped and not partners else "W / S",
 			"Up / Down" if partners or swapped else "Down / Up"
 		],
-		270,
-		tints
-	)
-	_row(c, "Fine positioning", ["Shift", "Left Shift", "Right Shift"], 312, tints)
-	for i in ACTIONS.size():
-		_row(c, LABELS[i], shot_keys(ACTIONS[i]), 352 + i * 36, tints)
-	c.label("Hold Shift for small steps. Release to run and auto-sprint.", 80, 608, 17, Canvas.MINT)
-	c.block(80, 623, 638, 1, Canvas.LINE)
-	c.label("Tap serve for a flick. Hold for 0.5 seconds for a high serve.", 80, 647, 17)
-	c.label("Hold a shot to aim. Release when the cue turns green.", 80, 670, 17)
-	c.label("For a jump smash, stop in the ring and smash near the peak.", 80, 693, 17)
-	c.label("Dive toward a low shuttle beyond lunge range. Tap auto hit as you move.", 80, 716, 17)
-	c.block(768, 132, 458, 602, Canvas.NAVY)
-	c.block(768, 132, 458, 3, Canvas.GOLD)
-	_group(
+		["Shift", "Left Shift", "Right Shift"]
+	]
+	for action: StringName in ACTIONS:
+		keys.append(shot_keys(action))
+	var names := ["Move and aim", "Aim deep / short", "Fine positioning"] + LABELS
+	for i in keys.size():
+		var y := 282 + i * 45
+		c.label(names[i], 80, y + 6, 18, Canvas.PAPER)
+		if shared:
+			for side in 2:
+				_key(c, keys[i][side + 1], 404 + side * 144, y, colors[side])
+		else:
+			_key(c, keys[i][0], 514, y, Canvas.PAPER)
+	_panel(
 		c,
-		167,
-		"MATCH",
+		650,
+		"MATCH CONTROLS",
 		[
-			["P / Esc" if browser else "Esc", "Pause or go back"],
-			["M", "Toggle sound"],
-			["R", "Restart a friendly or drill"],
-			["Space", "Receive, continue, drill or rematch"],
-			["Q / E", "Mine / Yours in online doubles"],
+			["P / Esc" if browser else "Esc", "Pause or go back. M toggles sound."],
+			["Space    /    R", "Receive or continue. R restarts a friendly or drill."],
+			[
+				"Shared keyboard" if shared else "Singles friendly    /    Before first serve",
+				(
+					"Use the keys in your column on the left."
+					if shared
+					else "F changes format, V difficulty and C CPU style."
+				)
+			],
+			[
+				"Two keyboards" if shared else "Online doubles    /    Q and E",
+				(
+					"Use standard keys. Aim deep with W near or S far."
+					if shared
+					else "Call Mine or Yours. Use standard controls online."
+				)
+			]
 		]
-	)
-	c.block(796, 382, 402, 1, Canvas.LINE)
-	_group(
-		c,
-		411,
-		"BEFORE FIRST SERVE   /   SINGLES FRIENDLY",
-		[
-			["F / V", "Format / difficulty"],
-			["C", "Default opponent style"],
-		]
-	)
-	c.block(796, 512, 402, 1, Canvas.LINE)
-	_group(
-		c,
-		541,
-		"REPLAY   /   OFFLINE",
-		[
-			["T", "Open or close replay"],
-			["P / Space", "Pause / change speed"],
-			["Left / Right", "Seek or step while paused"],
-			["C / Esc", "Camera / exit replay"],
-		]
-	)
-	c.label(
-		"On separate keyboards, aim deep with W on the near court or S on the far court.",
-		54,
-		760,
-		16,
-		Canvas.SOFT
-	)
-	c.label(
-		"Use standard keys online and on separate keyboards. Pause to replay locally.",
-		54,
-		784,
-		16,
-		Canvas.SOFT
 	)

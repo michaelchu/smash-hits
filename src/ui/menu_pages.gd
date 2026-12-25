@@ -89,8 +89,8 @@ static func branch(menu: Menu, page: StringName, focus := 0) -> void:
 				note = "Keep the shuttle in play. No scoring."
 			items.assign(
 				[
-					Menu.Entry.new(&"singles", "Singles", "1 vs 1"),
-					Menu.Entry.new(&"doubles", "Doubles", "Men’s · Mixed · Women’s · Open")
+					Menu.Entry.new(&"singles", "Singles", "One vs one"),
+					Menu.Entry.new(&"doubles", "Doubles", "Two vs two")
 				]
 			)
 	items.append(Menu.Entry.new(&"back", "Back"))
@@ -119,7 +119,7 @@ static func setup(
 		items[0] = Menu.Entry.new(&"practice_rally", "Start rally")
 		note = "Keep the shuttle in play. No scoring."
 	if doubles:
-		note = "You are Player 1. Your partner is Player 3."
+		note = "You and your partner play on the near side."
 		title = (
 			"Open Doubles"
 			if options.division == Menu.Roster.Pair.OPEN
@@ -128,12 +128,12 @@ static func setup(
 		items.append(lineup_entry(&"lineup", options.division))
 		if options.mixed:
 			if options.play_as_woman:
-				note = "You are Player 3. Your partner is Player 1."
+				note = "You play as the woman on the near side."
 			items.append(
 				Menu.Entry.new(
 					&"play_as_woman",
 					"Play as",
-					"Woman   /   Player 3" if options.play_as_woman else "Man   /   Player 1",
+					"Woman" if options.play_as_woman else "Man",
 					"Both partners rotate. Profiles influence coverage.",
 					true
 				)
@@ -165,7 +165,8 @@ static func setup(
 		Menu.Entry.new(&"difficulty", "Difficulty", Tactics.LEVELS[options.difficulty], hint, true)
 	)
 	var you := Options.Selection.Roster.player(roster[0]).title
-	var rival := Options.Selection.Roster.player(roster[1]).title
+	var cpu: String = Tactics.STYLES[options.style] + " CPU"
+	var rival := Options.Selection.Roster.player(roster[1]).title if first else cpu
 	if not doubles and first:
 		note = "%s   vs   %s" % [you, rival]
 	items.append(Menu.Entry.new(&"back", "Back"))
@@ -174,6 +175,12 @@ static func setup(
 	if doubles:
 		labels = PackedStringArray(["You", "Opponent 1", "Partner", "Opponent 2"])
 	menu.show_cards(roster, labels, options.pairing if doubles else Menu.Roster.Pair.OPEN)
+	menu.cards.rules = "Free rally   ·   No scoring" if free else FORMAT_TIPS[options.format]
+	menu.cards.level = Tactics.LEVELS[options.difficulty]
+	menu.cards.opposition = rival
+	if doubles:
+		var other := Options.Selection.Roster.player(roster[3]).title if second else cpu
+		menu.cards.opposition += "  +  " + other
 
 
 static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
@@ -190,7 +197,7 @@ static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
 
 static func settings(menu: Menu, options: Options, selection: int) -> void:
 	var tip := "Show position, timing and predicted shot."
-	var storage := "Saved on this Mac"
+	var storage := "Saved on this device"
 	if menu.browser:
 		storage = "Saved in this browser" if OS.is_userfs_persistent() else "This session only"
 	(
@@ -203,7 +210,6 @@ static func settings(menu: Menu, options: Options, selection: int) -> void:
 				Menu.Entry.new(
 					&"sound", "Sound", _state(options.sound), "M toggles sound on court.", true
 				),
-				Menu.Entry.new(&"guide", "Return guide", _state(options.guide), tip, true),
 				Menu.Entry.new(
 					&"effects_volume",
 					"Effects",
@@ -225,6 +231,7 @@ static func settings(menu: Menu, options: Options, selection: int) -> void:
 					"Menu selection and back sounds.",
 					true
 				),
+				Menu.Entry.new(&"guide", "Return guide", _state(options.guide), tip, true),
 				Menu.Entry.new(&"back", "Back"),
 			],
 			PackedStringArray(),
@@ -244,18 +251,7 @@ static func help(menu: Menu) -> void:
 static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> void:
 	var rows: Array[Menu.Entry] = []
 	for i in Training.LABELS.size():
-		rows.append(
-			Menu.Entry.new(
-				&"drill",
-				Training.LABELS[i],
-				(
-					"A/D + Space"
-					if i == Training.Drill.DIVE
-					else String(Training.STROKES[i]).capitalize()
-				),
-				DRILL_TIPS[i]
-			)
-		)
+		rows.append(Menu.Entry.new(&"drill", Training.LABELS[i], "", DRILL_TIPS[i]))
 	rows.append(
 		Menu.Entry.new(&"players", "Player profile", Options.Selection.Roster.player(id).title)
 	)
@@ -272,7 +268,7 @@ static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> v
 	menu.show_page(
 		&"training",
 		"Training drills",
-		"Eight feeds. Tap on green to play the shot.",
+		"Choose a drill, then press Space on court to start.",
 		rows,
 		PackedStringArray(),
 		selection

@@ -11,6 +11,7 @@ static func show(menu: Menu, id: int, focus: int) -> void:
 	rows.append(Menu.Entry.new(&"athlete", "Player", athlete.title, athlete.summary, true))
 	rows.append(Menu.Entry.new(&"hand", "Racket hand", Selection.Roster.hand_name(id), "", true))
 	rows.append(Menu.Entry.new(&"confirm_players", "Save player"))
+	rows.append(Menu.Entry.new(&"back", "Cancel"))
 	var note := "Default handling     /     Full rest between rallies"
 	if Selection.Roster.identity(id):
 		note = (

@@ -65,7 +65,9 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if _on_title:
-		var show_player := menu.page != &"four" and menu.cards.ids.is_empty()
+		var show_player := (
+			menu.page not in [&"four", &"training", &"locals"] and menu.cards.ids.is_empty()
+		)
 		_portrait.animate(dt, show_player and menu.tour_panel == null and menu.draw_view == null)
 
 
@@ -180,7 +182,42 @@ func _pause() -> void:
 		)
 		return
 	_playing(false)
+	menu.guide.shared = mode == &"local"
 	Pages.pause(menu, court.replay.count >= 2, mode != &"tour")
+	var board := court.simulation.board
+	var opponent := court.view._hud.opponent
+	if mode in [&"local", &"dual"]:
+		opponent = Lobby.MODES[lobby.local_mode]
+	elif mode == &"tour" and _tour.fixture:
+		opponent = _tour.fixture.opponent
+	elif court.frame.doubles:
+		opponent = "CPU pair"
+	if court.training:
+		menu.subtitle = (
+			"%s    /    %d of %d feeds    /    Score %d"
+			% [
+				Training.LABELS[court.training.drill],
+				court.training.attempts,
+				Training.TOTAL,
+				court.training.score
+			]
+		)
+	elif board.rally_practice:
+		menu.subtitle = (
+			"Free rally    /    %s    /    Best rally %d" % [opponent, court.frame.best_rally]
+		)
+	else:
+		menu.subtitle = (
+			"%s    /    %s    /    Score %d–%d    /    Games %d–%d"
+			% [
+				opponent,
+				Pages.FORMATS[board.format],
+				board.score[0],
+				board.score[1],
+				board.games[0],
+				board.games[1]
+			]
+		)
 
 
 func _resume() -> void:
