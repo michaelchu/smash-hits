@@ -61,6 +61,12 @@ var carried := Vector2.ZERO
 var held_aim := Vector2.ZERO
 # A swipe released before it became a charge still commits its aim and stance.
 var flicked := false
+# Age of a Hit held since before the opponent struck, or infinity.
+var early_press := INF
+# Velocity of an incoming smash. Zero leaves the lunge untimed.
+var threat := Vector3.ZERO
+# A defender still running to a smash that a lunge cannot meet yet.
+var chasing := false
 # Whether the touch stick aims this sample. Only the page label reads it.
 var steering := false
 var swing_aim := 0.0
@@ -209,25 +215,46 @@ func start_lunge(target: Vector3, input: Vector2, defending := false) -> bool:
 	var distance := offset.length()
 	# A committed sideline step carries the body farther. The racket still
 	# has to meet the shuttle within the ordinary swept reach.
-	var lateral := defending and input.x * offset.x > 0.0 and absf(offset.x) >= absf(offset.z)
+	# A smash still in front may pass wide, so judge it by where it crosses.
+	var lateral := (
+		defending
+		and input.x * offset.x > 0.0
+		and (absf(offset.x) >= absf(offset.z) or _passes_wide(target, input))
+	)
 	var extension := _config.defense_lunge_distance if lateral else 0.0
 	var step := _config.pickup_lunge_distance if pickup else _config.lunge_distance + extension
 	if distance <= _config.reach or distance > _config.reach + step:
 		return false
 	var direction := offset / distance
-	if direction.dot(Vector3(input.x, 0, input.y)) < 0.5:
+	if direction.dot(Vector3(input.x, 0, input.y)) < 0.5 or velocity.dot(direction) < -1.0:
 		return false
-	if velocity.dot(direction) < -1.0:
+	# A step taken too soon ends before the shuttle arrives.
+	var duration := _config.lunge_duration + (_config.defense_lunge_time if lateral else 0.0)
+	if lateral and _crossing(target) > duration:
 		return false
 	_spend(_config.lunge_cost)
 	# On a fast sideline return the shuttle travels toward us during the
 	# step. Follow the lane instead of chasing its earlier depth.
 	_lunge_direction = Vector3(signf(offset.x), 0, 0) if lateral else direction
-	_lunge_duration = _config.lunge_duration + (_config.defense_lunge_time if lateral else 0.0)
+	_lunge_duration = duration
 	if pickup:
 		_lunge_duration = _config.pickup_lunge_time
 	_lunge_time = _lunge_duration
 	return true
+
+
+## Seconds until a smash passes level with the player, ignoring its drag.
+func _crossing(bird: Vector3) -> float:
+	var closing := threat.z * _side
+	return maxf(0.0, (position.z - bird.z) * _side / closing) if closing > 0.0 else 0.0
+
+
+## Whether a smash will pass beyond the racket on the side being pushed.
+func _passes_wide(bird: Vector3, move: Vector2) -> bool:
+	if threat == Vector3.ZERO:
+		return false
+	var gap := bird.x + threat.x * _crossing(bird) - position.x
+	return gap * move.x > 0.0 and absf(gap) > _config.reach
 
 
 func try_dive(bird: Vector3, flight: Vector3, defending: bool) -> void:
@@ -299,15 +326,25 @@ func _base_window(incoming: StringName, bird: Vector3, planted: bool) -> float:
 
 ## Extend from the original press, even if the runner only enters lunge
 ## range several ticks later, without restarting the swing clock.
-func try_rescue(bird: Vector3, move: Vector2, incoming: StringName = &"") -> void:
+## A push toward a smash passing wide picks the side to defend, even when the
+## press came early or while running the other way. Other directions only aim.
+func try_rescue(
+	bird: Vector3, move: Vector2, incoming: StringName = &"", push := Vector2.ZERO
+) -> void:
 	if queue_age >= 0.0:
 		return
+	if _passes_wide(bird, push):
+		approach = push
+		move = push
 	# A stopped receiver can still take one step toward a short return.
 	# This never drives a run or reaches across the net.
 	if pickup and move.is_zero_approx() and (bird.z - position.z) * _side < 0.0:
 		move = Vector2(bird.x - position.x, bird.z - position.z).normalized()
 	var defending := _config.is_attack(incoming)
+	# Keep running toward a wide smash until a lunge can meet it.
+	chasing = not lunging() and recovery <= 0.0 and _passes_wide(bird, move)
 	if start_lunge(bird, move, defending) and not pickup:
+		chasing = false
 		var window := _config.defense_rescue_window if defending else _config.rescue_window
 		_swing_time += maxf(0.0, window - tap_window)
 		tap_window = window
@@ -498,6 +535,7 @@ func cancel_swing() -> void:
 	held_aim = Vector2.ZERO
 	flicked = false
 	steering = false
+	chasing = false
 	_swing_time = 0.0
 
 
@@ -684,6 +722,9 @@ func _sync_state() -> Array:
 		stroke,
 		stroke_age,
 		aim_direction,
+		early_press,
+		threat,
+		chasing,
 		swing,
 		swing_aim,
 		swing_depth,

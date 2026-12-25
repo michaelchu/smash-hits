@@ -15,8 +15,14 @@ static func prepare(
 	bird: Vector3,
 	incoming: StringName,
 	dt: float,
-	new_press: bool
+	new_press: bool,
+	flight := Vector3.ZERO
 ) -> void:
+	var smashed := feet.stats.motion.is_smash(incoming)
+	feet.threat = flight if smashed else Vector3.ZERO
+	feet.chasing = false
+	if smashed and new_press:
+		_early_defense(feet, command)
 	# The stick and swipe can change on the release sample itself. Read them
 	# before release_charge commits the shot.
 	var touch := command.gesture != Command.Gesture.NONE
@@ -31,6 +37,21 @@ static func prepare(
 		_touch(feet, command, team)
 	else:
 		_aim(feet, command, team)
+
+
+## A Hit held since just before the smash defends as it is struck. An older one
+## stays spent, so holding Hit all rally cannot defend by itself.
+static func _early_defense(feet: Footwork, command: Command) -> void:
+	if command.action == &"hold" and feet.early_press <= feet.stats.motion.defense_early_press:
+		command.action = &"serve"
+	feet.early_press = INF
+
+
+## Remember a Hit pressed while the shuttle is on its way to the opponent.
+static func watch(feet: Footwork, command: Command, dt: float, new_press: bool) -> void:
+	feet.early_press += dt
+	if new_press and command.action != &"hold":
+		feet.early_press = 0.0 if command.action == &"serve" else INF
 
 
 ## A run carried into a quick swipe keeps going, so a wide shot can still be
@@ -141,9 +162,11 @@ static func _control(
 			feet.release_charge(bird, incoming)
 			if feet.charge_armed:
 				feet.approach = command.movement
+			elif feet.threat != Vector3.ZERO and feet.swing == &"hit":
+				feet.try_rescue(bird, feet.approach, incoming, command.movement)
 		&"", &"hold":
 			if (feet.swing == &"hit" or feet.pickup) and not feet.charge_armed:
-				feet.try_rescue(bird, feet.approach, incoming)
+				feet.try_rescue(bird, feet.approach, incoming, command.movement)
 		_:
 			feet.prepare(command.action, command.aim, bird, command.movement, incoming)
 
@@ -178,5 +201,6 @@ static func _aim(feet: Footwork, command: Command, team: int) -> void:
 		if not jumping or command.aim != 0.0 or command.movement.y != 0.0:
 			feet.swing_aim = command.aim
 			feet.swing_depth = command.depth_aim(team)
-		command.movement = Vector2.ZERO
-		command.sprint = false
+		if not feet.chasing:
+			command.movement = Vector2.ZERO
+			command.sprint = false
