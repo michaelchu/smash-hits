@@ -5,6 +5,8 @@ const Pose := preload("res://src/presentation/player_pose.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 
+var end_fov := 0.0
+var lead_fov := 0.0
 var competition := false
 var drill := -1
 var practice_speed := 1.0

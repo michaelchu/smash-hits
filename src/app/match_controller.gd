@@ -63,8 +63,10 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	_network = NetworkDriver.new()
 	view._hud.stalled = false
 	training = practice
+	view._court.practice_mode(practice != null or game.board.rally_practice)
 	simulation = game
 	_builder = FrameBuilder.new(game, dual != null, swapped_keys)
+	view.camera.flight = Camera.Flight.new(game.config)
 	view.guide.configure(game.config, link.input_delay if link else 0.0)
 	replay.clear()
 	sound.reset()
@@ -96,6 +98,13 @@ func set_sound(enabled: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (
+		event is InputEventKey
+		and event.pressed
+		and not event.echo
+		and (event.keycode == KEY_F6 or event.physical_keycode == KEY_F6)
+	):
+		view._court.cycle()
 	if event.is_action_pressed(&"mute"):
 		set_sound(not sound_enabled)
 		return

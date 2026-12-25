@@ -24,12 +24,27 @@ func run(check: Callable, root: Window) -> bool:
 	check.call(app.menu.page == &"singles", "Keyboard opens singles setup")
 	_press(KEY_DOWN)
 	_press(KEY_LEFT)
+	_press(KEY_DOWN)
+	_press(KEY_LEFT)
+	check.call(app.menu.rows[app.menu.selected].value == "Summit Masters", "Court wraps backward")
+	var arrow := InputEventScreenTouch.new()
+	arrow.pressed = true
+	arrow.position = Vector2(1170, 651)
+	app._input(arrow)
+	check.call(app.menu.venue == 0 and app.menu.cards.seat < 0, "Preview tap wraps to Court 01")
+	var venue_click := InputEventMouseButton.new()
+	venue_click.button_index = MOUSE_BUTTON_LEFT
+	venue_click.pressed = true
+	venue_click.position = Vector2(704, 651)
+	app._input(venue_click)
+	_press(KEY_UP)
 	_press(KEY_UP)
 	_press(KEY_ENTER)
 	check.call(
 		not app.menu.visible and court.simulation.board.target == 11 and court.frame.ready,
 		"Start a Quick match without leaking the menu button"
 	)
+	check.call(court.view._court.venue_name == "SUMMIT", "Start on the previewed court")
 	# Model a delayed network sample with a call and a stroke still queued.
 	court.link = Game.Court.Four.new()
 	court._call = &"mine"

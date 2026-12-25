@@ -11,6 +11,9 @@ const Help := preload("res://src/ui/how_to_play.gd")
 const RoomCard := preload("res://src/ui/room_card.gd")
 const PhoneLayout := preload("res://src/ui/phone_layout.gd")
 const Roster := preload("res://src/players/roster.gd")
+const Hall := preload("res://src/presentation/hall.gd")
+const VENUES := ["Court 01", "Harbor Open", "Summit Masters"]
+const PHOTOS := ["club", "harbor", "summit"]
 const LEFT := 66.0
 const WIDTH := 468.0
 const FIRST := 218.0
@@ -39,6 +42,7 @@ class Entry:
 		adjustable = cycle
 
 
+var venue := 0
 var guide := Help.new()
 var drill_focus := 0
 var draw_view: TourDraw
@@ -65,6 +69,7 @@ var subtitle: String
 var rows: Array[Entry] = []
 var selected := 0
 var details := PackedStringArray()
+var _photos: Dictionary[int, Texture2D] = {}
 var _portraits: Cards.Portraits
 var _veil := GradientTexture2D.new()
 
@@ -463,7 +468,9 @@ func _phone_heading(layout: PhoneLayout) -> void:
 
 
 func _draw_side() -> void:
-	if not cards.ids.is_empty():
+	if _previewing():
+		_draw_venue()
+	elif not cards.ids.is_empty():
 		var row := rows[selected]
 		cards.touch = touch
 		cards.draw(self, row.id, row.title, row.value, row.hint)
@@ -548,7 +555,9 @@ func _draw_footer() -> void:
 		return
 	if touch:
 		var hint := "Tap a menu item to select it"
-		if not cards.ids.is_empty():
+		if _previewing():
+			hint = "Tap the arrows to change courts"
+		elif not cards.ids.is_empty():
 			hint = "Tap a player to show arrows, or tap their racket hand to change it."
 		elif page == &"join_room":
 			hint = "Tap Room code to enter your code, then tap Connect"
@@ -744,7 +753,45 @@ func _ratings() -> void:
 		center(str(rating), LEFT + 425, y, 16, accent, bold)
 
 
+func _previewing() -> bool:
+	return rows[selected].id == &"venue" and cards.seat < 0
+
+
+func _arrow(side: int) -> Vector2:
+	return Vector2(937 + side * 233, 651)
+
+
+func _draw_venue() -> void:
+	if not _photos.has(venue):
+		var path := "res://assets/courts/%s.webp" % PHOTOS[venue]
+		if OS.has_feature("editor") and FileAccess.file_exists(path):
+			var image := Image.new()
+			image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))
+			_photos[venue] = ImageTexture.create_from_image(image)
+		else:
+			_photos[venue] = load(path)
+	block(649, 92, 576, 632, INK)
+	block(649, 92, 576, 4, MINT)
+	label("Court preview", 676, 145, 27, PAPER, bold)
+	label("%02d  /  %02d" % [venue + 1, VENUES.size()], 1120, 143, 17, SOFT, bold)
+	draw_texture(_photos[venue], Vector2(649, 175))
+	center(VENUES[venue], 937, 663, 32, PAPER, italic)
+	for side: int in [-1, 1]:
+		var pos := _arrow(side)
+		draw_circle(pos, 25, NAVY)
+		_chevron(pos.x, pos.y, side, MINT)
+	for i in VENUES.size():
+		draw_circle(Vector2(917 + i * 20, 696), 4, MINT if i == venue else LINE)
+
+
 func _card_input(event: InputEvent) -> bool:
+	if _previewing() and event is InputEventMouseButton:
+		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			for side: int in [-1, 1]:
+				if event.position.distance_to(_arrow(side)) <= 30:
+					chosen.emit(&"venue", side)
+					return true
+		return false
 	if cards.seat < 0 and not rows[selected].adjustable and event.is_action_pressed(&"ui_right"):
 		cards.seat = 0
 		focused.emit()

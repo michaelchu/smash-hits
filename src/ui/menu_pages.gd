@@ -125,7 +125,7 @@ static func setup(
 	menu.trail = "PRACTICE   /   FREE RALLY" if free else "PLAY   /   SINGLE PLAYER"
 	var doubles := mode == &"doubles"
 	var title := "Doubles" if doubles else "Singles"
-	var note := "Choose your opponent and match length"
+	var note := "Choose your court, opponent and match length"
 	var items: Array[Menu.Entry] = [Menu.Entry.new(&"start", "Start match")]
 	if free:
 		items[0] = Menu.Entry.new(&"practice_rally", "Start rally")
@@ -155,6 +155,11 @@ static func setup(
 		items.append(
 			Menu.Entry.new(
 				&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
+			)
+		)
+		items.append(
+			Menu.Entry.new(
+				&"venue", "Court", Menu.VENUES[menu.venue], "Choose the venue for this match.", true
 			)
 		)
 	var first := Menu.Roster.identity(roster[1])
@@ -195,7 +200,7 @@ static func setup(
 		menu.cards.opposition += "  +  " + other
 
 
-static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
+static func pause(menu: Menu, replay: bool, allow_restart: bool, venue: String) -> void:
 	var items: Array[Menu.Entry] = [Menu.Entry.new(&"resume", "Resume")]
 	if replay:
 		items.append(Menu.Entry.new(&"replay", "Instant replay"))
@@ -204,7 +209,7 @@ static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
 	items.append(Menu.Entry.new(&"settings", "Settings"))
 	items.append(Menu.Entry.new(&"help", "How to play"))
 	items.append(Menu.Entry.new(&"home", "Main menu"))
-	menu.show_page(&"pause", "Paused", "COURT 01", items)
+	menu.show_page(&"pause", "Paused   ·   " + venue, "", items)
 
 
 static func settings(menu: Menu, options: Options, selection: int) -> void:
