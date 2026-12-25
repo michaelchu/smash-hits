@@ -5,9 +5,9 @@
   const held = new Map();
   const hit = document.querySelector("#hit");
   let shot;
+  let last;
   let fade;
 
-  // Once a shot is set, the movement stick aims it.
   function steer(aiming) {
     stick.classList.toggle("aiming", aiming);
     stick.firstElementChild.textContent = aiming ? "Aim" : "Move";
@@ -22,10 +22,22 @@
     } else delete hit.dataset.stroke;
   }
 
+  // A quick flick is over before its name can be read. The game can also still
+  // rename the shot from its final swipe.
+  function linger(stroke) {
+    if (stroke) caption(stroke);
+    clearTimeout(fade);
+    fade = setTimeout(() => {
+      last = null;
+      caption("");
+    }, 350);
+  }
+
   function charge(event) {
     // Godot retains this object until release, including a tap between ticks.
     hit.classList.remove("released");
     caption("");
+    last = null;
     shot = {
       startX: event.clientX, startY: event.clientY, radius: hit.offsetWidth * .34,
       x: 0, depth: 0, cancelled: false,
@@ -36,13 +48,15 @@
         const phase = value >= .95 ? "red" : value >= .7 ? "orange" : value >= .4 ? "yellow" : "mint";
         if (hit.dataset.charge !== phase) hit.dataset.charge = phase;
         hit.classList.toggle("full", value >= 1);
-        if (value > 0) steer(true);
       },
       // Godot names the stroke this press will play, such as Smash.
       set stroke(value) {
-        if (this !== shot) return;
-        caption(value);
-        if (value) steer(true);
+        if (this === shot) caption(value);
+        else if (this === last && value) linger(value);
+      },
+      // The stick aims only while the game says the feet are planted.
+      set steering(value) {
+        if (this === shot) steer(value);
       },
     };
     window.SMASH_HIT = shot;
@@ -89,12 +103,12 @@
     if (hit.dataset.pointer === String(id)) {
       if (event?.type === "pointerup") swipe(event);
       else shot.cancelled = true;
+      last = event?.type === "pointerup" ? shot : null;
       shot = null;
       delete hit.dataset.charge;
       hit.classList.remove("swiping", "full");
       hit.classList.toggle("released", event?.type === "pointerup");
-      // A quick flick is over before its name can be read, so let it linger.
-      if (event?.type === "pointerup") fade = setTimeout(caption, 350, "");
+      if (last) linger();
       else caption("");
       steer(false);
       hit.style.removeProperty("--direction");

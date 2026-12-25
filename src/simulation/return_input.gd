@@ -68,6 +68,7 @@ static func _touch(feet: Footwork, command: Command, team: int) -> void:
 		planted = (
 			jumping or (feet.charging and (chosen or feet.charge_time >= feet.charge_threshold))
 		)
+	feet.steering = planted
 	feet.held_aim = command.movement.sign() if planted else Vector2.ZERO
 	if planted:
 		command.movement = Vector2.ZERO

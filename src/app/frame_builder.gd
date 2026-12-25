@@ -101,6 +101,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		if link and link.side != server:
 			return
 		frame.aiming_serve = true
+		frame.steering = true
 		frame.charge = clampf(
 			(
 				simulation.serve_hold
@@ -129,6 +130,10 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	if simulation.waiting or not _controls.controls_return(side):
 		return
 	var feet := simulation.lineup.players[side]
+	var lead := link.input_delay if link else 0.0
+	# Forecast first, so a fresh swipe is never named after the previous shot.
+	var landing := _charge_forecast.predict(simulation, side, lead)
+	frame.steering = feet.steering
 	if not feet.charging:
 		frame.stroke = _gesture_stroke(feet)
 		return
@@ -139,8 +144,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	frame.charging = true
 	frame.charge_key = _charge_key(feet.charge_shot, _controls.shared_device(side, link))
 	frame.charge = feet.charge_ratio
-	var lead := link.input_delay if link else 0.0
-	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
+	frame.charge_target = landing
 	frame.stroke = _gesture_stroke(feet)
 	var window := feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)
 	frame.charge_ready = (

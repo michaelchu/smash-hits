@@ -8,6 +8,7 @@ const Human := preload("res://src/controllers/human.gd")
 const Practice := preload("res://src/simulation/practice_court.gd")
 const Training := preload("res://src/progression/training.gd")
 const FrameBuilder := preload("res://src/app/frame_builder.gd")
+const MatchFrame := preload("res://src/presentation/match_frame.gd")
 const Touch := Game.Command.Gesture  # gdlint:ignore=constant-name
 const DT := 1.0 / 120.0
 
@@ -304,7 +305,7 @@ func _defense_steering(check: Callable) -> void:
 	var target := Game.new().lineup.target
 	for action: StringName in [&"serve", &"hold"]:
 		var command := Game.Command.new(Vector2.LEFT, -1, action)
-		command.gesture = Touch.HIT
+		command.gesture = Touch.HIT if action == &"serve" else Touch.CLEAR
 		Game.Lineup.ReturnInput.prepare(
 			feet, command, 0, target, Vector3(0, 1, 3), &"smash", DT, true
 		)
@@ -312,6 +313,7 @@ func _defense_steering(check: Callable) -> void:
 			command.movement == Vector2.LEFT and feet.swing_aim == 0.0,
 			"Defending on %s keeps the feet moving" % action
 		)
+		check.call(feet.swing == &"hit" and not feet.steering, "The stick still reads Move")
 
 
 func _labels(check: Callable) -> void:
@@ -333,6 +335,35 @@ func _labels(check: Callable) -> void:
 		game.step(DT, Vector2.ZERO, 0, &"hold", false, false, gesture)
 		var label := builder.capture(replay, null, null, false, true).stroke
 		check.call(label == names[gesture], "Hit shows %s: %s" % [names[gesture], label])
+	_fresh_labels(check)
+
+
+func _show(builder: FrameBuilder, game: Game, action: StringName, touch: Touch) -> MatchFrame:
+	game.step(DT, Vector2.ZERO, 0, action, false, false, touch)
+	return builder.capture(FrameBuilder.Replay.new(), null, null, false, true)
+
+
+# The name follows this press, not the last one, and includes its release.
+func _fresh_labels(check: Callable) -> void:
+	var game := _feed()
+	var feet := game.human_feet
+	feet.position = game.lineup.target.center
+	var builder := FrameBuilder.new(game)
+	_show(builder, game, &"serve", Touch.HIT)
+	for tick in 20:
+		_show(builder, game, &"hold", Touch.CLEAR)
+	feet.cancel_swing()
+	check.call(not _show(builder, game, &"serve", Touch.HIT).steering, "A press still moves")
+	var frame := _show(builder, game, &"hold", Touch.DRIVE)
+	check.call(
+		frame.stroke == "Drive" and frame.steering, "A new swipe is named: %s" % frame.stroke
+	)
+	frame = _show(builder, game, &"release", Touch.DROP)
+	check.call(frame.stroke == "Drop", "A swipe on release is named: %s" % frame.stroke)
+	feet.cancel_swing()
+	_show(builder, game, &"serve", Touch.HIT)
+	frame = _show(builder, game, &"release", Touch.DRIVE)
+	check.call(frame.stroke == "Drive", "A flick between ticks is named: %s" % frame.stroke)
 
 
 # Every placement drill must be passable with a stroke on Hit and aim on the stick.

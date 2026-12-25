@@ -41,7 +41,8 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 	):
 		return Vector3.INF
 	var actual := game.lineup.players[side]
-	if not actual.charging:
+	# A released touch still needs a name for the shot it committed.
+	if not actual.charging and actual.swing != &"hit":
 		return Vector3.INF
 	var feet := _feet[Seats.team_of(side)]
 	feet.copy_motion(actual)

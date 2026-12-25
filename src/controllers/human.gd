@@ -56,20 +56,26 @@ class Buttons:
 
 var _buttons := Buttons.new()
 var _gesture: JavaScriptObject
+# Outlives the press, so a swipe that ends on release still gets its name.
+var _feedback: JavaScriptObject
 var _stroke := Command.Gesture.NONE
 var _shown := ""
+var _steering := false
 
 
 func gesture() -> Command.Gesture:
 	return _stroke
 
 
-func show_charge(amount: float, stroke := "") -> void:
+func show_charge(amount: float, stroke := "", steering := false) -> void:
 	if _gesture:
 		_gesture.power = amount
-		if stroke != _shown:
-			_shown = stroke
-			_gesture.stroke = stroke
+		if steering != _steering:
+			_steering = steering
+			_gesture.steering = steering
+	if _feedback and stroke != _shown:
+		_shown = stroke
+		_feedback.stroke = stroke
 
 
 ## Read a drag measured in button radii. Only its direction matters, and thumbs
@@ -87,6 +93,7 @@ static func swipe(drag: Vector2) -> Command.Gesture:
 func clear() -> void:
 	_buttons.clear()
 	_gesture = null
+	_feedback = null
 	_stroke = Command.Gesture.NONE
 
 
@@ -95,11 +102,14 @@ func capture(event: InputEvent) -> void:
 		if event.is_action_pressed(action):
 			_stroke = Command.Gesture.NONE
 			_gesture = null
+			_feedback = null
 			if action == &"serve" and OS.has_feature("web"):
 				var browser := JavaScriptBridge.get_interface("window")
 				_gesture = browser.SMASH_HIT
+				_feedback = _gesture
 				browser.SMASH_HIT = null
 				_shown = ""
+				_steering = false
 			_buttons.capture(action, true)
 			return
 		if event.is_action_released(action):
@@ -114,6 +124,7 @@ func take_action() -> StringName:
 		if _gesture.cancelled:
 			_buttons.clear()
 			_gesture = null
+			_feedback = null
 			return &""
 		if action == &"release":
 			_gesture = null

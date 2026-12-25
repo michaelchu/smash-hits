@@ -61,6 +61,8 @@ var carried := Vector2.ZERO
 var held_aim := Vector2.ZERO
 # A swipe released before it became a charge still commits its aim and stance.
 var flicked := false
+# Whether the touch stick aims this sample. Only the page label reads it.
+var steering := false
 var swing_aim := 0.0
 var swing_depth := 0.0
 var charging := false
@@ -495,6 +497,7 @@ func cancel_swing() -> void:
 	carried = Vector2.ZERO
 	held_aim = Vector2.ZERO
 	flicked = false
+	steering = false
 	_swing_time = 0.0
 
 
