@@ -280,7 +280,7 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     gap: 5px;
   }
   #pad .thumb {
-    width: min(38vw, calc(clamp(108px, 30vmin, 144px) * var(--thumb-scale, 1)));
+    width: min(38vw, calc(clamp(108px, 30vmin, 144px) * 1.2));
     aspect-ratio: 1;
     border-radius: 50%;
     background: #061729a8;
@@ -304,7 +304,6 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     stroke-width: 1.5;
   }
   #stick {
-    --thumb-scale: 1.2;
     left: max(4vw, env(safe-area-inset-left));
   }
   #stick i {
