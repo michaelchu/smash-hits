@@ -8,6 +8,7 @@ const DT := 1.0 / 120.0
 
 func run(check: Callable, _root: Window) -> bool:
 	_net_kills(check)
+	_midcourt(check)
 	_placement(check)
 	var game := Match.new()
 	var c := game.config
@@ -129,6 +130,52 @@ func _automatic(check: Callable, game: Match) -> void:
 		game.bird.z < 0 and not game.clipped_tape and not game.waiting,
 		"Low late lift clears the tape"
 	)
+
+
+func _midcourt(check: Callable) -> void:
+	for side: float in [1, -1]:
+		var game := Match.new()
+		game.cpu_enabled = false
+		game.waiting = false
+		game.receiver = Match.HUMAN
+		game.human = Vector3(0, 0, 3.8)
+		game.bird = Vector3(side * 0.15, 2.20, 2.8)
+		game.velocity = Vector3(0, -1, 3)
+		var feet := game.human_feet
+		var c := game.config
+		var point := game.bird * Vector3(1, 1, side)
+		var body := game.human * Vector3(1, 1, side)
+		check.call(
+			(
+				Shots.automatic(
+					point - Vector3.UP * 0.06, point.slide(Vector3.UP), Vector3.ZERO, 0, 1, 0, c
+				)
+				== &"drive"
+			),
+			"Drive instead of smashing a marginal reply into the tape"
+		)
+		check.call(
+			Shots.automatic(point, body, Vector3.ZERO, 0, 1, 0, c, &"block") == &"smash",
+			"Put away a floated block from either end"
+		)
+		check.call(
+			Shots.automatic(point, body, Vector3.ZERO, 0, 1, 0.5, c) == &"clear",
+			"Recovery prevents the follow-up smash"
+		)
+		check.call(
+			Shots.resolve(&"hit", 0, game.bird - Vector3.UP, feet, c).kind == &"lift",
+			"Low replies still need lift"
+		)
+		game.step(DT, Vector2.ZERO, 0, &"hit")
+		check.call(feet.stroke == &"smash" and game.velocity.y < 0, "Midcourt Hit attacks downward")
+		for tick in 120:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			if game.waiting:
+				break
+		check.call(
+			game.score == [1, 0] and not game.clipped_tape,
+			"Unopposed midcourt putaway clears the tape and lands in"
+		)
 
 
 func _net_kills(check: Callable) -> void:

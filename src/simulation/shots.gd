@@ -174,22 +174,39 @@ static func automatic(
 	if config.is_smash(incoming) and point.y < config.smash_height:
 		return &"block"
 	var offset := Vector2(point.x - body.x, point.z - body.z)
+	var depth := absf(point.z)
+	var reach := config.reach * config.attack_reach_ratio
+	var putaway := false
+	# A short reply in front allows a compact downward swing. Keep the
+	# normal lateral limit and require more height farther from the net.
 	if (
-		offset.length() > config.reach * config.attack_reach_ratio
-		or velocity.length() > config.human_speed * config.attack_speed_ratio
+		jump == 0.0
+		and depth > config.net_play_depth
+		and depth <= config.putaway_depth
+		and depth <= absf(body.z)
+	):
+		var distance := inverse_lerp(config.net_play_depth, config.putaway_depth, depth)
+		var height := lerpf(config.putaway_height.x, config.putaway_height.y, distance)
+		putaway = (
+			point.y >= height
+			and absf(offset.x) <= reach
+			and offset.length() <= config.reach * config.putaway_reach_ratio
+		)
+	if (
+		velocity.length() > config.human_speed * config.attack_speed_ratio
 		or recovery > 0.0
 		or energy < config.fatigue_threshold
+		or (offset.length() > reach and not putaway)
 	):
 		return &"clear"
 
 	# Deeper smashes need a higher interception to get over the tape.
-	var depth := absf(point.z)
 	var overhead := config.attack_height(point.z) + jump
 	if not config.in_kill_zone(point.z):
 		overhead = maxf(
 			overhead, lerpf(config.smash_height, config.max_contact, depth / config.half_length)
 		)
-	if point.y >= overhead:
+	if putaway or point.y >= overhead:
 		return &"smash"
 	if point.y >= maxf(config.drive_height + jump, config.lift_height):
 		return &"drive"

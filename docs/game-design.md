@@ -25,6 +25,8 @@ Before the first serve of a singles friendly, C cycles through [five opponent st
 
 The legal window rises with your feet. A high shuttle needs a closer approach. Attacking from deep court can still clip the net. Get behind the shuttle, brake and hit from a balanced stance for control. Stretch, late timing, speed, fatigue and recovery affect accuracy. A pulled clear falls short, a rushed drop sits up and a poorly timed smash loses speed.
 
+**Midcourt putaways.** When a block floats back after a smash, step in and tap Space. A balanced player can smash a high reply in front between 2 and 3.5 m from the net. The required height rises from 2.06 to 2.30 m across that zone. You can reach farther forward for this finish, but stretching sideways or still recovering can force a defensive return.
+
 ## Jump smashes
 
 Move inside the return circle under a high clear or lift. Pressing L plants your feet immediately, even during a sprint. A fast approach can cost up to 10 percentage points of shot quality. With Space, allow time to brake. When **JUMP SMASH** appears in gold, tap **L** for a smash or **Space** for Hit. If charging, release the held key. A mint check confirms the jump is queued. Stay in the circle and the player will take off automatically. For both taps and charged shots, WASD aims from the moment the jump is queued until racket contact. You can change direction in the air. Let go of WASD to keep your last aim.

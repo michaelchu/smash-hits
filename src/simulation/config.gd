@@ -144,6 +144,9 @@ const INTERVAL := 1.0 / RATE
 
 @export_group("Contact")
 @export var attack_reach_ratio := 0.65
+@export var putaway_depth := 3.5
+@export var putaway_reach_ratio := 0.85
+@export var putaway_height := Vector2(2.06, 2.30)
 @export var attack_speed_ratio := 0.8
 @export var drive_height := 1.15
 @export var slice_height := 1.8
