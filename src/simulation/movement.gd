@@ -11,7 +11,7 @@ const EPSILON := 0.000001
 static func racket_fraction(
 	feet: Feet, bird: Vector3, end: Vector3, dt: float, action: StringName, config: Config
 ) -> float:
-	var minimum := Shots.minimum(action, config, bird.z)
+	var minimum := Shots.contact_minimum(action, feet, config, bird.z)
 	if feet.pickup or feet.diving:
 		minimum = config.pickup_min_height
 	var fraction := _racket(feet, bird, end, dt, minimum, config)
@@ -20,6 +20,7 @@ static func racket_fraction(
 	if (
 		action == &"smash"
 		and fraction >= 0
+		and minimum > config.min_contact
 		and minimum < config.smash_height
 		and config.attack_height(lerpf(bird.z, end.z, fraction)) > minimum
 	):

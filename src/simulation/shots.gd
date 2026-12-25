@@ -150,6 +150,13 @@ static func minimum(action: StringName, config: Config, z := INF) -> float:
 	return config.min_contact
 
 
+## Humans can salvage a low manual stroke within ordinary racket reach.
+static func contact_minimum(action: StringName, feet: Footwork, config: Config, z: float) -> float:
+	if feet.human_controlled and action in [&"smash", &"drive", &"slice"]:
+		return config.min_contact
+	return minimum(action, config, z)
+
+
 ## Return a request, just like a manual button. Resolve variants (lift,
 ## kill, net, jump smash) only after checking the actual contact.
 static func automatic(
@@ -276,7 +283,12 @@ static func resolve(
 	incoming: StringName = &"",
 	variation := Vector2.ZERO
 ) -> Result:
-	var auto_hit := action == &"hit"
+	var required := minimum(action, config, point.z)
+	var emergency := (
+		contact_minimum(action, feet, config, point.z) < required
+		and point.y - feet.jump_height < required - 0.000001
+	)
+	var auto_hit := action == &"hit" or emergency
 	if auto_hit:
 		action = automatic(
 			point,
@@ -334,6 +346,9 @@ static func resolve(
 	if feet.diving:
 		penalty += config.fatigue_penalty
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
+	if emergency:
+		result.quality *= 1.0 - config.emergency_penalty
+		penalty = 1.0 - result.quality
 	result.backhand = offset.x * signf(point.z) * (-1 if feet.stats.left else 1) < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)
 	result.target_x += (

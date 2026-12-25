@@ -580,7 +580,7 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 				< (
 					config.pickup_min_height
 					if human_feet.pickup
-					else Shots.minimum(swing, config, bird.z)
+					else Shots.contact_minimum(swing, human_feet, config, bird.z)
 				)
 			)
 		)

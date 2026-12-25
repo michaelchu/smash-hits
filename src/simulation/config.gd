@@ -44,6 +44,7 @@ const INTERVAL := 1.0 / RATE
 @export var return_radius := 0.7425
 @export var queue_grace := 0.15
 @export var queue_fade := 0.65
+@export var emergency_penalty := 0.40
 @export var queue_penalty := 0.32
 @export var min_contact := 0.25
 @export var max_contact := 2.65

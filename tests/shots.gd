@@ -59,9 +59,9 @@ func run(check: Callable, _root: Window) -> bool:
 		game.restart()
 		game.receiver = Match.HUMAN
 		game.waiting = false
-		game.bird = game.human + Vector3.UP * 0.8
+		game.bird = game.human + Vector3.UP * 0.18
 		game.step(DT, Vector2.ZERO, 0.0, action)
-		check.call(game.receiver == Match.HUMAN, "%s rejects too-low contact" % action)
+		check.call(game.receiver == Match.HUMAN, "%s cannot rescue below racket reach" % action)
 		game.bird = high
 		game.step(DT, Vector2.ZERO, 0.0, action)
 		check.call(
@@ -153,6 +153,7 @@ func _net_kills(check: Callable) -> void:
 		)
 	# The shuttle rises into reach only after leaving the low kill zone.
 	feet.reset(Vector3(0, 0, 0.8))
+	feet.human_controlled = false
 	feet.preview(Vector2.ZERO, DT)
 	var start := Vector3(0, 1.66, 0.59)
 	var end := Vector3(0, 1.72, 0.63)
@@ -175,7 +176,14 @@ func _net_kills(check: Callable) -> void:
 		game.velocity = Vector3(0, -1, 2)
 		game.step(DT, Vector2.ZERO, 0, &"smash")
 		if contact.y < 1.70 or contact.z > 0.601:
-			check.call(game.strokes == 0, "Low manual kills require both height and proximity")
+			check.call(
+				(
+					game.strokes == 1
+					and game.human_feet.stroke != &"kill"
+					and game.human_feet.quality <= 0.6
+				),
+				"An unavailable kill becomes a pressured return"
+			)
 			continue
 		check.call(
 			game.human_feet.stroke == &"kill" and game.velocity.y < 0, "Manual kill leaves downward"
