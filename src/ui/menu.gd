@@ -265,7 +265,7 @@ func _dispatch(event: InputEvent) -> void:
 			or event is InputEventJoypadMotion
 		):
 			return
-		var action := &"back" if cancel_requested(event) else draw_view.input(event)
+		var action := &"back" if cancel_requested(event) else draw_view.input(event, size)
 		if action:
 			chosen.emit(action, 1)
 		queue_redraw()

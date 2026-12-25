@@ -12,7 +12,6 @@ var auto_shot: StringName
 var hit_window: float
 var pickup: bool
 var hit_only: bool
-var below_smash: bool
 var manual: Dictionary[StringName,StringName] = {}
 var _charge_forecast: ChargeForecast
 var _forecast: Contacts
@@ -32,7 +31,6 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 	hit_window = simulation.config.swing_window
 	pickup = false
 	hit_only = false
-	below_smash = false
 	manual.clear()
 	if player.stroke_age + lead < config.swing_cooldown:
 		return
@@ -90,7 +88,6 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 	hit_only = elapsed > config.swing_window - Simulation.MAX_INTERVAL + Simulation.TIME_EPSILON
 	if hit_only:
 		return
-	below_smash = point.y - jump < config.attack_height(point.z)
 	for action: StringName in STROKES:
 		if point.y - jump >= Shots.minimum(action, config, point.z) - Movement.EPSILON:
 			manual[action] = Shots.classify(action, point, jump, config)

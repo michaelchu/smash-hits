@@ -413,6 +413,18 @@ func _circuit(check: Callable) -> void:
 				)
 				if stage == 0:
 					check.call(tour.skip_event() != OK, "Cannot withdraw after a win")
+				if stage == 1 and event % 6 == 0:
+					var midway := Tour.new(0, path)
+					check.call(
+						(
+							midway.restore() == OK
+							and midway.ranked_ids() == tour.ranked_ids()
+							and midway.ranked_points() == tour.ranked_points()
+							and midway.ranked_ids(true) == tour.ranked_ids(true)
+							and midway.ranked_points(true) == tour.ranked_points(true)
+						),
+						"Restore standings partway through an event"
+					)
 			prizes.append(Tour.Circuit.award(event, 0))
 		prizes.sort()
 		var expected := 0

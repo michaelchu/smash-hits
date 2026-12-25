@@ -8,6 +8,7 @@ const LABELS := ["R64", "R32", "R16", "QF", "SF", "F"]
 const FOOT := [
 	"↑    Match    ↓", "←    Round    →", "Tab  Player", "Enter  Profile", "M  My path", "Esc  Back"
 ]
+const FOOTER := 53.0
 var career: Tour
 var event: int
 var stage: int
@@ -77,7 +78,7 @@ func _profile() -> StringName:
 	return &""
 
 
-func input(e: InputEvent) -> StringName:
+func input(e: InputEvent, area: Vector2) -> StringName:
 	if e is InputEventMouseButton and e.pressed:
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -85,7 +86,7 @@ func input(e: InputEvent) -> StringName:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				move_match(1)
 			MOUSE_BUTTON_LEFT:
-				return _click(e.position)
+				return _click(e.position, area)
 	elif e.is_action_pressed(&"ui_up", true):
 		move_match(-1)
 	elif e.is_action_pressed(&"ui_down", true):
@@ -115,10 +116,11 @@ func _switch() -> void:
 		side = 1 - side
 
 
-func _click(at: Vector2) -> StringName:
-	if at.y >= 747:
-		var item := clampi(int(at.x * 6 / 1280), 0, 5)
-		var delta := -1 if fmod(at.x, 1280.0 / 6) < 640.0 / 6 else 1
+func _click(at: Vector2, area: Vector2) -> StringName:
+	if at.y >= area.y - FOOTER:
+		var width := area.x / FOOT.size()
+		var item := clampi(int(at.x / width), 0, FOOT.size() - 1)
+		var delta := -1 if fmod(at.x, width) < width / 2 else 1
 		match item:
 			0:
 				move_match(delta)
@@ -169,7 +171,7 @@ func _center(col: int, i: int) -> float:
 
 
 func draw(m: Canvas) -> void:
-	m.block(0, 0, 1280, 800, Color("051525ad"))
+	m.block(0, 0, m.size.x, m.size.y, Color("051525ad"))
 	m.wordmark(43, 50, 21)
 	m.label("WORLD TOUR    /    TOURNAMENT DRAW", 288, 49, 15, m.MINT, m.bold)
 	m.label(career.event_title(event), 42, 111, 40, m.PAPER, m.italic)
@@ -192,14 +194,14 @@ func draw(m: Canvas) -> void:
 		m.label("Your path", 1090, 102, 18, m.PAPER, m.bold)
 	for r in range(first, mini(first + 4, rounds)):
 		_column(m, r)
-	m.block(0, 747, 1280, 53, m.INK)
+	m.block(0, m.size.y - FOOTER, m.size.x, FOOTER, m.INK)
 	for j in FOOT.size():
 		var hint: String = FOOT[j]
 		if j == 4 and last_stage < 0:
 			hint = "M  Reset view"
 		if j == 3 and _profile() == &"":
 			hint = "Awaiting players"
-		m.center(hint, (j + 0.5) * 1280 / 6, 780, 17, m.PAPER, m.bold)
+		m.center(hint, (j + 0.5) * m.size.x / FOOT.size(), m.size.y - 20, 17, m.PAPER, m.bold)
 
 
 func _column(m: Canvas, r: int) -> void:

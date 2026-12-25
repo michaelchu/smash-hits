@@ -89,7 +89,6 @@ var launch_speed := 0.0
 var waiting: bool
 var pause: float
 var feedback: String
-var too_low := false
 var outcome := Rules.Outcome.LIVE
 var point_contact := Vector3.ZERO
 var landing: Landing
@@ -110,7 +109,6 @@ var _flight: Flight
 var _contacts: Contacts
 var _controller: Tactics
 var _feedback_time: float
-var _missed: StringName
 var _single := Command.new()
 var _local_inputs: Array[Command] = [null, null, null, null]
 var _pair: Array[Command] = [null, null]
@@ -158,7 +156,6 @@ func reset_point() -> void:
 	waiting = true
 	pause = 0.0
 	feedback = ""
-	too_low = false
 	_feedback_time = 0.0
 	receiver = Seats.opponent_of(server)
 	serving = false
@@ -256,7 +253,6 @@ func hit(
 	waiting = false
 	_feedback_time = 0.0
 	feedback = ""
-	too_low = false
 	clipped_tape = false
 	receiver = Seats.opponent_of(Seats.team_of(player))
 	var target := Vector3(x, 0, depth if Seats.team_of(player) == CPU else -depth)
@@ -342,7 +338,6 @@ func _return_shot(player: int) -> void:
 
 
 func _finish(result: Rules.Outcome) -> void:
-	too_low = false
 	for feet in lineup.players:
 		if feet.charging or feet.charge_armed or feet.queue_age >= 0.0:
 			feet.cancel_swing()
@@ -591,36 +586,20 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 		return
 	# Don't call a buffered tap a miss while it can still connect.
 	if swing != &"":
-		_feedback_time = 0.0
-		var low := (
-			velocity.y <= 0.0
-			and (
-				bird.y - human_feet.jump_height
-				< (
-					config.pickup_min_height
-					if human_feet.pickup
-					else Shots.contact_minimum(swing, human_feet, config, bird.z)
-				)
-			)
-		)
-		if human_feet.swing == &"" or (low and reachable(human)):
-			_feedback_time = 0.4
-			_missed = swing
+		_feedback_time = 0.4 if human_feet.swing == &"" else 0.0
 	_update_feedback()
 
 
 func _update_feedback() -> void:
-	too_low = false
 	if _feedback_time <= 0.0:
 		feedback = ""
 	elif bird.y - human_feet.jump_height > config.max_contact:
 		feedback = "Too early   •   Wait for the shuttle to drop"
 	elif not reachable(human):
 		feedback = "Move closer to the shuttle"
-	elif bird.y - human_feet.jump_height < Shots.minimum(_missed, config, bird.z):
-		too_low = true
-		feedback = "Too low to " + _missed
 	else:
+		# Any shuttle within reach can still be returned, even with a low
+		# manual smash, drive or slice.
 		_feedback_time = 0.0
 		feedback = ""
 
