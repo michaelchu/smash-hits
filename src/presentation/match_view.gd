@@ -1,5 +1,6 @@
 extends Node3D
 
+const Display := preload("res://src/ui/display.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Shuttle := preload("res://src/presentation/shuttle.gd")
 const Art := preload("res://src/presentation/primitives.gd")
@@ -44,6 +45,12 @@ func setup(config: Config) -> void:
 	add_child(guide)
 	guide.setup(config)
 	add_child(_hud)
+
+
+func use_phone_layout(phone: bool) -> void:
+	_hud.phone = phone
+	_hud.touch = Display.is_touch()
+	_hud.queue_redraw()
 
 
 func toggle_tactics(doubles: bool) -> void:

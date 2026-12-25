@@ -42,11 +42,11 @@ func reset(world: Array[int]) -> void:
 		marks.resize(world.size())
 		marks.fill(0)
 		current.append(marks)
-	_recount(world, -1)
+	recount(world, -1)
 
 
 # The old edition expires when its replacement starts scoring, exactly 52 weeks later.
-func _recount(world: Array[int], event: int) -> void:
+func recount(world: Array[int], event: int) -> void:
 	for slot in world.size():
 		var results: Array[int] = []
 		var total := 0
@@ -68,15 +68,13 @@ func _recount(world: Array[int], event: int) -> void:
 	)
 
 
-func finish_round(
-	world: Array[int], event: int, players: Array, winners: Array[int], remaining: int
-) -> void:
+## Record awards only. Call recount() before reading ranks or points.
+func finish_round(event: int, players: Array, winners: Array[int], remaining: int) -> void:
 	for slot: int in players:
 		if slot != BYE:
 			current[event][slot] = award(event, remaining + 1)
 	for slot in winners:
 		current[event][slot] = award(event, remaining)
-	_recount(world, event)
 
 
 func entries(

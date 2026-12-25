@@ -6,6 +6,12 @@ const Roster := preload("res://src/players/roster.gd")
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
 const METRIC := preload("res://src/simulation/match_stats.gd").Metric
+const PHONE_ZOOM := 1.4
+# The full-height results panel has less room to grow.
+const PHONE_RESULT_ZOOM := 1.25
+# Keep the last row above the enlarged prompt.
+const PHONE_RESULT_LIFT := 65.0
+const PHONE_TEXT := 22.0
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 
 var frame: Frame
@@ -21,6 +27,13 @@ var stalled := false
 var local_at := PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 var you_at := Vector2.ZERO
 var call_at := Vector2.ZERO
+var touch := false
+var phone := false:
+	set(value):
+		phone = value
+		legible = PHONE_TEXT if phone else 0.0
+var _zoom := 1.0
+var _area := Vector2.ZERO
 
 
 func sync(current: Frame) -> void:
@@ -31,6 +44,7 @@ func sync(current: Frame) -> void:
 func _draw() -> void:
 	if not frame:
 		return
+	_enlarge(PHONE_ZOOM)
 	var panel_y := 152.0
 	if frame.drill >= 0:
 		_drill()
@@ -45,27 +59,29 @@ func _draw() -> void:
 		_replay()
 		if not frame.live and not frame.hint.is_empty():
 			var width := measure(frame.hint, 18, bold) + 40
-			block((size.x - width) * 0.5, 24, width, 46, PANEL)
-			center(frame.hint, size.x * 0.5, 54, 18, MINT, bold)
+			block((_area.x - width) * 0.5, 24, width, 46, PANEL)
+			center(frame.hint, _area.x * 0.5, 54, 18, MINT, bold)
 		return
 	if not frame.game_over and frame.summary.is_empty():
 		panel_y = _stamina(panel_y)
 	if frame.local_second >= 0 and not frame.game_over:
 		for i in 2:
 			var seat := 0 if i == 0 else frame.local_second
-			var at := local_at[i]
+			var at := local_at[i] / _zoom
 			var tint: Color = Card.COLORS[seat]
 			block(at.x - 17, at.y - 12, 34, 22, PANEL)
 			center("P%d" % (i + 1), at.x, at.y + 5, 14, tint, bold)
 	if frame.network_seat >= 0:
 		_four_overlay(panel_y)
 	if frame.game_over:
+		_enlarge(PHONE_RESULT_ZOOM, PHONE_RESULT_LIFT)
 		_result()
+		_enlarge(PHONE_ZOOM)
 	if stalled:
-		block(size.x * 0.5 - 134, 360, 268, 60, PANEL)
+		block(_area.x * 0.5 - 134, 360, 268, 60, PANEL)
 		center(
 			"Waiting for connection" if frame.network_seat >= 0 else "Waiting for the other player",
-			size.x * 0.5,
+			_area.x * 0.5,
 			397,
 			17,
 			PAPER,
@@ -81,6 +97,12 @@ func _draw() -> void:
 		return
 	if frame.summary.is_empty() and not frame.hint.is_empty() and frame.hint != frame.result:
 		_hint()
+
+
+func _enlarge(zoom: float, lift := 0.0) -> void:
+	_zoom = zoom if phone else 1.0
+	_area = size / _zoom
+	use_layout(Transform2D(0.0, Vector2.ONE * _zoom, 0.0, Vector2(0.0, -lift if phone else 0.0)))
 
 
 func _stamina(y: float) -> float:
@@ -121,21 +143,21 @@ func _four_overlay(y: float) -> void:
 	label(frame.quality, 262 - width, y + 21, 14, SOFT, bold)
 	if frame.game_over:
 		return
-	var triangle := PackedVector2Array(
-		[you_at + Vector2(-9, -11), you_at + Vector2(9, -11), you_at]
-	)
+	var you := you_at / _zoom
+	var triangle := PackedVector2Array([you + Vector2(-9, -11), you + Vector2(9, -11), you])
 	draw_colored_polygon(triangle, tint)
 	triangle.append(triangle[0])
 	draw_polyline(triangle, INK, 2, true)
 	if frame.call_id >= 0 and Seats.team_of(frame.call_id) == frame.network_side:
 		var text := "Mine!" if frame.call_action == &"mine" else "Yours!"
-		block(call_at.x - 41, call_at.y - 49, 82, 32, Card.COLORS[frame.call_id])
-		center(text, call_at.x, call_at.y - 27, 17, INK, bold)
+		var caller := call_at / _zoom
+		block(caller.x - 41, caller.y - 49, 82, 32, Card.COLORS[frame.call_id])
+		center(text, caller.x, caller.y - 27, 17, INK, bold)
 
 
 func _jump_cue() -> void:
 	# Stay with the shot stats so aiming and release cues remain visible.
-	var x := size.x - 256
+	var x := _area.x - 256
 	var y := 112.0
 	var tint := MINT if frame.jump_queued else GOLD
 	block(x, y, 232, 40, PANEL)
@@ -156,15 +178,16 @@ func _charge_cue() -> void:
 	# A screen-space outline keeps the estimate visible over white lines,
 	# through the net and at either end of the court.
 	if charge_point.is_finite():
-		draw_circle(charge_point, 15, INK, false, 6, true)
-		draw_circle(charge_point, 15, tint, false, 3, true)
-		draw_circle(charge_point, 5, INK, true, -1, true)
-		draw_circle(charge_point, 3, tint, true, -1, true)
+		var target := charge_point / _zoom
+		draw_circle(target, 15, INK, false, 6, true)
+		draw_circle(target, 15, tint, false, 3, true)
+		draw_circle(target, 5, INK, true, -1, true)
+		draw_circle(target, 3, tint, true, -1, true)
 	var cue := "RELEASE" if frame.charge_ready else "CHARGING"
 	if not charge_point.is_finite() and not frame.charge_ready:
 		cue = "OUT OF REACH"
-	var x := roundf(size.x * 0.5)
-	var y := size.y - 38
+	var x := roundf(_area.x * 0.5)
+	var y := _area.y - 38
 	if frame.aiming_serve:
 		var message := "High serve" if frame.charge >= 1.0 else "Short serve"
 		if frame.flick_serve:
@@ -199,19 +222,22 @@ func _drill() -> void:
 	if frame.meter.x >= 0 and replay_progress < 0:
 		_meter()
 	if not frame.summary.is_empty():
-		var x := size.x * 0.5
+		var x := _area.x * 0.5
 		block(x - 270, 300, 540, 184 if replay_progress < 0 else 132, PANEL)
 		center("Set complete", x, 355, 34, MINT, italic)
 		center(frame.summary, x, 401, 19, PAPER)
 		if replay_progress < 0:
 			block(x - 245, 425, 490, 1, LINE)
-			center("Space to continue     •     Esc to go back", x, 461, 19, MINT, bold)
+			var prompt := (
+				"Tap HIT to try again" if touch else "Space to continue     •     Esc to go back"
+			)
+			center(prompt, x, 461, 19, MINT, bold)
 
 
 func _meter() -> void:
 	var width := 284.0
-	var x := (size.x - width) * 0.5
-	var y := size.y - 74
+	var x := (_area.x - width) * 0.5
+	var y := _area.y - 74
 	var meter := frame.meter
 	block(x - 5, y - 5, width + 10, 18, PANEL)
 	block(x, y, width, 8, LINE)
@@ -338,8 +364,8 @@ func _pair_score(team: int, x: float, y: float) -> void:
 
 
 func _hint() -> void:
-	var x := 0.5 * size.x
-	var y := size.y - 38
+	var x := 0.5 * _area.x
+	var y := _area.y - 38
 	var width := measure(frame.hint, 18, bold) + 42
 	var side := frame.hint_side()
 	var tint := MINT if side == 0 else GOLD
@@ -357,7 +383,7 @@ func _result_size(text: String) -> int:
 
 
 func _result() -> void:
-	var x := 0.5 * size.x
+	var x := 0.5 * _area.x
 	block(x - 238, 156, 476, 462, PANEL)
 	block(x - 238, 156, 476, 4, MINT if frame.server == 0 else GOLD)
 	center(
@@ -404,15 +430,15 @@ func _marker() -> void:
 	for i in 4:
 		var start := i * PI * 0.5 + 0.16
 		var end := start + PI * 0.5 - 0.32
-		draw_arc(review_point, 17.0, start, end, 16, INK, 6.0, true)
-		draw_arc(review_point, 17.0, start, end, 16, tint, 3.0, true)
+		draw_arc(review_point / _zoom, 17.0, start, end, 16, INK, 6.0, true)
+		draw_arc(review_point / _zoom, 17.0, start, end, 16, tint, 3.0, true)
 
 
 func _replay() -> void:
-	var y := size.y - 67
-	block(0, y, size.x, 67, PANEL)
-	block(0, y, size.x, 3, LINE)
-	block(0, y, size.x * replay_progress, 3, MINT)
+	var y := _area.y - 67
+	block(0, y, _area.x, 67, PANEL)
+	block(0, y, _area.x, 3, LINE)
+	block(0, y, _area.x * replay_progress, 3, MINT)
 	label("REPLAY", 30, y + 45, 22, MINT, italic)
 	label("Paused" if frozen else ("0.5×" if slow else "1×"), 138, y + 44, 18, PAPER, bold)
 	label(angle, 260, y + 44, 17, MINT, bold)

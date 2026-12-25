@@ -12,6 +12,8 @@ For more time, select **Practice speed** before picking a drill. Use the arrow k
 | Footwork | A or D, then J | Move to each wide feed and brake. Tap J with the opposite direction to clear diagonally. |
 | Dives | A + Space or D + Space | Block a wide smash back into the court while diving. |
 
+On a touch screen, swipe up on **Hit** for clears, swipe down for drops and hold for smashes. Swipe toward the ring to aim. For dives, push **Move** and tap **Hit** together.
+
 ## Diving saves
 
 Start **Dives** at 50% speed. Release Space after starting the set. Stay centred until **NOW**, then press **A + Space** for the first smash. The next one comes to your right. Use **D + Space**. The sides alternate and your position resets between feeds.

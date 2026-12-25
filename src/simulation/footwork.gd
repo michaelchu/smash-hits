@@ -2,6 +2,8 @@ extends RefCounted
 
 ## One player's ground movement and stroke history. Both controllers feed
 ## directions into this model. Rendering only reads the committed state.
+enum Intent { ANY, PLACE, SMASH, CLEAR, DROP }
+
 const Modifiers := preload("res://src/players/modifiers.gd")
 const Config := preload("res://src/simulation/config.gd")
 const SPRINT_START := 0.9
@@ -48,6 +50,9 @@ var energy := 1.0
 var quality := 1.0
 var backhand := false
 var swing: StringName = &""
+# Touch narrows what Hit may choose at contact. The swing itself stays Hit, so
+# every gesture keeps the same lunges and timing windows.
+var intent := Intent.ANY
 var swing_aim := 0.0
 var swing_depth := 0.0
 var charging := false
@@ -357,8 +362,8 @@ func begin_charge(
 		return
 	if swing != &"":
 		return
-	# A smash can cross the entire racket during a normal key press.
-	if not wait_for_release and human_controlled and shot == &"hit" and _config.is_smash(incoming):
+	# A smash can cross the entire racket during a normal press.
+	if human_controlled and shot == &"hit" and _config.is_smash(incoming):
 		prepare(shot, 0.0, bird, move, incoming)
 		return
 	_pickup_press = _can_pickup(move, shot, bird, incoming)
@@ -374,6 +379,7 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 		return
 	var shot := charge_shot
 	var depth := swing_depth
+	var gesture := intent
 	var duration := charge_time
 	var planted := duration >= charge_threshold
 	var forward_press := _pickup_press
@@ -384,6 +390,7 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 		return
 	plant_speed = maxf(speed, plant_speed)
 	swing_depth = depth
+	intent = gesture
 	if planted:
 		_pickup_press = forward_press
 		charge_armed = true
@@ -474,6 +481,7 @@ func cancel_swing() -> void:
 	charge_armed = false
 	charge_time = 0.0
 	swing = &""
+	intent = Intent.ANY
 	_swing_time = 0.0
 
 
@@ -661,6 +669,7 @@ func _sync_state() -> Array:
 		swing,
 		swing_aim,
 		swing_depth,
+		intent,
 		charging,
 		charge_shot,
 		charge_time,

@@ -543,6 +543,19 @@ func _international(check: Callable, root: Window) -> void:
 	check.call(
 		draw.first == 2 and draw.stage == 5 and draw.matchup == 0, "Scroll through to the final"
 	)
+	var wide := Vector2(1733, 900)
+	var slot := wide.x / draw.FOOT.size()
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(slot * 1.25, wide.y - 25)
+	draw.input(click, wide)
+	check.call(draw.stage == 4, "Wide footer steps back a round")
+	click.position = Vector2(slot * 4.5, wide.y - 25)
+	draw.input(click, wide)
+	check.call(draw.matchup == original, "Wide footer returns to my path")
+	click.position = Vector2(wide.x - 20, wide.y - 25)
+	check.call(draw.input(click, wide) == &"back", "Wide footer reaches the right edge")
 	_keys(app, [KEY_ESCAPE])
 	app._choose(&"standings", 1)
 	check.call(

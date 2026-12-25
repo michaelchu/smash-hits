@@ -195,6 +195,4 @@ func _stroke_hint(side: int) -> String:
 	else:
 		for action: StringName in _options.manual:
 			options.append(String(_options.manual[action]).capitalize())
-		if not versus and simulation.too_low and _options.below_smash:
-			options.append("•   " + simulation.feedback)
 	return "   ·   ".join(options)

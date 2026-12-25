@@ -5,6 +5,12 @@
   const held = new Map();
   const hit = document.querySelector("#hit");
   let shot;
+  let serving = false;
+
+  function caption(stroke) {
+    hit.querySelector("span").textContent = stroke || (serving ? "Serve" : "Hit");
+    if (stroke) hit.dataset.stroke = stroke; else delete hit.dataset.stroke;
+  }
 
   function charge(event) {
     // Godot retains this object until release, including a tap between ticks.
@@ -20,8 +26,11 @@
         if (hit.dataset.charge !== phase) hit.dataset.charge = phase;
         hit.classList.toggle("full", value >= 1);
       },
+      // Godot names the stroke this press will play, such as Smash.
+      set stroke(value) {
+        if (this === shot) caption(value);
+      },
     };
-    hit.querySelector("small").textContent = "Swipe to aim";
     window.SMASH_HIT = shot;
   }
 
@@ -29,15 +38,12 @@
     if (!shot || hit.dataset.pointer !== String(event.pointerId)) return;
     const x = event.clientX - shot.startX;
     const y = event.clientY - shot.startY;
-    const length = Math.hypot(x, y);
-    const strength = Math.max(0, Math.min(1, (length - 5) / (shot.radius - 5)));
-    shot.x = strength * x / (length || 1);
-    shot.depth = -strength * y / (length || 1);
-    if (hit.classList.contains("aiming") !== (strength > 0)) {
-      hit.classList.toggle("aiming", strength > 0);
-      hit.querySelector("small").textContent = strength ? "Release to hit" : "Swipe to aim";
-    }
-    hit.style.setProperty("--direction", strength ? Math.atan2(x, -y) + "rad" : "0deg");
+    // Send the raw drag. The game decides what counts as a stroke or an aim.
+    shot.x = x / shot.radius;
+    shot.depth = -y / shot.radius;
+    const moved = Math.hypot(x, y) > 5;
+    hit.classList.toggle("aiming", moved);
+    hit.style.setProperty("--direction", moved ? Math.atan2(x, -y) + "rad" : "0deg");
   }
   hit.onpointermove = aim;
 
@@ -73,7 +79,7 @@
       delete hit.dataset.charge;
       hit.classList.remove("aiming", "full");
       hit.classList.toggle("released", event?.type === "pointerup");
-      hit.querySelector("small").textContent = "Hold to charge";
+      caption("");
       hit.style.removeProperty("--direction");
       hit.style.removeProperty("--power");
     }
@@ -140,6 +146,13 @@
   window.addEventListener("blur", reset);
   document.addEventListener("visibilitychange", reset);
   document.addEventListener("fullscreenchange", reset);
+  Object.defineProperty(window, "SMASH_SERVE", {set(value) {
+    serving = value;
+    hit.classList.toggle("serving", value);
+    hit.querySelector("small").textContent = value ? "Hold for high" : "Hold to smash";
+    hit.querySelector(".down").textContent = value ? "Short" : "Drop";
+    if (!shot) caption("");
+  }});
   Object.defineProperty(window, "SMASH_MENU", {set(visible) {
     pad.classList.toggle("playing", !visible);
     queueMicrotask(reset);

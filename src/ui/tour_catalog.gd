@@ -11,6 +11,8 @@ const DIVISIONS := [
 	"Men’s singles", "Women’s singles", "Men’s doubles", "Women’s doubles", "Mixed doubles"
 ]
 const LIMIT := 5
+const COUNTRIES := 6
+const PHONE_LIMIT := 4
 
 var division := 0
 var country := ""
@@ -18,6 +20,10 @@ var query := ""
 var page := 0
 var profile := 0
 var searching := false
+var phone := false
+var limit: int:
+	get:
+		return PHONE_LIMIT if phone else LIMIT
 
 
 static func discipline(id: int) -> int:
@@ -69,10 +75,11 @@ func countries(menu: Menu, focus: int) -> void:
 	codes.sort_custom(
 		func(a: String, b: String) -> bool: return World.COUNTRIES[a][0] < World.COUNTRIES[b][0]
 	)
-	var pages := ceili(float(codes.size()) / 6)
+	var count := PHONE_LIMIT if phone else COUNTRIES
+	var pages := ceili(float(codes.size()) / count)
 	page = posmod(page, pages)
 	var rows: Array[Menu.Entry] = [Menu.Entry.new(&"all_countries", "Show all countries")]
-	for code: String in codes.slice(page * 6, page * 6 + 6):
+	for code: String in codes.slice(page * count, page * count + count):
 		var row := Menu.Entry.new("country_" + code, World.COUNTRIES[code][0], str(counts[code]))
 		row.flag = code
 		rows.append(row)
@@ -119,7 +126,7 @@ func listings(menu: Menu, screen: StringName, career: Tour, focus: int) -> void:
 		):
 			continue
 		ids.append(id)
-	var pages := maxi(1, ceili(float(ids.size()) / LIMIT))
+	var pages := maxi(1, ceili(float(ids.size()) / limit))
 	page = posmod(page, pages)
 	var rows: Array[Menu.Entry] = []
 	if not ranked and not setup:
@@ -152,7 +159,7 @@ func listings(menu: Menu, screen: StringName, career: Tour, focus: int) -> void:
 	else:
 		panel.lines.append("Matching entries|%d" % ids.size())
 		panel.lines.append("Search by name, country or country code")
-	for id in ids.slice(page * LIMIT, page * LIMIT + LIMIT):
+	for id in ids.slice(page * limit, page * limit + limit):
 		var rank_index := table.find(id)
 		var mine: bool = career != null and id == career.athlete
 		var prefix := "★ " if mine else ""

@@ -5,6 +5,7 @@ const ChargeForecast := preload("res://src/simulation/charge_forecast.gd")
 const Keyboard := preload("res://src/controllers/shared_keyboard.gd")
 const Four := preload("res://src/network/four_session.gd")
 const Session := preload("res://src/network/session_base.gd")
+const Feet := preload("res://src/simulation/footwork.gd")
 const Training := preload("res://src/progression/training.gd")
 const Simulation := preload("res://src/simulation/match.gd")
 const Replay := preload("res://src/presentation/replay.gd")
@@ -51,9 +52,33 @@ func capture(
 		frame.attempts = training.attempts
 		frame.targets = training.score
 		frame.summary = training.summary() if training.complete else ""
+	frame.can_serve = _can_serve(training, link)
 	_capture_charge(frame, link)
 	_capture_jump(frame, link)
 	return frame
+
+
+func _can_serve(training: Training, link: Session) -> bool:
+	if training or simulation.board.game_over:
+		return false
+	var ready := simulation.waiting and simulation.pause <= 0.0
+	var aiming := simulation.serve_input != Simulation.ServeInput.LOCKED
+	return (ready or aiming) and simulation.server_id == (link.side if link else Simulation.HUMAN)
+
+
+## Name the stroke for the touch button. The forecast knows whether a held
+## shuttle is still high enough to smash.
+func _gesture_stroke(feet: Feet) -> String:
+	match feet.intent:
+		Feet.Intent.CLEAR:
+			return "Clear"
+		Feet.Intent.DROP:
+			return "Drop"
+		Feet.Intent.SMASH:
+			var kind := _charge_forecast.kind
+			if kind == &"" or simulation.config.is_smash(kind):
+				return "Smash"
+	return ""
 
 
 func _capture_jump(frame: Frame, link: Session) -> void:
@@ -90,10 +115,15 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 			0,
 			1
 		)
+		var short := simulation.serve_short and not simulation.flicking()
+		if short:
+			frame.charge = 0.0
+			frame.stroke = "Short"
+		else:
+			frame.stroke = "Flick" if simulation.flicking() else "High"
 		frame.charging = true
 		frame.charge_key = _charge_key(
-			&"drop" if simulation.serve_short and not simulation.flicking() else &"hit",
-			_controls.shared_device(server, link)
+			&"drop" if short else &"hit", _controls.shared_device(server, link)
 		)
 		frame.charge_target = _charge_forecast.predict(simulation, server)
 		frame.charge_ready = (
@@ -106,15 +136,18 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		return
 	var feet := simulation.lineup.players[side]
 	if not feet.charging:
+		frame.stroke = _gesture_stroke(feet)
 		return
 	frame.swing_pending = true
 	if feet.charge_time < feet.charge_threshold:
+		frame.stroke = _gesture_stroke(feet)
 		return
 	frame.charging = true
 	frame.charge_key = _charge_key(feet.charge_shot, _controls.shared_device(side, link))
 	frame.charge = feet.charge_ratio
 	var lead := link.input_delay if link else 0.0
 	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
+	frame.stroke = _gesture_stroke(feet)
 	var window := feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)
 	frame.charge_ready = (
 		frame.charge_target.is_finite()

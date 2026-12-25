@@ -8,6 +8,17 @@ const LABELS := ["R64", "R32", "R16", "QF", "SF", "F"]
 const FOOT := [
 	"↑    Match    ↓", "←    Round    →", "Tab  Player", "Enter  Profile", "M  My path", "Esc  Back"
 ]
+const PHONE_FOOT := ["↑    Match    ↓", "←    Round    →", "Player", "Profile", "My path", "Back"]
+const FOOTER := 53.0
+# Phones drop the logo line and give its height to the footer buttons.
+const PHONE_LIFT := 44.0
+var phone := false
+var lift: float:
+	get:
+		return PHONE_LIFT if phone else 0.0
+var footer: float:
+	get:
+		return FOOTER + lift
 var career: Tour
 var event: int
 var stage: int
@@ -77,7 +88,7 @@ func _profile() -> StringName:
 	return &""
 
 
-func input(e: InputEvent) -> StringName:
+func input(e: InputEvent, area: Vector2) -> StringName:
 	if e is InputEventMouseButton and e.pressed:
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -85,7 +96,7 @@ func input(e: InputEvent) -> StringName:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				move_match(1)
 			MOUSE_BUTTON_LEFT:
-				return _click(e.position)
+				return _click(e.position, area)
 	elif e.is_action_pressed(&"ui_up", true):
 		move_match(-1)
 	elif e.is_action_pressed(&"ui_down", true):
@@ -115,10 +126,11 @@ func _switch() -> void:
 		side = 1 - side
 
 
-func _click(at: Vector2) -> StringName:
-	if at.y >= 747:
-		var item := clampi(int(at.x * 6 / 1280), 0, 5)
-		var delta := -1 if fmod(at.x, 1280.0 / 6) < 640.0 / 6 else 1
+func _click(at: Vector2, area: Vector2) -> StringName:
+	if at.y >= area.y - footer:
+		var width := area.x / FOOT.size()
+		var item := clampi(int(at.x / width), 0, FOOT.size() - 1)
+		var delta := -1 if fmod(at.x, width) < width / 2 else 1
 		match item:
 			0:
 				move_match(delta)
@@ -132,7 +144,7 @@ func _click(at: Vector2) -> StringName:
 				home()
 			5:
 				return &"back"
-	elif at.y < 68 and at.x >= 950:
+	elif at.y < (90.0 if phone else 68.0) and at.x >= 950:
 		locate(posmod(event + (-1 if at.x < 1095 else 1), career.event_index + 1))
 	else:
 		return _hit_match(at)
@@ -144,7 +156,7 @@ func _hit_match(at: Vector2) -> StringName:
 		var col := r - first
 		if at.x < 43 + 306 * col or at.x > 315 + 306 * col:
 			continue
-		if at.y >= 125 and at.y < 179:
+		if at.y >= 125 - lift and at.y < 179 - lift:
 			move_round(r - stage)
 			break
 		for i in _count(col):
@@ -165,14 +177,15 @@ func _count(col: int) -> int:
 
 
 func _center(col: int, i: int) -> float:
-	return 179 + 560.0 * (i + 0.5) / _count(col)
+	return 179 - lift + 560.0 * (i + 0.5) / _count(col)
 
 
 func draw(m: Canvas) -> void:
-	m.block(0, 0, 1280, 800, Color("051525ad"))
-	m.wordmark(43, 50, 21)
-	m.label("WORLD TOUR    /    TOURNAMENT DRAW", 288, 49, 15, m.MINT, m.bold)
-	m.label(career.event_title(event), 42, 111, 40, m.PAPER, m.italic)
+	m.block(0, 0, m.size.x, m.size.y, Color("051525ad"))
+	if not phone:
+		m.wordmark(43, 50, 21)
+		m.label("WORLD TOUR    /    TOURNAMENT DRAW", 288, 49, 15, m.MINT, m.bold)
+	m.label(career.event_title(event), 42, 111 - lift, 40, m.PAPER, m.italic)
 	m.center(
 		"‹  Q     EVENT %d OF %d     E  ›" % [event + 1, career.event_count],
 		1095,
@@ -186,28 +199,37 @@ func draw(m: Canvas) -> void:
 	m.label(section, 660, 47, 16, m.SOFT, m.bold)
 	var info := career.match_info(event, stage, matchup)
 	var status := "Match %d    /    %s" % [matchup + 1, info.score]
-	m.label(status, 660, 101, PanelView.fit(m, status, 350, 18, m.bold), m.GOLD, m.bold)
+	m.label(
+		status, 660, 101 - lift * 0.5, PanelView.fit(m, status, 350, 18, m.bold), m.GOLD, m.bold
+	)
 	if last_stage >= 0:
-		m.block(1040, 94, 35, 3, m.MINT)
-		m.label("Your path", 1090, 102, 18, m.PAPER, m.bold)
+		m.block(1040, 94 - lift * 0.5, 35, 3, m.MINT)
+		m.label("Your path", 1090, 102 - lift * 0.5, 18, m.PAPER, m.bold)
 	for r in range(first, mini(first + 4, rounds)):
 		_column(m, r)
-	m.block(0, 747, 1280, 53, m.INK)
+	m.block(0, m.size.y - footer, m.size.x, footer, m.INK)
 	for j in FOOT.size():
-		var hint: String = FOOT[j]
+		var hint: String = PHONE_FOOT[j] if phone else FOOT[j]
 		if j == 4 and last_stage < 0:
-			hint = "M  Reset view"
+			hint = "Reset view" if phone else "M  Reset view"
 		if j == 3 and _profile() == &"":
 			hint = "Awaiting players"
-		m.center(hint, (j + 0.5) * 1280 / 6, 780, 17, m.PAPER, m.bold)
+		m.center(
+			hint,
+			(j + 0.5) * m.size.x / FOOT.size(),
+			m.size.y - footer * 0.5 + 6,
+			22 if phone else 17,
+			m.PAPER,
+			m.bold
+		)
 
 
 func _column(m: Canvas, r: int) -> void:
 	var col := r - first
 	var x := 43 + col * 306
 	var ink := Canvas.MINT if r == stage else Canvas.SOFT
-	m.label(Tour.Model.ROUNDS[r + 6 - rounds].to_upper(), x, 156, 17, ink, m.bold)
-	m.block(x, 169, 272, 2, ink if r == stage else Canvas.LINE)
+	m.label(Tour.Model.ROUNDS[r + 6 - rounds].to_upper(), x, 156 - lift, 17, ink, m.bold)
+	m.block(x, 169 - lift, 272, 2, ink if r == stage else Canvas.LINE)
 	for i in _count(col):
 		var index: int = (start >> col) + i
 		var y := _center(col, i)

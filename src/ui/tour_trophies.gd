@@ -59,7 +59,7 @@ func advance(delta: float) -> bool:
 
 
 func draw(canvas: Canvas, selected_row := 0) -> void:
-	canvas.block(601, 198, 617, 517, Canvas.PANEL)
+	canvas.draw_rect(PANEL, Canvas.PANEL)
 	canvas.block(601, 198, 617, 4, Canvas.GOLD)
 	if cups.is_empty():
 		canvas.center("Your first trophy awaits", 909, 443, 29, Canvas.GOLD, canvas.bold)
@@ -115,7 +115,7 @@ func _confetti(canvas: Canvas, special: bool) -> void:
 
 
 func _cup(canvas: Canvas, centre: Vector2, rise: float, accent: Color, special: bool) -> void:
-	canvas.draw_set_transform(centre, 0, Vector2.ONE * (0.65 + 0.35 * rise))
+	canvas.place(centre, 0, 0.65 + 0.35 * rise)
 	for side: int in [-1, 1]:
 		var grip := Vector2(side * 68, -46)
 		canvas.draw_circle(grip, 40, GOLD_DARK, false, 13, true)
@@ -155,4 +155,4 @@ func _cup(canvas: Canvas, centre: Vector2, rise: float, accent: Color, special: 
 	canvas.block(-58, 82, 116, 32, Canvas.LINE)
 	canvas.block(-35, 89, 70, 16, accent)
 	canvas.block(-68, 114, 136, 7, Canvas.GOLD)
-	canvas.draw_set_transform(Vector2.ZERO)
+	canvas.end_place()

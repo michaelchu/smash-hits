@@ -16,6 +16,71 @@ const LABELS := [
 
 const TABS := ["Controls", "Shots & timing", "Replay"]
 const SCHEME := Rect2(865, 111, 355, 53)
+const TOUCH_SIZE := 5
+const TOUCH := [
+	[
+		[
+			"HIT BUTTON",
+			[
+				["Tap", "Place it. A tap never smashes."],
+				["Hold, then release", "Smash a high shuttle."],
+				["Swipe up", "Clear or lift to the back."],
+				["Swipe down", "Drop it just over the net."]
+			]
+		],
+		[
+			"MOVE & AIM",
+			[
+				["Move", "Push gently for small steps."],
+				["Sprint", "Push to the edge and keep going."],
+				["Aim", "Swipe HIT left or right."],
+				["Disguise", "Hold, then swipe down to drop."]
+			]
+		]
+	],
+	[
+		[
+			"SERVING",
+			[
+				["Flick serve", "Tap HIT."],
+				["High serve", "Hold for half a second."],
+				["Short serve", "Swipe down on HIT."],
+				["Aim", "Swipe left or right as you serve."]
+			]
+		],
+		[
+			"RETURN RING",
+			[
+				["Mint    /    Attack", "Hold to smash near the peak."],
+				["Gold    /    Net shot", "Swipe down for a soft touch."],
+				["Orange    /    Defense", "Tap, or swipe up for time."],
+				["Diving save", "Push toward it and tap HIT."]
+			]
+		]
+	],
+	[
+		[
+			"INSTANT REPLAY    /    OFFLINE",
+			[
+				["Open", "Tap the menu, then Replay."],
+				["Close", "Tap the menu, then Replay again."],
+				["Pause or resume", "Tap the menu, then Pause."],
+				["Change speed", "Tap HIT."]
+			]
+		],
+		[
+			"MATCH MENU",
+			[
+				["Pause / menu", "Settings, help and main menu."],
+				["Restart", "Start a friendly or drill again."],
+				["Replay", "Watch the last rally."],
+				["Online matches", "Play continues while it is open."]
+			]
+		]
+	]
+]
+var phone := false
+var touch := false
 var tab := 0
 var shared := false
 var swapped := false
@@ -44,6 +109,11 @@ func tab_rect(i: int) -> Rect2:
 	return Rect2(54 + 242 * i, 111, 232, 53)
 
 
+## Phones accept taps just outside these buttons.
+func target(rect: Rect2) -> Rect2:
+	return rect.grow(20.0) if phone else rect
+
+
 func handle(e: InputEvent) -> bool:
 	if (
 		e.is_action_pressed(&"ui_left")
@@ -59,10 +129,10 @@ func handle(e: InputEvent) -> bool:
 		return true
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		for i in TABS.size():
-			if tab_rect(i).has_point(e.position):
+			if target(tab_rect(i)).has_point(e.position):
 				tab = i
 				return true
-		if tab == 0 and SCHEME.has_point(e.position):
+		if tab == 0 and not touch and target(SCHEME).has_point(e.position):
 			shared = not shared
 			return true
 	return false
@@ -73,13 +143,16 @@ func draw(c: Canvas, browser: bool) -> void:
 	c.wordmark(54, 67, 22)
 	c.label("How to play", 324, 72, 38, Canvas.PAPER, c.italic)
 	c.draw_rect(BACK, Canvas.NAVY)
-	c.center("Back   /   Enter", 1140, 68, 17, Canvas.PAPER, c.bold)
+	c.center("Back" if touch else "Back   /   Enter", 1140, 68, 17, Canvas.PAPER, c.bold)
 	for i in TABS.size():
 		var rect := tab_rect(i)
 		c.draw_rect(rect, Canvas.MINT if tab == i else Canvas.NAVY)
 		c.center(
 			TABS[i], rect.get_center().x, 144, 20, Canvas.INK if tab == i else Canvas.PAPER, c.bold
 		)
+	if touch:
+		_touch(c)
+		return
 	if tab == 0:
 		c.draw_rect(SCHEME, Canvas.NAVY)
 		c.center(
@@ -143,14 +216,21 @@ func draw(c: Canvas, browser: bool) -> void:
 	c.label("Esc    Back", 1103, 770, 17, Canvas.SOFT, c.bold)
 
 
-func _panel(c: Canvas, x: int, title: String, items: Array) -> void:
+func _touch(c: Canvas) -> void:
+	var left: Array = TOUCH[tab][0]
+	var right: Array = TOUCH[tab][1]
+	_panel(c, 54, left[0], left[1], TOUCH_SIZE)
+	_panel(c, 650, right[0], right[1], TOUCH_SIZE)
+
+
+func _panel(c: Canvas, x: int, title: String, items: Array, grow := 0) -> void:
 	c.block(x, 191, 575, 532, Canvas.NAVY)
-	c.label(title, x + 28, 234, 17, Canvas.MINT, c.bold)
+	c.label(title, x + 28, 234, 17 + grow, Canvas.MINT, c.bold)
 	for i in items.size():
 		var y := 260 + i * 111
 		c.block(x + 28, y, 519, 1, Canvas.LINE)
-		c.label(items[i][0], x + 28, y + 41, 21, Canvas.PAPER, c.bold)
-		c.label(items[i][1], x + 28, y + 77, 18, Canvas.SOFT)
+		c.label(items[i][0], x + 28, y + 41, 21 + grow, Canvas.PAPER, c.bold)
+		c.label(items[i][1], x + 28, y + 77, 18 + grow, Canvas.SOFT)
 
 
 func _controls(c: Canvas, browser: bool) -> void:

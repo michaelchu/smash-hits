@@ -57,15 +57,38 @@ class Buttons:
 var _buttons := Buttons.new()
 var _gesture: JavaScriptObject
 var _target := Vector2.INF
+var _shown := ""
+var _serving := false
 
 
 func swipe_depth() -> float:
 	return _target.y
 
 
-func show_charge(amount: float) -> void:
+func show_charge(amount: float, stroke := "") -> void:
 	if _gesture:
 		_gesture.power = amount
+		if stroke != _shown:
+			_shown = stroke
+			_gesture.stroke = stroke
+
+
+## Tell the page when Hit will serve, so its label matches.
+func show_service(serving: bool) -> void:
+	if serving != _serving and OS.has_feature("web"):
+		_serving = serving
+		JavaScriptBridge.get_interface("window").SMASH_SERVE = serving
+
+
+## Read a drag measured in button radii. Sideways aims smoothly. Up or down
+## picks a stroke, which takes a deliberate move that is not mostly sideways.
+static func swipe(drag: Vector2) -> Vector2:
+	const DEAD_ZONE := 0.1
+	const STROKE := 0.5
+	const SLOPE := 0.5
+	var reach := clampf(inverse_lerp(DEAD_ZONE, 1.0, absf(drag.x)), 0.0, 1.0)
+	var vertical := absf(drag.y) >= STROKE and absf(drag.y) >= absf(drag.x) * SLOPE
+	return Vector2(signf(drag.x) * reach, signf(drag.y) if vertical else 0.0)
 
 
 func clear() -> void:
@@ -83,6 +106,7 @@ func capture(event: InputEvent) -> void:
 				var browser := JavaScriptBridge.get_interface("window")
 				_gesture = browser.SMASH_HIT
 				browser.SMASH_HIT = null
+				_shown = ""
 			_buttons.capture(action, true)
 			return
 		if event.is_action_released(action):
@@ -93,7 +117,7 @@ func capture(event: InputEvent) -> void:
 func take_action() -> StringName:
 	var action := _buttons.take_action()
 	if _gesture:
-		_target = Vector2(_gesture.x, _gesture.depth).limit_length()
+		_target = swipe(Vector2(_gesture.x, _gesture.depth))
 		if _gesture.cancelled:
 			_buttons.clear()
 			_gesture = null

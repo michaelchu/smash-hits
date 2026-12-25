@@ -439,6 +439,18 @@ static func _place(
 	return path
 
 
+## A held touch smashes whenever the shuttle is high enough and a kill clears
+## the tape. Otherwise the usual selection keeps the rally going.
+static func _attempt(feet: Footwork, point: Vector3, x: float, config: Config) -> StringName:
+	if feet.intent != Footwork.Intent.SMASH:
+		return &""
+	if point.y - feet.jump_height < config.attack_height(point.z) - 0.000001:
+		return &""
+	if absf(point.z) <= config.net_play_depth and not _safe_kill(point, x, config):
+		return &""
+	return &"smash"
+
+
 ## A contact combines directional drift with one seeded placement sample.
 ## The preview and the actual swing use the same sample.
 static func resolve(
@@ -458,6 +470,12 @@ static func resolve(
 		contact_minimum(action, feet, config, point.z) < required
 		and point.y - feet.jump_height < required - 0.000001
 	)
+	if action == &"hit" and not feet.diving:
+		match feet.intent:
+			Footwork.Intent.CLEAR:
+				action = &"clear"
+			Footwork.Intent.DROP:
+				action = &"drop"
 	var auto_hit := action == &"hit" or emergency
 	if auto_hit:
 		if (
@@ -468,18 +486,24 @@ static func resolve(
 			and not emergency
 		):
 			x = plan.lane(config)
-		action = automatic(
-			point,
-			feet.position,
-			feet.velocity,
-			feet.jump_height,
-			feet.energy,
-			feet.recovery,
-			config,
-			incoming,
-			plan,
-			x
-		)
+		action = _attempt(feet, point, x, config)
+		if action == &"":
+			action = automatic(
+				point,
+				feet.position,
+				feet.velocity,
+				feet.jump_height,
+				feet.energy,
+				feet.recovery,
+				config,
+				incoming,
+				plan,
+				x
+			)
+			if feet.intent == Footwork.Intent.PLACE and action in [&"smash", &"half_smash"]:
+				# Keep a tap in play with a flat reply in front, or a clear behind.
+				var front := absf(point.z) <= config.putaway_depth
+				action = &"drive" if front else &"clear"
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)
 	if feet.diving:

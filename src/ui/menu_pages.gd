@@ -24,11 +24,20 @@ const DRILL_TIPS := [
 	"Move side to side and clear diagonally with J.",
 	"Stay centred. Tap A or D with Space on NOW to dive.",
 ]
+const TOUCH_TIPS := [
+	"Swipe up on HIT to clear into alternating corners.",
+	"Swipe down on HIT to land it near the net.",
+	"Move to alternating back corners. Hold HIT to smash.",
+	"Move side to side. Swipe up on HIT to clear diagonally.",
+	"Stay centred. Push MOVE and tap HIT on NOW to dive.",
+]
 
 
 static func home(menu: Menu, selection: int) -> void:
 	var items: Array[Menu.Entry] = [
-		Menu.Entry.new(&"play", "Quick Match", "Solo / Local / Online"),
+		Menu.Entry.new(
+			&"play", "Quick Match", "Solo / Online" if menu.phone else "Solo / Local / Online"
+		),
 		Menu.Entry.new(&"practice", "Practice", "Free rally / Drills"),
 		Menu.Entry.new(&"tour", "World Tour", "Career / Rankings"),
 		Menu.Entry.new(&"settings", "Settings"),
@@ -60,6 +69,9 @@ static func branch(menu: Menu, page: StringName, focus := 0) -> void:
 					)
 				]
 			)
+			if menu.phone:
+				# Two players need a keyboard. A phone has one stick and one button.
+				items.remove_at(1)
 		&"practice":
 			menu.trail = "HOME"
 			title = "Practice"
@@ -208,7 +220,11 @@ static func settings(menu: Menu, options: Options, selection: int) -> void:
 			storage,
 			[
 				Menu.Entry.new(
-					&"sound", "Sound", _state(options.sound), "M toggles sound on court.", true
+					&"sound",
+					"Sound",
+					_state(options.sound),
+					"" if menu.touch else "M toggles sound on court.",
+					true
 				),
 				Menu.Entry.new(
 					&"effects_volume",
@@ -250,8 +266,9 @@ static func help(menu: Menu) -> void:
 
 static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> void:
 	var rows: Array[Menu.Entry] = []
+	var tips := TOUCH_TIPS if menu.touch else DRILL_TIPS
 	for i in Training.LABELS.size():
-		rows.append(Menu.Entry.new(&"drill", Training.LABELS[i], "", DRILL_TIPS[i]))
+		rows.append(Menu.Entry.new(&"drill", Training.LABELS[i], "", tips[i]))
 	rows.append(
 		Menu.Entry.new(&"players", "Player profile", Options.Selection.Roster.player(id).title)
 	)
@@ -268,7 +285,7 @@ static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> v
 	menu.show_page(
 		&"training",
 		"Training drills",
-		"Choose a drill, then press Space on court to start.",
+		"Choose a drill, then %s on court to start." % ("tap HIT" if menu.touch else "press Space"),
 		rows,
 		PackedStringArray(),
 		selection
