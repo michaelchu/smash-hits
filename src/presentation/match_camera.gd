@@ -70,6 +70,7 @@ func follow(frame: Frame, delta: float, restore := false) -> void:
 		return
 	if restore and frame.end_fov > 0:
 		_end_fov = frame.end_fov
+		_lead_fov = frame.lead_fov if frame.lead_fov > 0 else frame.end_fov
 	else:
 		var depth := -frame.cpu.z if _guest else frame.human.z
 		if frame.doubles:
@@ -104,6 +105,7 @@ func follow(frame: Frame, delta: float, restore := false) -> void:
 			_lead_fov = lerpf(_lead_fov, target, 1 - exp(-rate * delta))
 			_end_fov = maxf(minimum, lerpf(_end_fov, _lead_fov, 1 - exp(-rate * delta)))
 		frame.end_fov = _end_fov
+		frame.lead_fov = _lead_fov
 	_fit_view()
 
 

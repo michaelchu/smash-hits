@@ -66,6 +66,7 @@ func start(game: Simulation, practice: Training = null, connection: Session = nu
 	view._court.practice_mode(practice != null or game.board.rally_practice)
 	simulation = game
 	_builder = FrameBuilder.new(game, dual != null, swapped_keys)
+	view.camera.flight = Camera.Flight.new(game.config)
 	view.guide.configure(game.config, link.input_delay if link else 0.0)
 	replay.clear()
 	sound.reset()

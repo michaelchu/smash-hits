@@ -139,6 +139,24 @@ func run(check: Callable, root: Window) -> bool:
 	check.call(camera.fov < peak_fov and camera.fov > 45.288, "Zoom eases back after a clear")
 	court.view.camera.follow(probe, 0.0, true)
 	check.call(is_equal_approx(camera.fov, peak_fov), "Replay recovers the recorded zoom")
+	# Compare the next tick with and without a detour through a replay angle.
+	var rising := Court.MatchView.Frame.new()
+	rising.live = true
+	rising.bird = Vector3(0, 4, -3)
+	rising.velocity = Vector3(0, 15, 5)
+	for tick in 12:
+		court.view.camera.follow(rising, DT)
+	var next := Court.MatchView.Frame.new()
+	court.view.camera.follow(next, DT)
+	var uninterrupted := camera.fov
+	court.view.camera.select(Court.Camera.Angle.SIDELINE)
+	court.view.camera.select(Court.Camera.Angle.END)
+	court.view.camera.follow(rising, 0.0, true)
+	court.view.camera.follow(next, DT)
+	check.call(
+		rising.lead_fov > rising.end_fov and is_equal_approx(camera.fov, uninterrupted),
+		"Resuming a rising clear preserves both zoom stages"
+	)
 	probe.human = Vector3(0, 0, 7.3)
 	probe.bird = Vector3(0, 1, 0)
 	court.view.camera.follow(probe, DT)
@@ -178,6 +196,10 @@ func run(check: Callable, root: Window) -> bool:
 	)
 
 	court.start(Game.new(RALLY_SEED))
+	check.call(
+		court.view.camera.flight.config == court.simulation.config,
+		"Camera forecasts use the active match physics"
+	)
 	var held := []
 	var contacts := 0
 	var max_error := 0.0
