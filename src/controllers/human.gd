@@ -103,8 +103,28 @@ func take_action() -> StringName:
 	return action
 
 
+## Map the active radius continuously, leaving the outer tenth for sprint.
+static func stick_movement(raw: Vector2) -> Vector2:
+	const DEAD_ZONE := 0.15
+	var radius := raw.length()
+	if radius <= DEAD_ZONE:
+		return Vector2.ZERO
+	if radius >= Feet.SPRINT_START:
+		return raw.limit_length()
+	var strength := remap(radius, DEAD_ZONE, Feet.SPRINT_START, 0.0, Feet.SPRINT_START)
+	return raw.normalized() * strength
+
+
+static func with_stick(keyboard: Vector2) -> Vector2:
+	if OS.has_feature("web"):
+		var stick: JavaScriptObject = JavaScriptBridge.get_interface("window").SMASH_MOVE
+		if stick:
+			return stick_movement(Vector2(stick.x, stick.y))
+	return keyboard
+
+
 func movement() -> Vector2:
-	return Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	return with_stick(Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back"))
 
 
 func aim() -> float:
@@ -128,5 +148,7 @@ func command() -> Command:
 
 ## Use speed along the requested direction so a tap or a reversal starts at normal pace.
 static func auto_sprint(feet: Feet, move: Vector2) -> bool:
-	var speed := Vector2(feet.velocity.x, feet.velocity.z).dot(move)
+	if move.length() < Feet.SPRINT_START:
+		return false
+	var speed := Vector2(feet.velocity.x, feet.velocity.z).dot(move.normalized())
 	return feet.top_speed > 0 and speed >= feet.run_speed * feet.stats.motion.auto_sprint_threshold

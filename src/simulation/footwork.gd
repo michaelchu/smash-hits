@@ -4,6 +4,7 @@ extends RefCounted
 ## directions into this model. Rendering only reads the committed state.
 const Modifiers := preload("res://src/players/modifiers.gd")
 const Config := preload("res://src/simulation/config.gd")
+const SPRINT_START := 0.9
 const TIME_EPSILON := 0.0000001
 
 var top_speed: float
@@ -529,17 +530,23 @@ func preview(input: Vector2, dt: float, sprint: bool = false, fine := false) -> 
 	_sprinting = (
 		sprint and not fine and not airborne() and not lunging() and not direction.is_zero_approx()
 	)
+	# Partial human input scales the first step as well as target velocity.
+	# AI steering also uses short vectors to settle on a target.
+	var strength := direction.length() if human_controlled else 1.0
+	var boost := smoothstep(SPRINT_START, 1.0, strength) if _sprinting else 0.0
 	if direction.z * _side > 0.0:
 		# A side-on shuffle retains more speed than moving directly backward.
-		var rearward := direction.z * _side
+		var rearward := (
+			direction.normalized().z * _side if human_controlled else direction.z * _side
+		)
 		var straight := smoothstep(sqrt(0.5), 1.0, rearward)
 		var ratio := lerpf(_config.backpedal_ratio, _config.straight_retreat_ratio, straight)
 		speed *= lerpf(1.0, ratio, rearward)
 	if _sprinting:
-		speed *= sprint_limit
+		speed *= lerpf(1.0, sprint_limit, boost)
 	var target := direction * speed * lerpf(1.0, _config.recovery_ratio, recovery)
 	var braking := target.dot(velocity) < velocity.length_squared()
-	var acceleration := sprint_acceleration if _sprinting else _config.acceleration * pace
+	var acceleration := lerpf(_config.acceleration * pace, sprint_acceleration, boost) * strength
 	if braking:
 		acceleration = _config.braking
 	if lunging():

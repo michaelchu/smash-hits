@@ -57,24 +57,11 @@
 
   function move(event) {
     const rect = stick.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - .5;
-    const y = (event.clientY - rect.top) / rect.height - .5;
-    const distance = Math.hypot(x, y);
-    const scale = 27 / Math.max(.27, distance);
-    stick.firstElementChild.style.transform = `translate(${x * scale * 2}%, ${y * scale * 2}%)`;
-    const codes = [];
-    // Require a deliberate push to start or add a direction. A smaller
-    // release threshold keeps thumb jitter from toggling a held direction.
-    const previous = held.get(event.pointerId) || [];
-    function axis(value, code) {
-      const active = previous.includes(code);
-      if (distance > (active ? .12 : .15) && Math.abs(value) > distance * (active ? .34 : .46)) {
-        codes.push(code);
-      }
-    }
-    axis(x, x > 0 ? "KeyD" : "KeyA");
-    axis(y, y > 0 ? "KeyS" : "KeyW");
-    change(event.pointerId, codes);
+    const x = 2 * (event.clientX - rect.left) / rect.width - 1;
+    const y = 2 * (event.clientY - rect.top) / rect.height - 1;
+    const radius = Math.max(1, Math.hypot(x, y));
+    window.SMASH_MOVE = { x: x / radius, y: y / radius };
+    stick.firstElementChild.style.transform = `translate(${x * 45 / radius}%, ${y * 45 / radius}%)`;
   }
 
   function release(id, event) {
@@ -93,7 +80,10 @@
     change(id, []);
     held.delete(id);
     const target = pad.querySelector(`[data-pointer="${id}"]`);
-    if (target === stick) stick.firstElementChild.style.transform = "";
+    if (target === stick) {
+      window.SMASH_MOVE = null;
+      stick.firstElementChild.style.transform = "";
+    }
     if (target) delete target.dataset.pointer;
   }
   const tools = document.querySelector("#match-tools");
@@ -137,11 +127,13 @@
     target.setPointerCapture(event.pointerId);
     target.dataset.pointer = event.pointerId;
     if (target === hit) charge(event);
-    if (target === stick) move(event);
-    else change(event.pointerId, [target.dataset.key]);
+    if (target === stick) {
+      held.set(event.pointerId, []);
+      move(event);
+    } else change(event.pointerId, [target.dataset.key]);
   };
   stick.onpointermove = event => {
-    if (stick.hasPointerCapture(event.pointerId)) move(event);
+    if (stick.dataset.pointer === String(event.pointerId)) move(event);
   };
   pad.onlostpointercapture = pad.onpointerup = pad.onpointercancel = event => release(event.pointerId, event);
   matchMedia("(orientation: portrait)").addEventListener("change", reset);

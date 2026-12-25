@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Human := preload("res://src/controllers/human.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Match := preload("res://src/simulation/match.gd")
@@ -13,6 +14,7 @@ func run(check: Callable, _root: Window) -> bool:
 	_retreat(check)
 	_stamina(check)
 	_tired_pace(check)
+	_analog(check)
 	_fine(check)
 	_sprint_chase(check)
 	var config := Config.new()
@@ -349,6 +351,37 @@ func _stamina(check: Callable) -> void:
 	check.call(feet.energy == 0.0, "Attack cannot spend below zero")
 	_run(feet, Vector2.ZERO, 4)
 	check.call(feet.recovery > fresh, "Fatigue prolongs recovery for the same contact")
+
+
+func _analog(check: Callable) -> void:
+	var game := Match.new()
+	var feet := game.human_feet
+	var axis := Vector2(0.6, -0.8)
+	check.call(Human.stick_movement(Vector2.RIGHT * 0.14) == Vector2.ZERO, "Ignore thumb drift")
+	check.call(Human.stick_movement(axis * 2).is_equal_approx(axis), "Clamp outside the stick")
+	var move := Human.stick_movement(axis * 0.525)
+	check.call(move.is_equal_approx(axis * 0.45), "Retain angle and partial stick strength")
+	feet.reset(ORIGIN)
+	_run(feet, move, 1)
+	check.call(
+		is_equal_approx(feet.velocity.length(), game.config.acceleration * DT * 0.45),
+		"Gentle analog first step"
+	)
+	_run(feet, move, 40)
+	check.call(is_equal_approx(feet.velocity.length(), feet.run_speed * 0.45), "Gentle analog pace")
+	_run(feet, axis, 40)
+	check.call(not Human.auto_sprint(feet, axis * 0.88), "Inner stick never requests sprint")
+	check.call(Human.auto_sprint(feet, axis * 0.95), "Outer stick requests sprint after run-up")
+	_run(feet, axis * 0.95, 10, true)
+	check.call(
+		(
+			feet.velocity.length() > feet.run_speed
+			and feet.velocity.length() < feet.run_speed * feet.sprint_limit
+		),
+		"Outer stick blends sprint speed"
+	)
+	_run(feet, Vector2.ZERO, 32)
+	check.call(feet.velocity.is_zero_approx(), "Release brakes to rest")
 
 
 func _fine(check: Callable) -> void:

@@ -58,6 +58,8 @@ func _axis(minus: int, plus: int) -> float:
 func command(side: int) -> Command:
 	var keys: Array = KEYS[side]
 	var move := Vector2(_axis(keys[0], keys[1]), _axis(keys[2], keys[3]))
+	if side == 0:
+		move = Human.with_stick(move)
 	var aim := move.x
 	var action := _buttons[side].take_action()
 	return Command.new(move, aim, action, false, _shift[side])
