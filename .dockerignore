@@ -21,6 +21,12 @@ build/web/**
 !build/web/index.html
 !build/web/styles.css
 !build/web/loader.js
+!build/web/install.js
+!build/web/touch.js
+!build/web/sw.js
+!build/web/manifest.webmanifest
+!build/web/icon-192.png
+!build/web/icon-512.png
 !build/web/icon.svg
 !build/web/poster.png
 !build/web/GODOT_COPYRIGHT.txt
