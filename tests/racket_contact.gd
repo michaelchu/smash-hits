@@ -35,6 +35,7 @@ func run(check: Callable, root: Window) -> bool:
 			for shot: StringName in CONTACTS:
 				_swing(check, player, profile, shot, false)
 				_swing(check, player, profile, shot, true)
+		_service_turns(check, player)
 		player.free()
 	return true
 
@@ -97,6 +98,7 @@ func _swing(
 		"Fixed arm and court position " + label
 	)
 	var index := 0 if left else 1
+	var initial_turn := player._stroke.twist
 	var roll := 0.0
 	var hand := -1.0 if left else 1.0
 	var backhand := local.x * hand < -0.25
@@ -112,6 +114,12 @@ func _swing(
 			var axis := -kit.forearms[index].basis.y
 			var axial := Vector3(change.x, change.y, change.z).dot(axis)
 			roll += hand * 2.0 * atan2(axial, change.w)
+		if tick == 11 and kit.uses_gold_mesh():
+			var expected := hand * (player._stroke.twist - initial_turn)
+			check.call(
+				absf(roll - expected) < 0.01, "Gold carries the palm with the forearm " + label
+			)
+			check.call(roll > 0.0 if backhand else roll < 0.0, "Gold turns through " + label)
 	if shot in [&"block", &"net", &"lift", &"jump_smash"]:
 		check.call(roll > 0.2 if backhand else roll < -0.2, "Palm rolls through " + label)
 	var finish := kit.racket.global_transform * (Vector3.UP * Athlete.Kit.GRIP_TO_CENTRE)
@@ -253,3 +261,42 @@ func _spin(check: Callable, player: Athlete, profile: int, chase: bool) -> void:
 		absf(rotation - TAU) < 0.03 and player.kit.hips.basis.z.z > 0.99,
 		"Settle facing the net after the spin"
 	)
+
+
+func _service_turns(check: Callable, player: Athlete) -> void:
+	for hand in [-1.0, 1.0]:
+		var turns: Array[float] = []
+		for serve in 3:
+			var pose := Pose.new()
+			pose.profile_id = 3
+			pose.hand_flags = Roster.LEFT if hand < 0 else Roster.RIGHT
+			pose.short_serve = serve > 0
+			pose.flick_serve = serve == 2
+			pose.stroke = &"serve"
+			pose.contact = player.basis * Vector3(hand * 0.2, 1.03, -0.4)
+			var flight := player.basis * Vector3(0, 2, -8)
+			var index := 0 if hand < 0 else 1
+			var turn := 0.0
+			for tick in 13:
+				pose.stroke_age = tick * DT
+				var old := player.kit.palms[index].basis
+				player.sync(
+					Vector3.ZERO,
+					pose.contact + flight * pose.stroke_age,
+					flight,
+					DT if tick else 0.0,
+					pose
+				)
+				if tick:
+					var q := (
+						(player.kit.palms[index].basis * old.inverse()).get_rotation_quaternion()
+					)
+					if q.w < 0:
+						q = -q
+					var axis := -player.kit.forearms[index].basis.y
+					turn += hand * 2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w)
+			turns.append(turn)
+		check.call(
+			turns[0] < 0 and turns[1] > 0 and turns[2] > turns[1],
+			"Gold pronates on high serves and adds supination for flicks"
+		)

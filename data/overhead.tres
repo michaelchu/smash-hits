@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/overhead.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+finish_m = Dictionary[StringName, Vector3]({
+&"clear": Vector3(-0.22, 1.31, -0.79),
+&"smash": Vector3(-0.38, 0.84, -0.54),
+&"half_smash": Vector3(-0.14, 1.18, -0.78),
+&"drop": Vector3(0.29, 1.89, -0.82),
+&"fast_drop": Vector3(0.16, 1.52, -0.94),
+&"slice": Vector3(-0.32, 1.68, -0.73)
+})
+rotation_rad = Dictionary[StringName, float]({
+&"clear": 0.91, &"smash": 1.08, &"half_smash": 0.73,
+&"drop": 0.12, &"fast_drop": 0.39, &"slice": 0.48
+})
+grip_pressure = Dictionary[StringName, float]({
+&"clear": 0.89, &"smash": 1.0, &"half_smash": 0.74,
+&"drop": 0.39, &"fast_drop": 0.60, &"slice": 0.54
+})
+arc_depth_m = Dictionary[StringName, float]({
+&"clear": 0.29, &"smash": 0.35, &"half_smash": 0.22,
+&"drop": 0.075, &"fast_drop": 0.15, &"slice": 0.12
+})
+slice_angle_rad = 0.27
+ready_pressure = 0.34
+close_window_m = Vector2(2.45, 3.05)

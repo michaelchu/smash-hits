@@ -3,9 +3,15 @@ extends RefCounted
 enum Grip { FOREHAND, THUMB, BEVEL, PANHANDLE }
 const Pose := preload("res://src/presentation/player_pose.gd")
 
+const BACKHAND := preload("res://data/backhand.tres")
+const OVERHEAD := preload("res://data/overhead.tres")
+const GAIT := preload("res://data/gait.tres")
 const FINISH := 0.175
 const RELEASE := 0.37
 
+var gold_jump := false
+var gold_backhand := false
+var grounded_forehand := false
 var reverse := false
 var grip := Grip.FOREHAND
 var backhand := 0.0
@@ -22,6 +28,11 @@ var _returning := false
 var _face := Vector3.BACK
 
 
+static func drive_height(height: float) -> float:
+	var band := BACKHAND.block_height_m
+	return smoothstep(band.x, band.y, height)
+
+
 static func stroke_weight(pose: Pose, strike: Vector3, hand: float) -> float:
 	if pose.stroke == &"":
 		return 0.0
@@ -30,7 +41,7 @@ static func stroke_weight(pose: Pose, strike: Vector3, hand: float) -> float:
 
 
 func read(
-	pose: Pose, point: Vector3, flight: Vector3, hand: float, weight: float, dt: float
+	pose: Pose, point: Vector3, flight: Vector3, hand: float, weight: float, dt: float, gold: bool
 ) -> void:
 	var incoming := flight.z > 0 and weight == 0
 	var target := point
@@ -62,7 +73,7 @@ func read(
 	)
 	grip = Grip.FOREHAND
 	if across > 0.25 and intent > 0.0:
-		grip = Grip.BEVEL if behind else Grip.THUMB
+		grip = Grip.BEVEL if behind or (gold and high_contact and jump) else Grip.THUMB
 	elif (
 		target.z < -0.55
 		and high_contact
@@ -72,7 +83,7 @@ func read(
 	):
 		grip = Grip.PANHANDLE
 	reverse = grip in [Grip.BEVEL, Grip.THUMB]
-	var rear_goal := intent if grip == Grip.BEVEL else 0.0
+	var rear_goal := intent if grip == Grip.BEVEL and behind else 0.0
 	var blend := 1.0 if dt == 0 else 1.0 - exp(-24.0 * dt)
 	backhand = lerpf(backhand, intent if reverse else 0.0, blend)
 	rear = lerpf(rear, rear_goal, blend)
@@ -113,12 +124,46 @@ func read(
 		weight > 0 and pose.stroke in [&"drop", &"fast_drop", &"net", &"block", &"slice", &"serve"]
 	):
 		strength *= 0.35
+	# Keep preparation independent of the eventual shot choice.
+	var high_forehand := gold and high_contact and grip == Grip.FOREHAND and not jump
+	grounded_forehand = high_forehand and weight > 0 and OVERHEAD.finish_m.has(pose.stroke)
+	gold_jump = gold and pose.jump_progress > 0 and not reverse
+	gold_backhand = gold and reverse and weight > 0 and BACKHAND.finish_offset_m.has(pose.stroke)
+	pose.grip_pressure = -1.0
+	var turn_time := 0.105
+	if gold_backhand:
+		strength = BACKHAND.rotation_rad[pose.stroke]
+		turn_time = BACKHAND.turn_duration_s[pose.stroke]
+		var release := smoothstep(0.0, GAIT.grip_release_s, pose.stroke_age)
+		pose.grip_pressure = BACKHAND.grip_pressure[pose.stroke] * (1.0 - release)
+	elif grounded_forehand:
+		strength = OVERHEAD.rotation_rad[pose.stroke]
+		var release := smoothstep(0.0, GAIT.grip_release_s, pose.stroke_age)
+		pose.grip_pressure = OVERHEAD.grip_pressure[pose.stroke] * (1.0 - release)
+	elif gold and reverse and incoming and not jump:
+		pose.grip_pressure = OVERHEAD.ready_pressure * intent * (1.0 - forearm_prep)
+	elif high_forehand and incoming and flight.y < 0:
+		var window := OVERHEAD.close_window_m
+		pose.grip_pressure = (
+			OVERHEAD.ready_pressure * intent * (1.0 - smoothstep(window.x, window.y, point.y))
+		)
 	if impact or dt == 0:
 		_face = -flight.normalized() if flight.z < 0 else Vector3.BACK
-	var finish := smoothstep(0.0, 0.105, pose.stroke_age) * weight
+	var finish := smoothstep(0.0, turn_time, pose.stroke_age) * weight
 	_returning = weight > 0 and pose.stroke != &"serve"
 	_last_twist = twist
 	twist = hand * (1.0 if reverse else -1.0) * strength * (finish - forearm_prep)
+
+	if gold and weight > 0.0 and pose.stroke == &"serve":
+		# The high serve is forehand. Keep short and flick preparation identical.
+		var service := GAIT.service_roll_rad
+		var thumb_turn := service.z if pose.flick_serve else service.y
+		twist = hand * (thumb_turn if pose.short_serve else -service.x) * finish
+	elif gold and weight > 0.0 and pose.stroke == &"net":
+		twist = hand * (1.0 if reverse else -1.0) * GAIT.touch_roll_rad * finish
+	if grounded_forehand and pose.stroke == &"slice":
+		# Brush across the cork with a turned face while keeping the string centre fixed.
+		twist += hand * OVERHEAD.slice_angle_rad * weight
 
 
 ## Keep defensive touches compact and let overhead attacks swing through.
@@ -133,9 +178,12 @@ static func arc_depth(stroke: StringName) -> float:
 	return 0.35
 
 
-func racket_basis(rod: Vector3, old: Basis, weight: float, dt: float, impact: bool) -> Basis:
+func racket_basis(
+	rod: Vector3, old: Basis, weight: float, dt: float, impact: bool, ready_side: float
+) -> Basis:
 	# Local Y follows the handle. Local Z is perpendicular to the strings.
-	var face := Vector3.BACK.lerp(_face, weight).slide(rod)
+	var rest := Vector3.BACK.rotated(Vector3.UP, ready_side * PI / 2.0)
+	var face := rest.lerp(_face, weight).slide(rod)
 	if face.length_squared() < 0.001:
 		face = old.z.slide(rod)
 	if face.length_squared() < 0.001:

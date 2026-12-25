@@ -279,6 +279,7 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 func _service_pose(game: Simulation) -> void:
 	var server_pose: Pose = [near_pose, far_pose, ally_pose, rival_pose][server_id]
 	server_pose.short_serve = game.serve_short
+	server_pose.flick_serve = game.serve_flick
 	if ready or game.serve_remaining > 0.0:
 		server_pose.serving = true
 		server_pose.preparation = game.serve_progress()

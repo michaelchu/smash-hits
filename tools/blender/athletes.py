@@ -252,9 +252,12 @@ class Skin:
             z = -0.16 + i * 0.022
             self.rod(shoe, (-0.038, 0.024, z), (0.038, 0.024, z), 0.006, INK, 4)
 
+    def handle(self, grip):
+        self.rod(grip, (0, -0.098, 0), (0, 0.096, 0), 0.026, INK)
+
     def racket(self):
         grip = "Grip.L" if self.club == "Gold" else "Grip.R"
-        self.rod(grip, (0, -0.098, 0), (0, 0.096, 0), 0.026, INK)
+        self.handle(grip)
         self.rod(grip, (0, 0.096, 0), (0, 0.397, 0), 0.012, WHITE)
         w, h = 0.119, 0.154
         # Sweep a circular section around the oval so the frame is seamless up close.
@@ -322,9 +325,12 @@ class Skin:
         return rig
 
 
-def export():
+def export(teams=None):
+    # Gold has a dedicated authoring file and export pass.
+    if teams is None:
+        teams = [name for name in TEAMS if name != "Gold"]
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for team in TEAMS:
+    for team in teams:
         rig = bpy.data.objects[team]
         original = rig.location.copy()
         bpy.ops.object.select_all(action="DESELECT")
@@ -339,7 +345,7 @@ def export():
             export_format="GLB", use_selection=True, export_yup=True,
             export_skins=True, export_rest_position_armature=True, export_animations=False,
             export_vertex_color="ACTIVE", export_texcoords=False, export_tangents=False,
-            export_lights=False, export_cameras=False, export_morph=False,
+            export_lights=False, export_cameras=False, export_morph=team == "Gold",
         )
         rig.location = original
         rig.data.pose_position = "POSE"

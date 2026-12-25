@@ -1,0 +1,38 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/backhand.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+finish_offset_m = Dictionary[StringName, Vector3]({
+&"block": Vector3(0.13, 0.09, -0.16),
+&"clear": Vector3(0.06, -0.08, -0.48),
+&"drop": Vector3(0.02, -0.21, -0.24),
+&"drive": Vector3(0.15, 0.025, -0.33),
+&"jump_smash": Vector3(0.10, -1.24, -0.49)
+})
+arc_depth_m = Dictionary[StringName, float]({
+&"block": 0.025,
+&"clear": 0.12, &"drop": 0.045, &"drive": 0.065, &"jump_smash": 0.26
+})
+rotation_rad = Dictionary[StringName, float]({
+&"block": 0.46,
+&"clear": 1.04, &"drop": 0.31, &"drive": 0.67, &"jump_smash": 1.10
+})
+grip_pressure = Dictionary[StringName, float]({
+&"block": 0.53,
+&"clear": 0.90, &"drop": 0.42, &"drive": 0.73, &"jump_smash": 1.0
+})
+turn_duration_s = Dictionary[StringName, float]({
+&"block": 0.105,
+&"clear": 0.086, &"drop": 0.115, &"drive": 0.069, &"jump_smash": 0.094
+})
+drive_elbow = Vector3(0.95, -0.60, -0.32)
+drive_grip = Vector3(0.52, -0.62, -1.0)
+drive_balance_m = Vector3(0.31, -0.32, 0.04)
+drive_turn_rad = 0.56
+drive_depth_m = 0.48
+block_speed_mps = Vector2(6.5, 9.5)
+block_elbow = Vector3(1.0, 0.28, -0.8)
+compact_reach = Vector2(0.56, 0.66)
+block_height_m = Vector2(0.95, 1.2)

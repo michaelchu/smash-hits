@@ -47,6 +47,17 @@ func run(check: Callable, root: Window) -> bool:
 	_contacts(check, opponent, -1.0)
 	_skinning(check, opponent, -1.0)
 	_partner(check, opponent, -1.0)
+	_gold_steps(check, opponent)
+	_gold_lift(check, opponent)
+	_gold_preparation(check, opponent)
+	_gold_handshake(check, opponent)
+	_gold_smash(check, opponent)
+	_gold_overheads(check, opponent)
+	_gold_backhands(check, opponent)
+	_gold_ready(check, opponent)
+	_gold_lunge(check, opponent)
+	_gold_lunge_grip(check, opponent, &"net")
+	_gold_lunge_grip(check, opponent, &"lift")
 	opponent.free()
 	return true
 
@@ -487,3 +498,469 @@ func _depth_steps(check: Callable, player: Athlete, hand: float) -> void:
 		kit.hips.basis.x.z * hand > 0.65 and player._cycle > 0,
 		"A forehand correction releases the rear backhand stance"
 	)
+
+
+func _gold_lift(check: Callable, player: Athlete) -> void:
+	var pose := Pose.new()
+	pose.stroke = &"lift"
+	var hit := Vector3(0.49, 1.15, -0.65)
+	pose.contact = player.basis * hit
+	for tick in 22:
+		pose.stroke_age = tick * DT
+		player.sync(
+			Vector3.ZERO, pose.contact, player.basis * Vector3(0, 6, -9), DT if tick else 0.0, pose
+		)
+		var centre := player.kit.racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+		if tick == 0:
+			check.call(centre.distance_to(hit) < 0.04, "Gold meets a backhand lift on the strings")
+		if tick == 21:
+			check.call(
+				centre.y > hit.y + 0.18 and centre.z < -0.5,
+				"Gold finishes a backhand lift up and in front"
+			)
+
+
+func _gold_preparation(check: Callable, player: Athlete) -> void:
+	var kit := player.kit
+	for jumping: bool in [false, true]:
+		var pose := Pose.new()
+		var flight := player.basis * Vector3(0, -5, 2)
+		var contact := player.basis * Vector3(-0.42, 2.92 if jumping else 2.35, -0.36)
+		var high := true
+		var previous_height := -INF
+		for tick in range(-54, 0):
+			if jumping and tick >= -36:
+				pose.jump_progress = (36 + tick) / 72.0
+				pose.jump_height = 1.8 * pose.jump_progress * (1.0 - pose.jump_progress)
+			player.sync(
+				Vector3.ZERO, contact + flight * tick * DT, flight, DT if tick > -54 else 0.0, pose
+			)
+			if tick == -20 and not jumping:
+				var elbow := kit.forearms[0].position
+				var upper := elbow - kit.arms[0].position
+				var bend := (-upper).angle_to(kit.racket.position - elbow)
+				var guide := kit.forearms[1].transform * (Vector3.DOWN * Athlete.FOREARM)
+				check.call(
+					(
+						upper.x < -0.15
+						and upper.z > 0.15
+						and absf(bend - PI / 3) < 0.03
+						and guide.y > kit.arms[1].position.y + 0.50
+					),
+					"Standing Gold uses the jump wind-up and raised guide arm"
+				)
+			if tick >= -28:
+				var height := kit.forearms[0].position.y - kit.arms[0].position.y
+				if jumping or player._wind > 0:
+					# Once extended, the arm tracks the descending shuttle.
+					if player._wind > 0:
+						high = high and height > -0.15 and height >= previous_height - 0.015
+					else:
+						high = high and height > 0.20
+				else:
+					high = high and height >= 0
+				previous_height = height
+		check.call(high, "Gold holds the prepared elbow without dipping before extension")
+		if jumping:
+			check.call(kit.torso.rotation.y > 0.7, "Gold stays coiled until the apex")
+
+
+func _gold_handshake(check: Callable, player: Athlete) -> void:
+	var kit := player.kit
+	for index in 2:
+		var pose := Pose.new()
+		pose.hand_flags = Kit.Roster.LEFT if index == 0 else Kit.Roster.RIGHT
+		var side := -1.0 if index == 0 else 1.0
+		var bird := player.basis * Vector3(side * 0.42, 3.6, -0.45)
+		for phase: float in [0.34, 0.45, 0.50]:
+			pose.jump_progress = phase
+			pose.jump_height = 1.8 * phase * (1.0 - phase)
+			player.sync(Vector3.ZERO, bird, player.basis * Vector3(0, -6, 4), 0.0, pose)
+			var palm := kit.palms[index].basis
+			var elbow := kit.forearms[index].position
+			var upper := elbow - kit.arms[index].position
+			var forearm := elbow.direction_to(kit.racket.position)
+			check.call(
+				(
+					upper.x * side > 0.15
+					and upper.z > 0.15
+					and absf((-upper).angle_to(forearm) - PI / 3) < 0.03
+				),
+				"Gold holds a sixty-degree bend with the elbow out and back"
+			)
+			check.call(
+				(
+					forearm.slide(palm.y).normalized().dot(palm.x * side) > 0.96
+					and palm.z.dot(kit.racket.basis.z) > 0.99
+				),
+				"Gold's jump grip keeps the index knuckle away from the forearm on either hand"
+			)
+
+
+func _gold_smash(check: Callable, player: Athlete) -> void:
+	var kit := player.kit
+	var pose := Pose.new()
+	pose.jump_progress = 0.14
+	pose.jump_height = 0.22
+	var bird := player.basis * Vector3(-0.18, 3.6, -0.45)
+	player.sync(Vector3.ZERO, bird, player.basis * Vector3(0, -6, 4), 0.0, pose)
+	check.call(
+		kit.racket.basis.y.angle_to(Vector3.UP) < deg_to_rad(5),
+		"Gold holds the racket upright at takeoff"
+	)
+	pose.jump_progress = 0.34
+	pose.jump_height = 0.40
+	player.sync(Vector3.ZERO, bird, player.basis * Vector3(0, -6, 4), 0.0, pose)
+	var wrist := kit.racket.position
+	var head := kit.racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+	check.call(
+		(
+			kit.forearms[0].position.z > wrist.z + 0.10
+			and head.z > wrist.z
+			and kit.racket.basis.y.angle_to(Vector3.UP) < deg_to_rad(15)
+		),
+		"Gold draws her elbow behind the upright racket"
+	)
+	check.call(kit.skin.get_blend_shape_value(0) == 0.0, "Relaxed grip during wind-up")
+	var loaded := wrist - kit.arms[0].position
+	var hips := kit.hips.rotation.y
+	pose.jump_progress = 0.5
+	pose.jump_height = 0.45
+	player.sync(Vector3.ZERO, bird, player.basis * Vector3(0, -6, 4), 0.0, pose)
+	check.call(
+		(
+			(kit.racket.position - kit.arms[0].position).distance_to(loaded) < 0.01
+			and absf(kit.hips.rotation.y - hips) < 0.01
+			and kit.torso.rotation.y > 0.7
+		),
+		"Gold carries the loaded hand and hips to the apex"
+	)
+	pose.jump_progress = 0.59
+	player.sync(Vector3.ZERO, bird, player.basis * Vector3(0, -6, 4), 0.0, pose)
+	check.call(kit.torso.rotation.y < 0.5 and kit.hips.rotation.y < hips, "Gold turns after rising")
+	pose.jump_progress = 0.45
+	player.sync(Vector3.ZERO, bird, Vector3.ZERO, DT, pose)
+	var partial := kit.skin.get_blend_shape_value(0)
+	check.call(partial > 0 and partial < 1, "Grip closes before impact")
+	var impact := Pose.new()
+	impact.jump_progress = 0.5
+	impact.jump_height = 0.45
+	impact.stroke = &"jump_smash"
+	impact.stroke_age = 0
+	impact.contact = player.basis * Vector3(-0.34, 2.78, -0.23)
+	player.sync(Vector3.ZERO, impact.contact, Vector3.ZERO, DT, impact)
+	check.call(
+		kit.skin.get_blend_shape_value(0) == 1.0 and kit.skin.get_blend_shape_value(1) == 0.0,
+		"Only Gold's racket hand closes fully"
+	)
+	kit.display(pose)
+	check.call(
+		is_equal_approx(kit.skin.get_blend_shape_value(0), partial),
+		"Seeking restores partial finger closure"
+	)
+	kit.display(impact)
+	check.call(kit.skin.get_blend_shape_value(0) == 1.0, "Seek to impact restores the squeeze")
+	impact.hand_flags = Kit.Roster.RIGHT
+	player.sync(Vector3.ZERO, impact.contact, Vector3.ZERO, 0.0, impact)
+	check.call(
+		kit.skin.get_blend_shape_value(1) == 1 and kit.skin.get_blend_shape_value(0) == 0,
+		"Grip mirrors when Gold changes hands"
+	)
+	impact.stroke_age = 0.20
+	impact.jump_progress = 0.83
+	player.sync(Vector3.ZERO, bird, Vector3.ZERO, DT, impact)
+	check.call(kit.skin.get_blend_shape_value(1) == 0.0, "Fingers relax on the follow-through")
+
+
+func _gold_overheads(check: Callable, player: Athlete) -> void:
+	var kit := player.kit
+	var heights: Dictionary[StringName, float] = {}
+	var pressures: Dictionary[StringName, float] = {}
+	var faces: Dictionary[StringName, Vector3] = {}
+	var point := Vector3(-0.35, 2.45, -0.32)
+	for shot: StringName in [&"clear", &"smash", &"half_smash", &"drop", &"fast_drop", &"slice"]:
+		var pose := Pose.new()
+		pose.stroke = shot
+		pose.contact = player.basis * point
+		var flight := player.basis * Vector3(0, -2, -32)
+		for frame in 20:
+			pose.stroke_age = frame * DT
+			player.sync(
+				Vector3.ZERO,
+				pose.contact + flight * pose.stroke_age,
+				flight,
+				DT if frame else 0.0,
+				pose
+			)
+			var strings := kit.racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+			if frame == 0:
+				check.call(strings.distance_to(point) < 0.015, "Gold centres the cork on " + shot)
+				pressures[shot] = kit.skin.get_blend_shape_value(0)
+				faces[shot] = kit.racket.basis.z
+			if frame == 19:
+				heights[shot] = strings.y
+				check.call(strings.z < -0.35, "Gold finishes in front on " + shot)
+				if shot == &"slice":
+					check.call(strings.x > 0.15, "Left-handed slice brushes across the body")
+	check.call(
+		heights[&"clear"] > heights[&"half_smash"] and heights[&"half_smash"] > heights[&"smash"],
+		"Gold controls the depth of the overhead finish"
+	)
+	check.call(
+		heights[&"drop"] > heights[&"fast_drop"] + 0.2, "Slow drop stops higher than fast drop"
+	)
+	check.call(
+		(
+			pressures[&"drop"] < pressures[&"fast_drop"]
+			and pressures[&"half_smash"] < pressures[&"smash"]
+		),
+		"Gold uses a softer grip for controlled returns"
+	)
+	check.call(
+		faces[&"drop"].angle_to(faces[&"slice"]) > 0.18, "Slice turns the string face at contact"
+	)
+
+
+func _gold_ready(check: Callable, player: Athlete) -> void:
+	for hand: int in [Kit.Roster.LEFT, Kit.Roster.RIGHT]:
+		var pose := Pose.new()
+		pose.hand_flags = hand
+		pose.stroke = &"clear"
+		pose.contact = player.basis * Vector3(-0.2 if hand == Kit.Roster.LEFT else 0.2, 2.45, -0.35)
+		var flight := player.basis * Vector3(0, 6, -20)
+		for tick in 72:
+			pose.stroke_age = tick * DT
+			player.sync(
+				Vector3.ZERO,
+				pose.contact + flight * pose.stroke_age,
+				flight,
+				DT if tick else 0.0,
+				pose
+			)
+		var racket := player.kit.racket
+		check.call(
+			absf(racket.basis.z.dot(Vector3.RIGHT)) > 0.999,
+			"Gold recovers with the strings facing the sidelines on hand %d" % hand
+		)
+		var centre := racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+		check.call(
+			centre.z < racket.position.z and centre.y > racket.position.y,
+			"Gold keeps the racket in front and above the wrist"
+		)
+		check.call(
+			player._stroke.grip == Athlete.StrokeMotion.Grip.FOREHAND,
+			"Neutral stance releases the panhandle"
+		)
+
+
+func _gold_backhands(check: Callable, player: Athlete) -> void:
+	var kit := player.kit
+	for hand: int in [Kit.Roster.LEFT, Kit.Roster.RIGHT]:
+		var finishes: Dictionary[StringName, Vector3] = {}
+		var pressure: Dictionary[StringName, float] = {}
+		var index := 0 if hand == Kit.Roster.LEFT else 1
+		for shot: StringName in [&"clear", &"drop", &"drive", &"block", &"jump_smash"]:
+			var pose := Pose.new()
+			pose.hand_flags = hand
+			pose.stroke = shot
+			var local := Vector3(0.53, 2.35, 0.26)
+			if shot == &"block":
+				local = Vector3(0.65, 0.87, -0.58)
+			elif shot == &"drive":
+				local = Vector3(0.53, 1.35, -0.48)
+			elif shot == &"jump_smash":
+				local = Vector3(0.53, 2.92, -0.28)
+				pose.jump_height = 0.45
+			if index == 1:
+				local.x = -local.x
+			pose.contact = player.basis * local
+			var flight := player.basis * Vector3(0, 0, -25)
+			for tick in 22:
+				pose.stroke_age = tick * DT
+				if shot == &"jump_smash":
+					pose.jump_progress = 0.5 + pose.stroke_age / 0.6
+					pose.jump_height = 0.45 - 4.905 * pose.stroke_age ** 2
+				player.sync(
+					Vector3.ZERO,
+					pose.contact + flight * pose.stroke_age,
+					flight,
+					DT if tick else 0.0,
+					pose
+				)
+				var centre := kit.racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+				if tick == 0:
+					check.call(
+						centre.distance_to(local) < 0.015, "Gold centres the backhand " + shot
+					)
+					var expected := (
+						Athlete.StrokeMotion.Grip.THUMB
+						if shot in [&"drive", &"block"]
+						else Athlete.StrokeMotion.Grip.BEVEL
+					)
+					check.call(
+						player._stroke.grip == expected,
+						"Gold selects the backhand grip for " + shot
+					)
+					pressure[shot] = kit.skin.get_blend_shape_value(index)
+				if shot in [&"drive", &"block"]:
+					var elbow := kit.forearms[index].position
+					var arm := kit.racket.position - elbow
+					if shot == &"block":
+						check.call(
+							arm.x * signf(local.x) > 0.12,
+							"Block keeps elbow outside the hand through the finish"
+						)
+					check.call(
+						(
+							arm.x * local.x > 0
+							and arm.z < 0
+							and arm.angle_to(kit.racket.basis.y) < PI / 2
+						),
+						shot + " extends across and forward without folding the wrist"
+					)
+					var free := kit.forearms[1 - index].transform * (Vector3.DOWN * Athlete.FOREARM)
+					check.call(
+						free.y < kit.arms[1 - index].position.y,
+						shot + " keeps free hand below shoulder"
+					)
+				finishes[shot] = centre - local
+			if shot != &"jump_smash":
+				var previous := kit.forearms[index].position
+				var largest_step := 0.0
+				for tick in range(22, 60):
+					pose.stroke_age = tick * DT
+					player.sync(
+						Vector3.ZERO, pose.contact + flight * pose.stroke_age, flight, DT, pose
+					)
+					var current := kit.forearms[index].position
+					largest_step = maxf(largest_step, previous.distance_to(current))
+					previous = current
+				check.call(
+					largest_step < (0.06 if shot == &"block" else 0.095),
+					shot + " elbow returns to ready without snapping inward"
+				)
+		check.call(
+			pressure[&"drop"] < pressure[&"drive"] and pressure[&"drive"] < pressure[&"clear"],
+			"Backhand grip pressure reflects the shot"
+		)
+		check.call(
+			finishes[&"clear"].z < finishes[&"drop"].z - 0.1,
+			"Backhand clear carries farther than the soft drop"
+		)
+		check.call(absf(finishes[&"drive"].y) < 0.12, "Backhand drive stays flat")
+		check.call(finishes[&"jump_smash"].y < -0.8, "Jumping backhand finishes down")
+
+
+func _gold_lunge(check: Callable, player: Athlete) -> void:
+	for hand: int in [Kit.Roster.LEFT, Kit.Roster.RIGHT]:
+		var pose := Pose.new()
+		pose.hand_flags = hand
+		var index := 0 if hand == Kit.Roster.LEFT else 1
+		var direction := player.basis * Vector3.FORWARD
+		var anchor := Vector3.ZERO
+		var bird := direction + Vector3.UP * 0.7
+		player.sync(anchor, bird, Vector3.ZERO, 0.0, pose)
+		var shoe := player.kit.shoes[index]
+		for tick in range(1, 21):
+			pose.lunge = direction * (tick / 20.0)
+			player.sync(anchor, bird, Vector3.ZERO, DT, pose)
+			if tick == 16:
+				check.call(shoe.basis.z.y < -0.2, "Lead toes lift before the heel lands")
+		var planted := shoe.global_position
+		for tick in range(1, 11):
+			anchor += direction * 0.012
+			pose.lunge = direction * (1.0 - tick * 0.04)
+			player.sync(anchor, bird, Vector3.ZERO, DT, pose)
+		check.call(
+			shoe.global_position.distance_to(planted) < 0.002, "Gold loads a stationary lead shoe"
+		)
+		check.call(-shoe.global_basis.z.dot(direction) > 0.98, "Lead toes follow the lunge")
+		pose.lunge = direction * 0.33
+		player.sync(anchor, bird, Vector3.ZERO, DT, pose)
+		check.call(shoe.basis.z.y > 0.18, "Heel lifts on push-off")
+
+
+func _gold_lunge_grip(check: Callable, player: Athlete, shot: StringName) -> void:
+	for lane in [-1.0, 1.0]:
+		var pose := Pose.new()
+		pose.hand_flags = Kit.Roster.LEFT
+		var point := player.basis * Vector3(0.60 * lane, 0.53, -0.75)
+		var flight := player.basis * Vector3(0, -5, 3)
+		pose.lunging = true
+		for tick in range(-19, 0):
+			pose.lunge = point.slide(Vector3.UP).normalized() * smoothstep(-19.0, 0.0, tick)
+			player.sync(
+				Vector3.ZERO, point + flight * tick * DT, flight, 0.0 if tick == -19 else DT, pose
+			)
+			if tick >= -5:
+				var elbow := player.kit.forearms[0].position
+				check.call(
+					(
+						elbow.x < player.kit.racket.position.x
+						and elbow.x < player.kit.arms[0].position.x
+					),
+					"Elbow stays outside the wrist and shoulder before lunge contact"
+				)
+		pose.lunging = false
+		pose.stroke = shot
+		pose.contact = point
+		var kit := player.kit
+		var outgoing := player.basis * Vector3(0, 4, -6)
+		var stable := true
+		var start := Vector3.ZERO
+		var previous := Vector3.ZERO
+		var outward := true
+		for tick in 17:
+			pose.stroke_age = tick * DT
+			player.sync(Vector3.ZERO, point + outgoing * pose.stroke_age, outgoing, DT, pose)
+			var hand := kit.racket.position - kit.arms[0].position
+			if tick == 0:
+				start = hand
+			else:
+				outward = outward and hand.z <= previous.z + 0.001 and hand.y >= previous.y - 0.001
+			previous = hand
+			var arm := kit.forearms[0].basis
+			var grip := kit.racket.basis
+			if tick == 0:
+				var centre := kit.racket.global_transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
+				check.call(
+					centre.distance_to(point) < 0.002, "Lunge hinge preserves shuttle contact"
+				)
+			stable = stable and arm.z.dot(grip.z) > 0.999 and (-arm.y).dot(grip.y) > 0.0
+		check.call(stable, "Lunge racket stays in the forearm hinge plane without folding back")
+		if shot == &"lift":
+			check.call(
+				outward and previous.z < start.z - 0.2 and previous.y > start.y + 0.1,
+				"Lunge lift sweeps forward and up without reversing"
+			)
+
+
+func _gold_steps(check: Callable, player: Athlete) -> void:
+	var pose := Pose.new()
+	var bird := Vector3.UP + player.basis * Vector3.FORWARD * 4
+	player.sync(Vector3.ZERO, bird, Vector3.ZERO, 0.0, pose)
+	var ready := player.kit.torso.position.y
+	for tick in 22:
+		player.sync(Vector3.ZERO, bird, player.basis * Vector3.BACK, DT, pose)
+		if tick == 7:
+			check.call(player.kit.shoes[0].position.y > 0.12, "Gold hops on opponent contact")
+	check.call(
+		player.kit.torso.position.y < ready - 0.015 and player.kit.shoes[1].position.x > 0.28,
+		"Gold absorbs the split step"
+	)
+	pose.velocity = player.basis * Vector3.RIGHT * 5.5
+	var anchor := Vector3.ZERO
+	var passed := false
+	for tick in 84:
+		anchor += pose.velocity * DT
+		player.sync(anchor, bird, Vector3.ZERO, DT, pose)
+		var shoes := player.kit.shoes
+		if shoes[0].position.x > shoes[1].position.x:
+			passed = true
+			check.call(
+				absf(shoes[0].position.z - shoes[1].position.z) > 0.12,
+				"Crossover clears supporting shoe"
+			)
+	check.call(passed, "Gold crosses over during a lateral sprint")
+	player.sync(Vector3.ZERO, bird, Vector3.ZERO, 0.0, Pose.new())
+	check.call(absf(player.kit.hips.basis.x.z) < 0.01, "Restart clears the crossover")

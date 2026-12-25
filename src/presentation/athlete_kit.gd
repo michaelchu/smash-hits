@@ -6,6 +6,7 @@ const Roster := preload("res://src/players/roster.gd")
 const Models := preload("res://src/presentation/models.gd")
 const Pose := preload("res://src/presentation/player_pose.gd")
 const Art := preload("res://src/presentation/primitives.gd")
+const GAIT := preload("res://data/gait.tres")
 const GRIP_TO_CENTRE := 0.515
 const MINT_MODEL := "res://assets/models/athlete_mint.glb"
 const GOLD_MODEL := "res://assets/models/athlete_gold.glb"
@@ -137,6 +138,10 @@ func equip(choice: int, preview := -1, classic_model := -1) -> void:
 		_paint.set_shader_parameter("hair", (profile.hair if id else HAIR[source]).srgb_to_linear())
 
 
+func uses_gold_mesh() -> bool:
+	return skin.mesh == _meshes.get(PATHS.find(GOLD_MODEL))
+
+
 # Turn the hand around the shaft without changing the racket face.
 func wrap_handle(i: int, roll: float, extension: float, dt := 0.0) -> void:
 	var side := -1.0 if i == 0 else 1.0
@@ -163,9 +168,26 @@ func turn_grip(i: int, turn: Basis) -> void:
 	thumbs[i].position = wrist + turn * (thumbs[i].position - wrist)
 
 
+# Derive closure from the copied pose so seeking never advances a hand timer.
+func squeeze(snapshot: Pose) -> void:
+	if not uses_gold_mesh():
+		return
+	var pressure := 0.0
+	if snapshot.grip_pressure >= 0.0:
+		pressure = snapshot.grip_pressure
+	elif snapshot.stroke_age < GAIT.grip_release_s and snapshot.stroke != &"":
+		pressure = 1.0 - smoothstep(0.0, GAIT.grip_release_s, snapshot.stroke_age)
+	elif snapshot.jump_progress > 0 and snapshot.jump_progress <= 0.5:
+		pressure = smoothstep(GAIT.grip_window.x, GAIT.grip_window.y, snapshot.jump_progress)
+	for i in 2:
+		skin.set_blend_shape_value(i, pressure if i != _off_hand else 0.0)
+
+
 func apply(forearm_length: float, capture: Pose = null) -> void:
 	if capture and capture.bones.size() != _joints.size():
 		capture.bones.resize(_joints.size())
+	if capture:
+		squeeze(capture)
 	hips.position = torso.position
 	var free := forearms[_off_hand].transform
 	free.origin = free * (Vector3.DOWN * forearm_length)
@@ -188,6 +210,7 @@ func apply(forearm_length: float, capture: Pose = null) -> void:
 
 func display(snapshot: Pose) -> void:
 	equip(snapshot.profile_id | snapshot.hand_flags, -1, snapshot.classic_model)
+	squeeze(snapshot)
 	# The live animation pivots stay where they were when playback started.
 	for i in snapshot.bones.size():
 		rig.set_bone_pose(i, snapshot.bones[i])

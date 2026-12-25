@@ -5,6 +5,7 @@ extends RefCounted
 const Pose := preload("res://src/presentation/player_pose.gd")
 const Stroke := preload("res://src/presentation/stroke_motion.gd")
 
+var compression := 0.0
 var spinning := false
 var spin_direction := 0.0
 var hips := 0.0
@@ -74,7 +75,8 @@ func read(
 	if stroke.reverse:
 		load = 0.0
 	elif phase > 0.0:
-		yaw = lerpf(-1.10, 0.63, smoothstep(0.22, 0.76, phase))
+		var start := Stroke.GAIT.jump_turn.x if stroke.gold_jump else 0.22
+		yaw = lerpf(-1.10, 0.63, smoothstep(start, 0.76, phase))
 		load = 0.0
 	elif (
 		pose.stroke in [&"clear", &"smash", &"jump_smash", &"drop", &"slice"]
@@ -138,3 +140,39 @@ func _jump_turn(
 	if was_spinning:
 		hips = wrapf(hips, -PI, PI)
 	return false
+
+
+# Turn the pelvis into a fast lateral run so the trailing foot passes in
+# front in court space while both knees track forward in the hip frame.
+func cross_turn(
+	speed: Vector3, pose: Pose, gold: bool, previous: float, dt: float, receiving: bool
+) -> float:
+	if not gold or dt == 0:
+		return 0.0
+	var goal := 0.0
+	if (
+		not rear_chase
+		and not pose.serving
+		and pose.jump_height == 0
+		and pose.lunge.is_zero_approx()
+		and pose.stroke_age > 0.25
+		and not is_finite(pose.takeoff_in)
+	):
+		var gait := Stroke.GAIT
+		var window := gait.receive_cross_speed if receiving else gait.cross_speed
+		var effort := smoothstep(window.x, window.y, absf(speed.x))
+		var lateral := smoothstep(0.72, 0.96, absf(speed.normalized().x))
+		goal = (-signf(speed.x) * gait.cross_rad - hips) * effort * lateral * (1.0 - loading)
+	return move_toward(previous, goal, dt * 9.0)
+
+
+func split_step(pose: Pose, phase: float, run: float, gold: bool) -> float:
+	compression = 0.0
+	if not gold:
+		return sin(phase * PI) * (1.0 - run)
+	if pose.jump_height > 0 or pose.serving or pose.recovery > 0:
+		return 0.0
+	var free := (1.0 - run) * (1.0 - pose.lunge.length())
+	var touch := Stroke.GAIT.split_touch
+	compression = sin(PI * smoothstep(touch, 1.0, phase)) * free
+	return sin(PI * minf(phase / touch, 1.0)) * free
