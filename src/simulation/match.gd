@@ -478,8 +478,10 @@ func _step(dt: float, inputs: Array[Command]) -> void:
 		var held := _windup.sample(button, server, dt)
 		if previous != serve_short:
 			bird = service_point(config.low_serve_offset if serve_short else config.serve_offset)
-		if held:
+		# A touch can also move the stick on the release sample itself.
+		if held or (button and button.gesture != Command.Gesture.NONE):
 			lineup.players[server_id].aim_direction = button.movement.sign()
+		if held:
 			return
 	# Releasing an aim key during the windup frees it for a fresh step.
 	if serve_remaining > 0.0 and server_id < inputs.size() and inputs[server_id]:

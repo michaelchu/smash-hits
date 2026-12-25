@@ -198,6 +198,8 @@ func _steering(check: Callable) -> void:
 	feet = game.human_feet
 	check.call(feet.swing_aim == -1.0, "Centring the stick frees the old direction to aim")
 	_follow_through(check)
+	_flick(check)
+	_serve_grace(check)
 
 
 # Release a planted clear and keep the stick on the aim through contact.
@@ -232,6 +234,67 @@ func _follow_through(check: Callable) -> void:
 		check.call(
 			signf(feet.position.x - planted.x) == stick.x, "The stick moves the player again"
 		)
+
+
+# A flick shorter than the charge threshold still commits a steered shot.
+func _flick(check: Callable) -> void:
+	for gesture: Touch in [Touch.CLEAR, Touch.DROP, Touch.DRIVE]:
+		var game := _feed()
+		var feet := game.human_feet
+		feet.position = game.lineup.target.center
+		while game.bird.y > 3.4:
+			game.step(DT, Vector2.ZERO, 0, &"")
+		game.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
+		for tick in 3:
+			game.step(DT, Vector2.RIGHT, 1, &"hold", false, false, gesture)
+		game.step(DT, Vector2.RIGHT, 1, &"release", false, false, gesture)
+		var planted := feet.position
+		check.call(feet.swing == &"hit" and not feet.charge_armed, "A flick is not a charge")
+		game.step(DT, Vector2.RIGHT, 1, &"", false, false, gesture)
+		check.call(feet.position == planted, "A flicked aim does not move the player")
+		var ticks := 0
+		while game.receiver == Game.HUMAN and ticks < 240:
+			game.step(DT, Vector2.RIGHT, 1, &"", false, false, gesture)
+			ticks += 1
+		check.call(feet.stroke != &"" and feet.position == planted, "A flick plants to contact")
+		for tick in 12:
+			game.step(DT, Vector2.RIGHT, 1, &"", false, false, gesture)
+		check.call(feet.position == planted, "A flicked aim lingers after contact")
+	var center := _feed()
+	center.human_feet.position = center.lineup.target.center
+	center.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
+	center.step(DT, Vector2.RIGHT, 1, &"release", false, false, Touch.CLEAR)
+	for tick in 3:
+		center.step(DT, Vector2.ZERO, 0, &"", false, false, Touch.CLEAR)
+	check.call(center.human_feet.swing_aim == 1.0, "Letting go after a flick keeps its aim")
+	var runner := _run_in(3, Vector2.LEFT, Touch.CLEAR)
+	runner.step(DT, Vector2.LEFT, -1, &"release", false, false, Touch.CLEAR)
+	var start := runner.human_feet.position.x
+	for tick in 6:
+		runner.step(DT, Vector2.LEFT, -1, &"", false, false, Touch.CLEAR)
+	check.call(runner.human_feet.position.x < start, "A flick on the run keeps running")
+
+
+# The stick can first move on the release, or on a tap with no hold sample.
+func _serve_grace(check: Callable) -> void:
+	for holds: int in [0, 20]:
+		var game := Game.new()
+		var feet := game.human_feet
+		game.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
+		for tick in holds:
+			game.step(DT, Vector2.ZERO, 0, &"hold", false, false, Touch.HIT)
+		game.step(DT, Vector2.RIGHT, 1, &"release", false, false, Touch.HIT)
+		var ticks := 0
+		while game.strokes == 0 and ticks < 240:
+			game.step(DT, Vector2.RIGHT, 1, &"", false, false, Touch.HIT)
+			ticks += 1
+		var stand := feet.position
+		for tick in 12:
+			game.step(DT, Vector2.RIGHT, 1, &"", false, false, Touch.HIT)
+		check.call(game.strokes == 1 and feet.position == stand, "Serve aim lingers: %d" % holds)
+		for tick in 24:
+			game.step(DT, Vector2.RIGHT, 1, &"", false, false, Touch.HIT)
+		check.call(feet.position.x > stand.x, "The stick moves the server again")
 
 
 # Against a smash the reply is already swinging, so the feet stay free.

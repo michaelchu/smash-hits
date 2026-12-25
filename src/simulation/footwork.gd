@@ -59,6 +59,8 @@ var intent := Intent.ANY
 var carried := Vector2.ZERO
 # Where the stick points while it aims from a planted stance.
 var held_aim := Vector2.ZERO
+# A swipe released before it became a charge still commits its aim and stance.
+var flicked := false
 var swing_aim := 0.0
 var swing_depth := 0.0
 var charging := false
@@ -492,6 +494,7 @@ func cancel_swing() -> void:
 	intent = Intent.ANY
 	carried = Vector2.ZERO
 	held_aim = Vector2.ZERO
+	flicked = false
 	_swing_time = 0.0
 
 
@@ -684,6 +687,7 @@ func _sync_state() -> Array:
 		intent,
 		carried,
 		held_aim,
+		flicked,
 		charging,
 		charge_shot,
 		charge_time,

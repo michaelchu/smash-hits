@@ -6,6 +6,7 @@ const commandSize = 20
 const commandMagic = 18515
 const inputKind = 2
 const maxDoublesAction = 16
+const maxGesture = 4
 const identityMask = 15
 const leftFlag = 16
 const rightFlag = 32

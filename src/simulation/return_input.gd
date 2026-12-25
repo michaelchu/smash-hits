@@ -26,9 +26,24 @@ static func prepare(
 	_control(feet, command, bird, incoming, new_press)
 	_time_jump(feet, target, dt)
 	if touch:
+		if command.action == &"release":
+			feet.flicked = _flick(feet, command, incoming)
 		_touch(feet, command, team)
 	else:
 		_aim(feet, command, team)
+
+
+## A run carried into a quick swipe keeps going, so a wide shot can still be
+## chased. Replies to a smash stay mobile too.
+static func _flick(feet: Footwork, command: Command, incoming: StringName) -> bool:
+	return (
+		command.gesture != Command.Gesture.HIT
+		and feet.swing == &"hit"
+		and not feet.charge_armed
+		and not feet.pickup
+		and not feet.stats.motion.is_smash(incoming)
+		and _steering(feet, command.movement)
+	)
 
 
 ## The right thumb picks the stroke and the stick aims it. Quick taps and
@@ -41,7 +56,7 @@ static func _touch(feet: Footwork, command: Command, team: int) -> void:
 	if feet.charging or (feet.swing == &"hit" and (defending or releasing)):
 		feet.intent = _intent(feet, command.gesture)
 	var planted := false
-	if feet.charge_armed and not jumping:
+	if (feet.charge_armed or feet.flicked) and not jumping:
 		# Release locks the aim. A direction still held from aiming must not
 		# pull the player away before contact, but a new one can.
 		if releasing or (feet.held_aim != Vector2.ZERO and feet.carried == Vector2.ZERO):
