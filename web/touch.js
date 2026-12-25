@@ -63,10 +63,17 @@
     const scale = 27 / Math.max(.27, distance);
     stick.firstElementChild.style.transform = `translate(${x * scale * 2}%, ${y * scale * 2}%)`;
     const codes = [];
-    if (distance > .1) {
-      if (Math.abs(x) > distance * .38) codes.push(x > 0 ? "KeyD" : "KeyA");
-      if (Math.abs(y) > distance * .38) codes.push(y > 0 ? "KeyS" : "KeyW");
+    // Require a deliberate push to start or add a direction. A smaller
+    // release threshold keeps thumb jitter from toggling a held direction.
+    const previous = held.get(event.pointerId) || [];
+    function axis(value, code) {
+      const active = previous.includes(code);
+      if (distance > (active ? .12 : .15) && Math.abs(value) > distance * (active ? .34 : .46)) {
+        codes.push(code);
+      }
     }
+    axis(x, x > 0 ? "KeyD" : "KeyA");
+    axis(y, y > 0 ? "KeyS" : "KeyW");
     change(event.pointerId, codes);
   }
 
