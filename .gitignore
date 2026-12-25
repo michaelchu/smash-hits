@@ -32,3 +32,9 @@ mono_crash.*.json
 /build/web/
 .fly/
 /build/SmashKeyboards
+
+# Local gameplay recordings and review material
+/SmashHits-*.mp4
+/audio-review/
+/docs/art-direction/
+/docs/gold-technique.md
