@@ -66,7 +66,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if _on_title:
 		var show_player := menu.page != &"four" and menu.cards.ids.is_empty()
-		_portrait.animate(dt, show_player and menu.tour_panel == null)
+		_portrait.animate(dt, show_player and menu.tour_panel == null and menu.draw_view == null)
 
 
 func _notification(what: int) -> void:

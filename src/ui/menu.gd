@@ -3,6 +3,7 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const TourDraw := preload("res://src/ui/tour_draw.gd")
 const TourPanel := preload("res://src/ui/tour_panel.gd")
 const Cards := preload("res://src/ui/court_cards.gd")
 const Help := preload("res://src/ui/how_to_play.gd")
@@ -33,6 +34,7 @@ class Entry:
 		adjustable = cycle
 
 
+var draw_view: TourDraw
 var tour_panel: TourPanel
 var room: RoomCard
 var browser := OS.has_feature("web")
@@ -96,6 +98,7 @@ func show_page(
 	if page != id:
 		_arrival = 0.0
 	cards = Cards.new()
+	draw_view = null
 	tour_panel = null
 	page = id
 	heading = title
@@ -165,6 +168,9 @@ func _scroll_list(event: InputEvent) -> bool:
 		and event.pressed
 		and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
 	):
+		if page == &"standings":
+			chosen.emit(&"list_page", 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return true
 		for row in rows:
 			if row.id == &"list_page":
 				chosen.emit(row.id, 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
@@ -179,11 +185,27 @@ func handle(event: InputEvent) -> void:
 		if not event.pressed or event.canceled:
 			return
 		touch = true
+		if page == &"standings" and event.position.y >= size.y - 57:
+			chosen.emit(&"list_page", -1 if event.position.x < size.x / 2 else 1)
+			return
 		var click := InputEventMouseButton.new()
 		click.position = event.position
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = true
 		event = click
+	if visible and draw_view:
+		if not (
+			event is InputEventKey
+			or event is InputEventMouseButton
+			or event is InputEventJoypadButton
+			or event is InputEventJoypadMotion
+		):
+			return
+		var action := &"back" if cancel_requested(event) else draw_view.input(event)
+		if action:
+			chosen.emit(action, 1)
+		queue_redraw()
+		return
 	_handle_menu_input(event)
 
 
@@ -238,6 +260,11 @@ func _handle_menu_input(event: InputEvent) -> void:
 		_move_selection(-1)
 	elif event.is_action_pressed(&"ui_accept") and not rows[selected].disabled:
 		chosen.emit(rows[selected].id, 1)
+	elif page == &"standings" and not rows[selected].adjustable:
+		if event.is_action_pressed(&"ui_left", true):
+			chosen.emit(&"list_page", -1)
+		elif event.is_action_pressed(&"ui_right", true):
+			chosen.emit(&"list_page", 1)
 	elif rows[selected].adjustable and not rows[selected].disabled:
 		if event.is_action_pressed(&"ui_left", true):
 			chosen.emit(rows[selected].id, -1)
@@ -253,6 +280,9 @@ func _draw() -> void:
 		return
 	var fade := 1.0 - pow(1.0 - _arrival, 3.0)
 	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)
+	if draw_view:
+		draw_view.draw(self)
+		return
 	draw_set_transform(Vector2(-18.0 * (1.0 - fade), 0.0))
 	if page == &"home":
 		wordmark(LEFT, 139, 56)
@@ -308,6 +338,10 @@ func _draw() -> void:
 		label(tip, LEFT + 2, bottom, 16, MINT)
 	draw_set_transform(Vector2.ZERO)
 	block(0, size.y - 57, size.x, 57, PANEL)
+	if touch and page == &"standings":
+		center("‹   Previous rankings", size.x * 0.25, size.y - 22, 18, MINT, bold)
+		center("Next rankings   ›", size.x * 0.75, size.y - 22, 18, MINT, bold)
+		return
 	if touch:
 		var hint := "Tap a menu item to select it"
 		if not cards.ids.is_empty():
@@ -346,7 +380,16 @@ func _draw() -> void:
 		label(
 			"P / ESC    Back" if allow_p else "ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold
 		)
-	if rows[selected].adjustable:
+	if page == &"standings" and not rows[selected].adjustable:
+		label(
+			"Left/Right    Scroll" if browser else "←   →    Scroll",
+			size.x - 223,
+			size.y - 22,
+			16,
+			SOFT,
+			bold
+		)
+	elif rows[selected].adjustable:
 		label(
 			"Left/Right    Change" if browser else "←   →    Change",
 			size.x - 223,
@@ -479,7 +522,17 @@ func _ratings() -> void:
 		label(detail, LEFT + 80, 237, 17, SOFT, bold)
 	else:
 		label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
-	label("OVR   %d" % athlete.overall(), LEFT + 365, 237, 17, MINT, bold)
+	label(
+		(
+			("Rating   %d" if page in [&"international", &"partnerships"] else "OVR   %d")
+			% athlete.overall()
+		),
+		LEFT + 350,
+		237,
+		17,
+		MINT,
+		bold
+	)
 	for i in athlete.ratings.size():
 		var y := 264 + i * 26
 		var rating := athlete.ratings[i]
@@ -503,7 +556,12 @@ func _card_input(event: InputEvent) -> bool:
 	if previous != cards.seat:
 		focused.emit()
 	if previous >= 0 or cards.seat >= 0:
-		if event is InputEventMouseMotion:
+		if not (
+			event is InputEventKey
+			or event is InputEventMouseButton
+			or event is InputEventJoypadButton
+			or event is InputEventJoypadMotion
+		):
 			return true
 		queue_redraw()
 		return cards.seat >= 0 or not event is InputEventMouseButton

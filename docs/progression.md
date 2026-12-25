@@ -4,13 +4,19 @@
 
 Open **World Tour → New career** and choose one of five slots. Choose a discipline, then a country or **Show all countries**. Browse with the page selector or mouse wheel. Select **Search** to type a name or country, then press Enter to finish or Esc to clear. Inspect the athlete, review the choice and select **Save & start**. This saves your selection immediately and locks it for that career. To try another discipline, start another slot. Replacing a career requires explicit confirmation.
 
-Use **Continue career** to resume a slot or delete it after confirmation. Older saves appear in slot one. **Player database** works without a career. The dashboard also links to the database during a season. Database entries in the active field show ranking points. Each career tracks its own division.
+Use **Continue career** to resume a slot or delete it after confirmation. Older saves appear in slot one. **Player database** works without a career. During a season, open **My career** for your profile, career statistics, trophies and the player database. Open **Tournament centre** for the draw, season calendar, rankings and circuit Finals race. Database entries in the active field show ranking points. Each career tracks its own division.
 
 ## Celebrating a title
 
 After you win a final and save the result, the championship screen shows your trophy, final score and career title count. Both partners share the cup in doubles. Choose **Match report** or press Esc to continue to the usual result screen.
 
-Open **Trophy cabinet** from the dashboard or celebration. Highlight a title to see its season, tournament and champion. Select it to replay the celebration. The cabinet lists the latest wins first, six per page. It reads championship finishes from this career’s current season and archived seasons, including the classic three-event schedule. Replaying a celebration leaves points and records unchanged. The final score is only shown on the original celebration because archived seasons do not retain individual scores.
+Open **Trophy cabinet** from **My career** or the celebration. Highlight a title to see its season, tournament and champion. Select it to replay the celebration. The cabinet lists the latest wins first, six per page. It reads championship finishes from this career’s current season and archived seasons, including the classic three-event schedule. Replaying a celebration leaves points and records unchanged. The final score is only shown on the original celebration because archived seasons do not retain individual scores.
+
+## Reading the tour screens
+
+Scroll Rankings using the mouse wheel, Left and Right on a player, or the touch footer. Highlight an entry in Rankings, Finals race or the player database to see the player or pair alongside the list. Highlight a calendar event to check your status, the champion or the upcoming draw size. Select it to open the draw or future entry rules.
+
+The match preview and report put your figures on the left and the opponent’s on the right. The report lists your score first in each game. In the tournament draw, the gold edge marks the selected match and the score lists the winner first.
 
 ## Planning a season
 
@@ -52,7 +58,7 @@ The five roles correspond to playing styles. Front-court specialists take priori
 
 Draws have 64, 32 or eight entries. World rankings determine seeding except at the Finals, which use race order. The top eight start in separate eighths of the bracket, and the top two can meet only in the final. Ties follow preseason order by singles overall or pair strength with the newcomer last.
 
-Open **Draw** to see your current matchup. Change Event, Round and Match to review connected matches, including earlier events. **My path** returns to your part of the bracket. Select an entry to inspect its profile. **Rankings** opens on your page and shows up to five entries. Draw scores list the winner first. The post-match report lists your score first and shows winners, errors, ranking points, event finishes and the next matchup.
+Open **Draw** to see your current matchup. Move between matches with Up/Down or the wheel. Left/Right follows a branch through rounds. Q/E changes events. Tab switches players and Enter opens a profile. Click or tap a player directly, or use the controls along the bottom. M returns to your path. Mint traces your route, gold outlines the focused match and a gold marker identifies the selected player. Select an entry to inspect its profile. **Rankings** opens on your page and shows up to five entries. Draw scores list the winner first. The post-match report lists your score first and shows winners, errors, ranking points, event finishes and the next matchup.
 
 The [off-court simulator](../src/progression/tour_match.gd) samples individual rallies using overall ratings and increasing stamina influence as the match lengthens. Doubles uses both players’ averages and a partnership chemistry adjustment. Rally win probabilities stay between 30% and 70%. The live scoreboard applies deuce, caps and game transitions. Quick games go to 11, capped at 15. The World Tour Finals title match is best of three to 15, capped at 21. Eliminated players can review every remaining result once the draw finishes. The season seed and your results reproduce those scores on reload.
 

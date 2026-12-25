@@ -4,9 +4,11 @@ const Canvas := preload("res://src/ui/canvas.gd")
 # Draw commands refer to a texture RID until the next canvas redraw.
 static var flags: Dictionary[String,Texture2D] = {}
 var title: String
+var headline: String
+var caption: String
+var choices: Dictionary = {}
+var comparison: Array[PackedStringArray] = []
 var lines := PackedStringArray()
-var tree: Array[PackedStringArray] = []
-var selected := 0
 
 
 static func flag(canvas: Canvas, code: String, x: float, y: float) -> void:
@@ -27,65 +29,86 @@ func advance(_delta: float) -> bool:
 	return false
 
 
-func draw(canvas: Canvas, _selected_row := 0) -> void:
+func draw(canvas: Canvas, selected_row := 0) -> void:
+	if choices.has(selected_row):
+		choices[selected_row].draw(canvas)
+		return
 	canvas.block(601, 198, 617, 517, Canvas.PANEL)
 	canvas.block(601, 198, 617, 4, Canvas.MINT)
-	canvas.label(title, 628, 244, 20, Canvas.MINT, canvas.bold)
-	if not tree.is_empty():
-		_bracket(canvas)
-		return
-	var gap := minf(82, 436.0 / maxi(1, lines.size()))
+	canvas.label(
+		title, 628, 239, fit(canvas, title, 562, 17, canvas.bold), Canvas.MINT, canvas.bold
+	)
+	var top := 258.0
+	if headline:
+		canvas.label(
+			headline,
+			628,
+			283,
+			fit(canvas, headline, 562, 31, canvas.bold),
+			Canvas.PAPER,
+			canvas.bold
+		)
+		top = 307
+	if caption:
+		canvas.label(
+			caption, 628, top + 11, fit(canvas, caption, 562, 18, canvas.regular), Canvas.SOFT
+		)
+		top += 36
+	if not comparison.is_empty():
+		canvas.block(620, top, 579, comparison.size() * 37 + 12, Canvas.NAVY)
+		for i in comparison.size():
+			var row := comparison[i]
+			var y := top + 31 + i * 37
+			canvas.label(row[0], 637, y, 17, Canvas.SOFT, canvas.bold)
+			for side in 2:
+				var value := row[side + 1]
+				canvas.center(
+					value,
+					903 + side * 188,
+					y,
+					fit(canvas, value, 178, 18, canvas.bold),
+					Canvas.MINT if i == 0 else Canvas.PAPER,
+					canvas.bold
+				)
+		top += comparison.size() * 37 + 24
+	var gap := minf(72, (699 - top) / maxi(1, lines.size()))
 	for i in lines.size():
-		var y := 259 + i * gap
+		var y := top + i * gap
 		var parts := lines[i].split("|")
 		var code := parts[2] if parts.size() > 2 else ""
-		var start := 628 if code.is_empty() else 672
-		flag(canvas, code, 628, y + gap * 0.5 - 11)
+		var start := 637 if code.is_empty() else 681
 		var value := parts[1] if parts.size() > 1 else ""
-		var px := fit(canvas, value, 255, 18, canvas.bold)
+		var px := fit(canvas, value, 300, 20, canvas.bold)
 		var w := canvas.measure(value, px, canvas.bold)
+		if i == 0 and comparison.is_empty():
+			canvas.block(620, y, 579, gap, Canvas.NAVY)
+		elif i > 0:
+			canvas.block(637, y, 545, 1, Canvas.LINE)
+		if not code and px < 16 and gap >= 48:
+			canvas.label(parts[0], start, y + gap * 0.5 - 5, 15, Canvas.SOFT, canvas.bold)
+			canvas.label(
+				value,
+				start,
+				y + gap * 0.5 + 17,
+				fit(canvas, value, 545, 18, canvas.bold),
+				Canvas.PAPER,
+				canvas.bold
+			)
+			continue
+		flag(canvas, code, 637, y + gap * 0.5 - 11)
 		canvas.label(
 			parts[0],
 			start,
 			y + gap * 0.5 + 7,
-			fit(canvas, parts[0], 1170 - start - w, 21, canvas.bold),
-			Canvas.PAPER,
+			fit(canvas, parts[0], 1168 - start - w, 19, canvas.bold),
+			Canvas.SOFT if value and not code else Canvas.PAPER,
 			canvas.bold
 		)
-		canvas.label(value, 1190 - w, y + gap * 0.5 + 7, px, Canvas.GOLD, canvas.bold)
-		canvas.block(628, y + gap - 1, 562, 1, Canvas.LINE)
-
-
-func _bracket(canvas: Canvas) -> void:
-	# Two adjacent matches feed one match in the following round.
-	for i in tree.size():
-		var x := 625 if i < 2 else 930
-		var y := 288 + i * 196 if i < 2 else 386
-		if i < 2 and tree.size() == 3:
-			canvas.draw_polyline(
-				PackedVector2Array(
-					[
-						Vector2(897, y + 72),
-						Vector2(912, y + 72),
-						Vector2(912, 458),
-						Vector2(930, 458)
-					]
-				),
-				Canvas.MINT,
-				2
-			)
-		var data := tree[i]
-		canvas.block(x, y, 272, 144, Canvas.NAVY)
-		canvas.block(x, y, 4, 144, Canvas.GOLD if selected == i else Canvas.LINE)
-		for side in 2:
-			var name := data[side]
-			flag(canvas, data[side + 3], x + 12, y + 12 + 43 * side)
-			canvas.label(
-				name,
-				x + 52,
-				y + 31 + 43 * side,
-				fit(canvas, name, 210, 17, canvas.bold),
-				Canvas.MINT if name.begins_with("You") else Canvas.PAPER,
-				canvas.bold
-			)
-		canvas.label(data[2], x + 14, y + 122, 16, Canvas.GOLD, canvas.bold)
+		canvas.label(
+			value,
+			1182 - w,
+			y + gap * 0.5 + 7,
+			px,
+			Canvas.GOLD if i == 0 or code else Canvas.PAPER,
+			canvas.bold
+		)
