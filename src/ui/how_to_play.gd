@@ -16,6 +16,7 @@ const LABELS := [
 
 const TABS := ["Controls", "Shots & timing", "Replay"]
 const SCHEME := Rect2(865, 111, 355, 53)
+var phone := false
 var tab := 0
 var shared := false
 var swapped := false
@@ -44,6 +45,11 @@ func tab_rect(i: int) -> Rect2:
 	return Rect2(54 + 242 * i, 111, 232, 53)
 
 
+## Phones accept taps just outside these buttons.
+func target(rect: Rect2) -> Rect2:
+	return rect.grow(20.0) if phone else rect
+
+
 func handle(e: InputEvent) -> bool:
 	if (
 		e.is_action_pressed(&"ui_left")
@@ -59,10 +65,10 @@ func handle(e: InputEvent) -> bool:
 		return true
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		for i in TABS.size():
-			if tab_rect(i).has_point(e.position):
+			if target(tab_rect(i)).has_point(e.position):
 				tab = i
 				return true
-		if tab == 0 and SCHEME.has_point(e.position):
+		if tab == 0 and target(SCHEME).has_point(e.position):
 			shared = not shared
 			return true
 	return false

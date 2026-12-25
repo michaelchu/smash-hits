@@ -3,6 +3,7 @@ extends RefCounted
 const Canvas := preload("res://src/ui/canvas.gd")
 const Training := preload("res://src/progression/training.gd")
 const COURT := preload("res://data/match.tres")
+const PANEL := Rect2(620, 123, 592, 583)
 const GOALS := [
 	"Hit the deep corners",
 	"Land just beyond the net",
@@ -38,7 +39,7 @@ static func _surface(c: Canvas, width: float, depth: float, color: Color) -> voi
 
 
 static func _court(c: Canvas) -> void:
-	c.block(620, 123, 592, 583, Canvas.PANEL)
+	c.draw_rect(PANEL, Canvas.PANEL)
 	c.block(620, 123, 592, 4, Canvas.MINT)
 	var wide := COURT.doubles_half_width
 	var length := COURT.half_length

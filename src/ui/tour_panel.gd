@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Canvas := preload("res://src/ui/canvas.gd")
+const PANEL := Rect2(601, 198, 617, 517)
 # Draw commands refer to a texture RID until the next canvas redraw.
 static var flags: Dictionary[String,Texture2D] = {}
 var title: String
@@ -33,7 +34,7 @@ func draw(canvas: Canvas, selected_row := 0) -> void:
 	if choices.has(selected_row):
 		choices[selected_row].draw(canvas)
 		return
-	canvas.block(601, 198, 617, 517, Canvas.PANEL)
+	canvas.draw_rect(PANEL, Canvas.PANEL)
 	canvas.block(601, 198, 617, 4, Canvas.MINT)
 	canvas.label(
 		title, 628, 239, fit(canvas, title, 562, 17, canvas.bold), Canvas.MINT, canvas.bold

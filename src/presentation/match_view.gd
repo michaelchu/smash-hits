@@ -46,6 +46,11 @@ func setup(config: Config) -> void:
 	add_child(_hud)
 
 
+func use_phone_layout(phone: bool) -> void:
+	_hud.phone = phone
+	_hud.queue_redraw()
+
+
 func toggle_tactics(doubles: bool) -> void:
 	if not doubles:
 		if singles_overlay:

@@ -50,6 +50,7 @@ func _run() -> void:
 		"res://tests/progression.gd",
 		"res://tests/title_stage.gd",
 		"res://tests/app.gd",
+		"res://tests/phone.gd",
 		"res://tests/audio.gd",
 	]:
 		var suite: Script = load(path)

@@ -14,6 +14,7 @@ const WHITE := Color.WHITE
 var regular: Font = ThemeDB.fallback_font
 var bold := FontVariation.new()
 var italic := FontVariation.new()
+var _layout := Transform2D.IDENTITY
 
 
 func _ready() -> void:
@@ -26,6 +27,21 @@ func _ready() -> void:
 	italic.variation_transform = Transform2D(Vector2(1, 0.16), Vector2.DOWN, Vector2.ZERO)
 
 
+## Draw everything that follows inside this transform.
+func use_layout(at: Transform2D) -> void:
+	_layout = at
+	draw_set_transform_matrix(at)
+
+
+## Add a local transform for one shape. Finish with end_place.
+func place(at: Vector2, angle: float, zoom: float) -> void:
+	draw_set_transform_matrix(_layout * Transform2D(angle, Vector2.ONE * zoom, 0.0, at))
+
+
+func end_place() -> void:
+	draw_set_transform_matrix(_layout)
+
+
 func label(
 	s: String,
 	x: float,
@@ -36,8 +52,21 @@ func label(
 	align := HORIZONTAL_ALIGNMENT_LEFT,
 	width := -1.0
 ) -> void:
+	# Rasterize enlarged text at its final size. Zero keeps the viewport default.
+	var zoom := _layout.get_scale().x
+	var detail := 0.0 if is_equal_approx(zoom, 1.0) else zoom * get_viewport().get_oversampling()
 	draw_string(
-		font if font else regular, Vector2(roundf(x), roundf(y)), s, align, width, px, color
+		font if font else regular,
+		Vector2(roundf(x), roundf(y)),
+		s,
+		align,
+		width,
+		px,
+		color,
+		TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND,
+		TextServer.DIRECTION_AUTO,
+		TextServer.ORIENTATION_HORIZONTAL,
+		detail
 	)
 
 
@@ -54,7 +83,7 @@ func block(x: float, y: float, w: float, h: float, color: Color) -> void:
 
 
 func emblem(x: float, y: float, scale_factor: float = 1.0) -> void:
-	draw_set_transform(Vector2(x, y), 0.63, Vector2.ONE * scale_factor)
+	place(Vector2(x, y), 0.63, scale_factor)
 	var tint := MINT
 	for j in 3:
 		var a := -11.0 + j * 8.0
@@ -67,7 +96,7 @@ func emblem(x: float, y: float, scale_factor: float = 1.0) -> void:
 		)
 		tint = PAPER
 	draw_circle(Vector2(0, 10), 5.0, GOLD, true, -1.0, true)
-	draw_set_transform(Vector2.ZERO)
+	end_place()
 
 
 func wordmark(x: float, y: float, px: int) -> void:

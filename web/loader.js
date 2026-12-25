@@ -12,14 +12,21 @@
   let stopped = false;
 
   // Godot reads the backing size on each frame with canvasResizePolicy 0.
-  // Preserve the original pixel budget while matching the available rectangle.
+  // Match the screen's own pixels so text stays sharp, up to about 5 megapixels.
+  // Godot renders the 3D court at a lower scale within this canvas.
+  const PIXEL_LIMIT = 2880 * 1800;
+  const SIDE_LIMIT = 4096;
   let resized = true;
+  let density = 0;
   function resizeCourt() {
-    if (!resized) return;
+    // Browser zoom and moving between monitors can change only the density.
+    if (!resized && density === devicePixelRatio) return;
     const {width, height} = canvas.getBoundingClientRect();
     if (!width || !height) return;
     resized = false;
-    const scale = Math.min(Math.sqrt(1280 * 800 / (width * height)), 2048 / Math.max(width, height));
+    density = devicePixelRatio;
+    const scale = Math.min(density, Math.sqrt(PIXEL_LIMIT / (width * height)),
+      SIDE_LIMIT / Math.max(width, height));
     const w = Math.round(width * scale);
     const h = Math.round(height * scale);
     if (canvas.width !== w) canvas.width = w;

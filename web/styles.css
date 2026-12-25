@@ -391,3 +391,39 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   }
   #match-tools button:active { background: #ffc05d; color: var(--navy); }
 }
+
+/* Phones held sideways. The game enlarges its own menus on the same query. */
+@media (pointer: coarse) and (max-height: 500px) {
+  nav {
+    top: 8px;
+    bottom: auto;
+    right: 6px;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  nav { gap: 6px; background: none; }
+  nav button { min-width: 48px; min-height: 48px; justify-content: center; background: #071929dc; }
+  /* The label stays available to screen readers beside the icon. */
+  #install { font-size: 0; }
+  #install::before {
+    content: "";
+    width: 26px;
+    height: 26px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 20h16'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  #help svg { display: block; width: 26px; height: 26px; }
+  #help span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #offer { bottom: 8px; }
+  #pad #match-toggle { width: 52px; height: 52px; }
+  #match-toggle svg { width: 26px; height: 26px; }
+  #pad #match-actions button { width: 168px; min-height: 52px; font-size: 1rem; }
+  #hit span { font-size: 20px; }
+  #hit small { font-size: 11px; }
+}

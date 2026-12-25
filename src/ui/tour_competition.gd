@@ -238,7 +238,7 @@ class MatchCard:
 		previous = c.last_result
 
 	func draw(canvas: Canvas, _selected_row := 0) -> void:
-		canvas.block(601, 198, 617, 517, Canvas.PANEL)
+		canvas.draw_rect(PANEL, Canvas.PANEL)
 		canvas.block(601, 198, 617, 4, Canvas.MINT)
 		canvas.label(heading, 628, 239, 16, Canvas.MINT, canvas.bold)
 		canvas.label(
