@@ -26,15 +26,24 @@ static func drop(profile: Vector2, contact: Vector3, config: Config) -> Vector2:
 
 
 static func smash(
-	x: float, contact: Vector3, config: Config, half := false, depth_aim := 0.0
+	x: float, contact: Vector3, config: Config, kind: StringName, depth_aim := 0.0
 ) -> Vector2:
 	# A high forecourt contact can attack a steeper angle. Project the
 	# line through the tape margin, bounded by the playable target depths.
+	var kill := kind == &"kill"
+	var half := kind == &"half_smash"
 	var profile := config.smash
 	var height := config.net_height + config.smash_margin
+	if kill:
+		# A low, late snap closes the face too far. Let the usual tape
+		# collision decide the outcome, including glancing deflections.
+		var late := 1.0 - smoothstep(config.kill_height, config.smash_height, contact.y)
+		height = config.net_height + config.kill_margin - config.kill_late_drop * late
 	if contact.y > height:
 		var depth := absf(contact.z) * height / (contact.y - height)
-		profile.x = clampf(depth, config.min_smash_depth, profile.x)
+		profile.x = clampf(
+			depth, config.kill_min_depth if kill else config.min_smash_depth, profile.x
+		)
 	# A steep finish still has to pass the tape. Retain half the normal
 	# margin where a lower contact or a longer approach limits the angle.
 	if depth_aim != 0.0:
@@ -59,7 +68,7 @@ static func smash(
 	var seconds := (
 		length * (exp(contact.distance_to(target) / length) - 1.0) / config.max_launch_speed
 	)
-	profile.y = clampf(seconds, config.min_smash_time, profile.y)
+	profile.y = clampf(seconds, config.kill_min_time if kill else config.min_smash_time, profile.y)
 	if half:
 		profile.y /= config.half_smash_pace
 	return profile
@@ -128,12 +137,12 @@ static func _clears_tape(point: Vector3, initial: Vector3, flight: Flight) -> bo
 	return false
 
 
-static func minimum(action: StringName, config: Config) -> float:
+static func minimum(action: StringName, config: Config, z := INF) -> float:
 	match action:
 		&"half_smash":
 			return config.half_smash_height
 		&"smash":
-			return config.smash_height
+			return config.attack_height(z)
 		&"drive":
 			return config.drive_height
 		&"slice", &"attack_clear", &"fast_drop":
@@ -168,8 +177,12 @@ static func automatic(
 
 	# Deeper smashes need a higher interception to get over the tape.
 	var depth := absf(point.z)
-	var overhead := lerpf(config.smash_height, config.max_contact, depth / config.half_length)
-	if point.y >= maxf(overhead, config.smash_height + jump):
+	var overhead := config.attack_height(point.z) + jump
+	if not config.in_kill_zone(point.z):
+		overhead = maxf(
+			overhead, lerpf(config.smash_height, config.max_contact, depth / config.half_length)
+		)
+	if point.y >= overhead:
 		return &"smash"
 	if point.y >= maxf(config.drive_height + jump, config.lift_height):
 		return &"drive"
@@ -217,7 +230,7 @@ static func profile(kind: StringName, x: float, point: Vector3, config: Config) 
 			flat.y += 0.2 * (1.8 - point.y)
 			return flat
 		&"smash", &"jump_smash", &"kill", &"half_smash":
-			return smash(x, point, config, kind == &"half_smash")
+			return smash(x, point, config, kind)
 	return config.clear
 
 
@@ -226,7 +239,7 @@ static func _place(
 	kind: StringName, x: float, point: Vector3, config: Config, depth: float
 ) -> Vector2:
 	if depth != 0.0 and kind in [&"smash", &"jump_smash", &"kill"]:
-		return smash(x, point, config, false, depth)
+		return smash(x, point, config, kind, depth)
 	var path := profile(kind, x, point, config)
 	if depth == 0.0:
 		return path
@@ -290,7 +303,7 @@ static func resolve(
 	var offset := Vector2(point.x - feet.position.x, point.z - feet.position.z)
 	var stretched := smoothstep(0.6, 1.0, offset.length() / config.reach)
 	var rushed := smoothstep(2.0, 6.5, feet.velocity.length())
-	var minimum_height := minimum(action, config) + feet.jump_height
+	var minimum_height := minimum(action, config, point.z) + feet.jump_height
 	var late := 1.0 - smoothstep(minimum_height, minimum_height + 0.45, point.y)
 	var tired := 1.0 - smoothstep(0.0, config.fatigue_threshold, feet.energy)
 	var penalty := (

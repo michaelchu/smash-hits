@@ -20,6 +20,17 @@ func run(check: Callable, _root: Window) -> bool:
 	_follow_up(check)
 	_serves(check)
 	_memory(check)
+	_cpu.reset(Vector3(0, 0, -0.8))
+	var bot := Strategy.new(CONFIG, 2, _cpu, _human)
+	var kills := 0
+	for i in 40:
+		if bot.choose(Vector3(0, 1.9, -0.4), INCOMING, false, _rng) == &"smash":
+			kills += 1
+		check.call(
+			bot.choose(Vector3(0, 1.9, -0.7), INCOMING, false, _rng) != &"smash",
+			"CPU respects the kill zone"
+		)
+	check.call(kills > 0, "CPU attacks loose replies below overhead height")
 	return true
 
 

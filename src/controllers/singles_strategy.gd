@@ -164,7 +164,7 @@ func observe(bird: Vector3, velocity: Vector3, receiving: bool) -> void:
 
 func _legal(action: StringName, bird: Vector3, lunging: bool) -> bool:
 	var high := bird.y - _own.jump_height
-	if high < Shots.minimum(action, _config):
+	if high < Shots.minimum(action, _config, bird.z):
 		return false
 	if lunging:
 		return (
@@ -177,7 +177,7 @@ func _legal(action: StringName, bird: Vector3, lunging: bool) -> bool:
 		)
 	if action in POWER:
 		var room := action == &"smash" or -bird.z > _config.net_play_depth
-		return room and bird.y >= _config.smash_height + maxf(0.0, -bird.z - 3.0) * 0.12
+		return room and bird.y >= _config.attack_height(bird.z) + maxf(0.0, -bird.z - 3.0) * 0.12
 	if action in [&"attack_clear", &"fast_drop", &"slice"]:
 		return -bird.z > _config.net_play_depth
 	if action == &"drive":

@@ -38,7 +38,7 @@ func preferences(base: Vector4, bird: Vector3, stretch: float) -> Vector4:
 		weights.z *= 0.35
 	if front:
 		weights.z *= 4.0
-		if bird.y < _config.smash_height:
+		if bird.y < _config.attack_height(bird.z):
 			weights.y *= 2.0
 	elif absf(_partner.position.z) <= _config.net_play_depth:
 		# Use the teammate waiting to finish a blocked smash.

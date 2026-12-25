@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Shots := preload("res://src/simulation/shots.gd")
 const Feet := preload("res://src/simulation/footwork.gd")
 const Config := preload("res://src/simulation/config.gd")
 const NET_GAP := 0.02
@@ -8,6 +9,25 @@ const EPSILON := 0.000001
 
 ## Both live and forecast feet have already previewed this bounded interval.
 static func racket_fraction(
+	feet: Feet, bird: Vector3, end: Vector3, dt: float, action: StringName, config: Config
+) -> float:
+	var minimum := Shots.minimum(action, config, bird.z)
+	if feet.pickup or feet.diving:
+		minimum = config.pickup_min_height
+	var fraction := _racket(feet, bird, end, dt, minimum, config)
+	# Incoming flight moves away from the net. If reach opens outside
+	# the kill zone, retry with the ordinary overhead height.
+	if (
+		action == &"smash"
+		and fraction >= 0
+		and minimum < config.smash_height
+		and config.attack_height(lerpf(bird.z, end.z, fraction)) > minimum
+	):
+		return _racket(feet, bird, end, dt, config.smash_height, config)
+	return fraction
+
+
+static func _racket(
 	feet: Feet, bird: Vector3, end: Vector3, dt: float, minimum: float, config: Config
 ) -> float:
 	return contact_fraction(

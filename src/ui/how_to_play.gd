@@ -9,7 +9,7 @@ const LABELS := [
 	"Short serve",
 	"Clear or lift",
 	"Drop or net shot",
-	"Smash",
+	"Smash or kill",
 	"Drive",
 	"Slice"
 ]

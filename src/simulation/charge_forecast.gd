@@ -50,7 +50,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 		wait = lead + maxf(0.0, wait)
 		feet.jump_error = absf(target.peak_offset() + lead)
 		action = &"smash"
-	var point := _contact(game.bird, game.velocity, feet, Shots.minimum(action, _config), &"", wait)
+	var point := _contact(game.bird, game.velocity, feet, action, &"", wait)
 	if not point.is_finite():
 		return Vector3.INF
 	if actual.in_circle:
@@ -81,7 +81,7 @@ func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringN
 	if not feet.pickup:
 		return &""
 	pickup_window = feet.tap_window
-	var contact := _contact(point, velocity, feet, _config.pickup_min_height, incoming)
+	var contact := _contact(point, velocity, feet, &"hit", incoming)
 	if not contact.is_finite():
 		return &""
 	return Shots.resolve(&"hit", 0, contact, feet, feet.stats.motion).kind
@@ -91,7 +91,7 @@ func _contact(
 	point: Vector3,
 	velocity: Vector3,
 	feet: Feet,
-	minimum: float,
+	action: StringName,
 	incoming: StringName = &"",
 	wait := INF
 ) -> Vector3:
@@ -111,7 +111,7 @@ func _contact(
 			break
 		feet.preview(Vector2.ZERO, DT)
 		var fraction := Movement.racket_fraction(
-			feet, point, _path.end.position, DT, minimum, _config
+			feet, point, _path.end.position, DT, action, _config
 		)
 		if fraction >= 0:
 			if feet.pickup and not feet.swing_active_at(fraction * DT):

@@ -133,7 +133,9 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	var swing := (
 		0.0
 		if pose.stroke_age <= _delta
-		else smoothstep(0.008, StrokeMotion.FINISH, pose.stroke_age)
+		else smoothstep(
+			0.008, 0.10 if pose.stroke == &"kill" else StrokeMotion.FINISH, pose.stroke_age
+		)
 	)
 	# Carry speed through contact, then brake toward the end of the arc.
 	if (
@@ -592,7 +594,9 @@ func _arm(
 		if weight > 0.0:
 			var follow := _finish(pose.stroke, pose.jump_height)
 			var depth := StrokeMotion.arc_depth(pose.stroke)
-			if _stroke.backhand_finish:
+			if pose.stroke == &"kill":
+				follow = _strike + Vector3(-side * 0.08, -0.34, -0.12)
+			elif _stroke.backhand_finish:
 				var offset: Vector3 = StrokeMotion.BACKHAND.finish_offset_m[pose.stroke]
 				follow = _strike + offset * Vector3(side, 1, 1)
 				depth = StrokeMotion.BACKHAND.arc_depth_m[pose.stroke]
@@ -937,7 +941,7 @@ func _finish(stroke: StringName, height: float) -> Vector3:
 	match stroke:
 		&"serve", &"lift":
 			end = Vector3(_hand * 0.32, 1.84, -0.69)
-		&"smash", &"kill", &"jump_smash", &"half_smash":
+		&"smash", &"jump_smash", &"half_smash":
 			end = Vector3(-_hand * 0.312, 0.828, -0.52)
 		&"drop", &"net", &"block", &"slice", &"fast_drop":
 			end = Vector3(_hand * 0.36, 1.33, -0.94)

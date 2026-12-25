@@ -36,6 +36,9 @@ static func drive_height(height: float) -> float:
 static func stroke_weight(pose: Pose, strike: Vector3, hand: float) -> float:
 	if pose.stroke == &"":
 		return 0.0
+	# A backhand still needs the torso pivot through the wrist finish.
+	if pose.stroke == &"kill" and -strike.x * hand <= 0.25:
+		return 1.0 - smoothstep(0.10, 0.24, pose.stroke_age)
 	var hold := FINISH if pose.stroke != &"serve" and -strike.x * hand > 0.25 else 0.14
 	return 1.0 - smoothstep(hold, RELEASE, pose.stroke_age)
 
@@ -130,7 +133,7 @@ func read(
 	forehand_jump = pose.jump_progress > 0 and not reverse
 	backhand_finish = reverse and weight > 0 and BACKHAND.finish_offset_m.has(pose.stroke)
 	pose.grip_pressure = -1.0
-	var turn_time := 0.105
+	var turn_time := 0.065 if pose.stroke == &"kill" else 0.105
 	if backhand_finish:
 		strength = BACKHAND.rotation_rad[pose.stroke]
 		turn_time = BACKHAND.turn_duration_s[pose.stroke]
@@ -173,7 +176,9 @@ static func arc_depth(stroke: StringName) -> float:
 			return 0.06
 		&"drop", &"fast_drop", &"slice":
 			return 0.15
-		&"drive", &"kill", &"half_smash":
+		&"kill":
+			return 0.08
+		&"drive", &"half_smash":
 			return 0.22
 	return 0.35
 

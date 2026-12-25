@@ -18,7 +18,6 @@ const Doubles := preload("res://src/simulation/doubles.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 const Movement := preload("res://src/simulation/movement.gd")
-const Shots := preload("res://src/simulation/shots.gd")
 
 const Pair := Roster.Pair  # gdlint:ignore=constant-name
 const ALLY := 2
@@ -292,11 +291,7 @@ func _coordinate(dt: float, team: int, bird: Vector3, velocity: Vector3) -> void
 		var id := team if _is_manual(team) else team + 2
 		var human := players[id]
 		var partner := players[Seats.partner_of(id)]
-		if (
-			assigned != id
-			and human.swing != &""
-			and _coverage.can_intercept(human, bird, velocity, Shots.minimum(human.swing, _config))
-		):
+		if assigned != id and human.swing != &"" and _coverage.can_intercept(human, bird, velocity):
 			assigned = id
 			_handoff = true
 			partner.cancel_swing()
@@ -479,12 +474,7 @@ func preview(time: float, team: int, bird: Vector3, end: Vector3) -> float:
 		var feet := players[id]
 		if feet.swing == &"":
 			continue
-		var minimum := (
-			_config.pickup_min_height
-			if feet.pickup or feet.diving
-			else Shots.minimum(feet.swing, _config)
-		)
-		var fraction := Movement.racket_fraction(feet, bird, end, time, minimum, _config)
+		var fraction := Movement.racket_fraction(feet, bird, end, time, feet.swing, _config)
 		if fraction >= 0 and fraction < first and feet.swing_active_at(time * fraction):
 			first = fraction
 			striker = id

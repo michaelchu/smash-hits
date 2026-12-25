@@ -357,7 +357,7 @@ func _doubles_shot(bird: Vector3, velocity: Vector3, stretch: float) -> StringNa
 	var front := -bird.z <= _config.net_play_depth
 	if style == Style.COUNTERATTACKER and velocity.length() > 8.0:
 		weights.w *= 2.0
-	if bird.y < _config.smash_height + maxf(0.0, -bird.z - 3.0) * 0.12:
+	if bird.y < _config.attack_height(bird.z) + maxf(0.0, -bird.z - 3.0) * 0.12:
 		weights.z = 0.0
 	if bird.y < _config.drive_height:
 		weights.w = 0.0

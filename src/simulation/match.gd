@@ -565,7 +565,11 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 			velocity.y <= 0.0
 			and (
 				bird.y - human_feet.jump_height
-				< (config.pickup_min_height if human_feet.pickup else Shots.minimum(swing, config))
+				< (
+					config.pickup_min_height
+					if human_feet.pickup
+					else Shots.minimum(swing, config, bird.z)
+				)
 			)
 		)
 		if human_feet.swing == &"" or (low and reachable(human)):
@@ -582,7 +586,7 @@ func _update_feedback() -> void:
 		feedback = "Too early   •   Wait for the shuttle to drop"
 	elif not reachable(human):
 		feedback = "Move closer to the shuttle"
-	elif bird.y - human_feet.jump_height < Shots.minimum(_missed, config):
+	elif bird.y - human_feet.jump_height < Shots.minimum(_missed, config, bird.z):
 		too_low = true
 		feedback = "Too low to " + _missed
 	else:

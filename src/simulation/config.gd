@@ -50,6 +50,12 @@ const INTERVAL := 1.0 / RATE
 @export var hip_height := 0.95
 @export var swing_span := 1.72
 @export var smash_height := 1.95
+@export var kill_height := 1.70
+@export var kill_depth := 0.60
+@export var kill_margin := 0.055
+@export var kill_late_drop := 0.115
+@export var kill_min_depth := 0.85
+@export var kill_min_time := 0.13
 @export var aim_width := 2.25
 @export var doubles_aim_width := 2.78
 @export var teammate_spacing := 0.65
@@ -259,6 +265,15 @@ const INTERVAL := 1.0 / RATE
 @export var practice_meter_late := 0.35
 @export var practice_lead := 0.25
 @export var practice_smash_height := 2.25
+
+
+func in_kill_zone(z: float) -> bool:
+	# Allow for single-precision Vector3 coordinates at the boundary.
+	return absf(z) <= kill_depth + 0.000001
+
+
+func attack_height(z: float) -> float:
+	return kill_height if in_kill_zone(z) else smash_height
 
 
 func is_soft(incoming: StringName, low_forecourt := false) -> bool:

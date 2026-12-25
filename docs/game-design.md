@@ -18,7 +18,7 @@ Before the first serve of a singles friendly, C cycles through [five opponent st
 | Space | Hit | Choose a return at contact based on height, position, speed, recovery and energy. |
 | J | Clear or lift | A lower contact below 1.55 m produces a lift. |
 | K | Drop or net shot | In the front 2 m, a contact below 1.95 m plays a soft net reply. |
-| L | Smash or kill | Attack from 1.95 m or higher. A close putaway becomes a kill. |
+| L | Smash or kill | Attack from 1.95 m, or from 1.70 m within 60 cm of the net. A grounded attack in the front 2 m becomes a kill. |
 | I | Drive | Strike from 1.15 m or above for a flatter, fast reply. |
 | O | Slice | Brush a slower, short return from 1.80 m or above. Spin is approximated by placement and pace. |
 | L or Space | [Automatic jump smash](#jump-smashes) | Stop in the ring and tap or release as the shuttle peaks. |
@@ -70,6 +70,8 @@ Open **How to play** from the title or pause menu for the keyboard layouts and r
 **Already near the net?** Press Space for Hit or J for a clear or lift. When a short serve, low drop, net shot, block or slice has crossed into your forecourt, both keys swing on press. There's no need to wait for release or hold W. From a stop, your player can take one step toward a shuttle just out of reach. You still need to press before it falls below 10 cm. Use K for a deliberate touch with the usual release controls.
 
 **Approaching from farther back** — Hold W toward the shuttle, adding A or D for a diagonal. Tap Space for an automatic return, J to lift a low shuttle or K for a net reply. Once a soft shot or low forecourt return (including a short serve) crosses the net, pressing Space while running toward it outside the circle commits the run immediately. For an earlier tap or a manual pickup, release within 140 ms. The player continues toward the shuttle for up to 600 ms and lunges when close enough. You can change your aim after tapping. The guide lights up when it predicts a reachable pickup. A late start can still cost the point.
+
+**Net kill** — Take a loose reply early with L or a balanced Space hit. The short wrist snap aims down just over the tape. At the bottom of the 1.70–1.95 m window, the shot can catch the net. Use K for a safer soft reply.
 
 **Defending the line** — Press Space against a smash, half smash, jump smash or kill. Defense starts immediately and lasts up to 310 ms outside the circle. Holding Space can’t charge this reply. For a wide shot, move toward the line and keep A or D pressed as you defend. Against drives, release Space within 90 ms to keep the lunge available. A drive return can connect up to 235 ms after release, or 310 ms with a lunge. Orange on the return guide means a defensive reply is ready.
 

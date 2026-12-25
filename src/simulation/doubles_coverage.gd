@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Choose a teammate from the visible flight. The match still resolves the
 ## actual swing and reach and may give a legal human interception priority.
+const Shots := preload("res://src/simulation/shots.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const Config := preload("res://src/simulation/config.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
@@ -114,14 +115,14 @@ func _travel(id: int, feet: Footwork, offset: Vector3, time: float) -> float:
 
 ## A visible swing only claims a non-serve if its queued window can
 ## actually meet the shuttle. The match still resolves the exact contact.
-func can_intercept(feet: Footwork, bird: Vector3, velocity: Vector3, minimum: float) -> bool:
+func can_intercept(feet: Footwork, bird: Vector3, velocity: Vector3) -> bool:
 	_path.reset(bird, velocity)
 	var step := Config.INTERVAL
 	var time := 0.0
 	while time < Flight.MAX_SHOT_SECONDS and _path.position.y > 0 and feet.swing_active_at(time):
 		var relative := _path.position - Vector3.UP * feet.height_after(time)
 		if (
-			relative.y >= minimum
+			relative.y >= Shots.minimum(feet.swing, _config, relative.z)
 			and Movement.reachable(feet.position + feet.velocity * time, relative, _config)
 		):
 			forecast = _path.position

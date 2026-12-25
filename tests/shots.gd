@@ -2,10 +2,12 @@ extends RefCounted
 
 const Match := preload("res://src/simulation/match.gd")
 const Shots := preload("res://src/simulation/shots.gd")
+const Movement := preload("res://src/simulation/movement.gd")
 const DT := 1.0 / 120.0
 
 
 func run(check: Callable, _root: Window) -> bool:
+	_net_kills(check)
 	_placement(check)
 	var game := Match.new()
 	var c := game.config
@@ -127,6 +129,65 @@ func _automatic(check: Callable, game: Match) -> void:
 		game.bird.z < 0 and not game.clipped_tape and not game.waiting,
 		"Low late lift clears the tape"
 	)
+
+
+func _net_kills(check: Callable) -> void:
+	var game := Match.new()
+	var c := game.config
+	var feet := game.human_feet
+	feet.reset(Vector3(0, 0, 0.8))
+	var point := Vector3(0, 1.90, c.kill_depth)
+	var high := Vector3(0, 2.2, 0.35)
+	var kill := Shots.profile(&"kill", 0, high, c)
+	var smash := Shots.profile(&"smash", 0, high, c)
+	check.call(kill.x < smash.x and kill.y < smash.y, "A wrist kill lands shorter and sooner")
+	for side: float in [1, -1]:
+		feet.reset(Vector3(0, 0, side * 0.8))
+		point.z = side * c.kill_depth
+		check.call(
+			Shots.resolve(&"hit", 0, point, feet, c).kind == &"kill",
+			"Hit takes a loose net reply on either side"
+		)
+		check.call(
+			Shots.resolve(&"drop", 0, point, feet, c).kind == &"net", "Manual touch stays soft"
+		)
+	# The shuttle rises into reach only after leaving the low kill zone.
+	feet.reset(Vector3(0, 0, 0.8))
+	feet.preview(Vector2.ZERO, DT)
+	var start := Vector3(0, 1.66, 0.59)
+	var end := Vector3(0, 1.72, 0.63)
+	check.call(
+		Movement.racket_fraction(feet, start, end, DT, &"smash", c) < 0,
+		"Check kill depth at contact, not tick start"
+	)
+	for contact: Vector3 in [
+		Vector3(0, 1.90, 0.60),
+		Vector3(0, 1.71, 0.45),
+		Vector3(0, 1.69, 0.45),
+		Vector3(0, 1.90, 0.61)
+	]:
+		game = Match.new()
+		game.cpu_enabled = false
+		game.human_feet.reset(Vector3(0, 0, 0.8))
+		game.bird = contact
+		game.waiting = false
+		game.receiver = Match.HUMAN
+		game.velocity = Vector3(0, -1, 2)
+		game.step(DT, Vector2.ZERO, 0, &"smash")
+		if contact.y < 1.70 or contact.z > 0.601:
+			check.call(game.strokes == 0, "Low manual kills require both height and proximity")
+			continue
+		check.call(
+			game.human_feet.stroke == &"kill" and game.velocity.y < 0, "Manual kill leaves downward"
+		)
+		for tick in 100:
+			if game.waiting:
+				break
+			game.step(DT, Vector2.ZERO, 0, &"")
+		check.call(
+			game.score == ([1, 0] if contact.y > 1.8 else [0, 1]),
+			"Early kill clears the tape and late kill hits the net"
+		)
 
 
 # Compare identical clean contacts at different points in a real jump.

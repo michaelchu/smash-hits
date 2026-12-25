@@ -87,7 +87,7 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 	hit_only = elapsed > config.swing_window - Simulation.MAX_INTERVAL + Simulation.TIME_EPSILON
 	if hit_only:
 		return
-	below_smash = point.y - jump < config.smash_height
+	below_smash = point.y - jump < config.attack_height(point.z)
 	for action: StringName in STROKES:
-		if point.y - jump >= Shots.minimum(action, config) - Movement.EPSILON:
+		if point.y - jump >= Shots.minimum(action, config, point.z) - Movement.EPSILON:
 			manual[action] = Shots.classify(action, point, jump, config)
