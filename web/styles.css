@@ -435,7 +435,7 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   #pad #match-toggle { width: 52px; height: 52px; }
   #match-toggle svg { width: 26px; height: 26px; }
   #pad #match-actions button { width: 168px; min-height: 52px; font-size: 1rem; }
-  #hit span { font-size: 20px; }
-  #hit small { font-size: 11px; }
-  #hit em { font-size: 11px; }
+  #hit span { font-size: 15px; }
+  #hit small { font-size: 8.5px; }
+  #hit em { font-size: 8.5px; }
 }
