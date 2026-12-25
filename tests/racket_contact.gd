@@ -114,12 +114,12 @@ func _swing(
 			var axis := -kit.forearms[index].basis.y
 			var axial := Vector3(change.x, change.y, change.z).dot(axis)
 			roll += hand * 2.0 * atan2(axial, change.w)
-		if tick == 11 and kit.uses_gold_mesh():
+		if tick == 11:
 			var expected := hand * (player._stroke.twist - initial_turn)
 			check.call(
-				absf(roll - expected) < 0.01, "Gold carries the palm with the forearm " + label
+				absf(roll - expected) < 0.01, "Player carries the palm with the forearm " + label
 			)
-			check.call(roll > 0.0 if backhand else roll < 0.0, "Gold turns through " + label)
+			check.call(roll > 0.0 if backhand else roll < 0.0, "Player turns through " + label)
 	if shot in [&"block", &"net", &"lift", &"jump_smash"]:
 		check.call(roll > 0.2 if backhand else roll < -0.2, "Palm rolls through " + label)
 	var finish := kit.racket.global_transform * (Vector3.UP * Athlete.Kit.GRIP_TO_CENTRE)
@@ -298,5 +298,5 @@ func _service_turns(check: Callable, player: Athlete) -> void:
 			turns.append(turn)
 		check.call(
 			turns[0] < 0 and turns[1] > 0 and turns[2] > turns[1],
-			"Gold pronates on high serves and adds supination for flicks"
+			"Player pronates on high serves and adds supination for flicks"
 		)

@@ -75,7 +75,7 @@ func read(
 	if stroke.reverse:
 		load = 0.0
 	elif phase > 0.0:
-		var start := Stroke.GAIT.jump_turn.x if stroke.gold_jump else 0.22
+		var start := Stroke.GAIT.jump_turn.x if stroke.forehand_jump else 0.22
 		yaw = lerpf(-1.10, 0.63, smoothstep(start, 0.76, phase))
 		load = 0.0
 	elif (
@@ -144,10 +144,8 @@ func _jump_turn(
 
 # Turn the pelvis into a fast lateral run so the trailing foot passes in
 # front in court space while both knees track forward in the hip frame.
-func cross_turn(
-	speed: Vector3, pose: Pose, gold: bool, previous: float, dt: float, receiving: bool
-) -> float:
-	if not gold or dt == 0:
+func cross_turn(speed: Vector3, pose: Pose, previous: float, dt: float, receiving: bool) -> float:
+	if dt == 0:
 		return 0.0
 	var goal := 0.0
 	if (
@@ -166,10 +164,8 @@ func cross_turn(
 	return move_toward(previous, goal, dt * 9.0)
 
 
-func split_step(pose: Pose, phase: float, run: float, gold: bool) -> float:
+func split_step(pose: Pose, phase: float, run: float) -> float:
 	compression = 0.0
-	if not gold:
-		return sin(phase * PI) * (1.0 - run)
 	if pose.jump_height > 0 or pose.serving or pose.recovery > 0:
 		return 0.0
 	var free := (1.0 - run) * (1.0 - pose.lunge.length())

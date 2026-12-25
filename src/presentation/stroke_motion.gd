@@ -9,8 +9,8 @@ const GAIT := preload("res://data/gait.tres")
 const FINISH := 0.175
 const RELEASE := 0.37
 
-var gold_jump := false
-var gold_backhand := false
+var forehand_jump := false
+var backhand_finish := false
 var grounded_forehand := false
 var reverse := false
 var grip := Grip.FOREHAND
@@ -41,7 +41,7 @@ static func stroke_weight(pose: Pose, strike: Vector3, hand: float) -> float:
 
 
 func read(
-	pose: Pose, point: Vector3, flight: Vector3, hand: float, weight: float, dt: float, gold: bool
+	pose: Pose, point: Vector3, flight: Vector3, hand: float, weight: float, dt: float
 ) -> void:
 	var incoming := flight.z > 0 and weight == 0
 	var target := point
@@ -73,7 +73,7 @@ func read(
 	)
 	grip = Grip.FOREHAND
 	if across > 0.25 and intent > 0.0:
-		grip = Grip.BEVEL if behind or (gold and high_contact and jump) else Grip.THUMB
+		grip = Grip.BEVEL if behind or (high_contact and jump) else Grip.THUMB
 	elif (
 		target.z < -0.55
 		and high_contact
@@ -125,13 +125,13 @@ func read(
 	):
 		strength *= 0.35
 	# Keep preparation independent of the eventual shot choice.
-	var high_forehand := gold and high_contact and grip == Grip.FOREHAND and not jump
+	var high_forehand := high_contact and grip == Grip.FOREHAND and not jump
 	grounded_forehand = high_forehand and weight > 0 and OVERHEAD.finish_m.has(pose.stroke)
-	gold_jump = gold and pose.jump_progress > 0 and not reverse
-	gold_backhand = gold and reverse and weight > 0 and BACKHAND.finish_offset_m.has(pose.stroke)
+	forehand_jump = pose.jump_progress > 0 and not reverse
+	backhand_finish = reverse and weight > 0 and BACKHAND.finish_offset_m.has(pose.stroke)
 	pose.grip_pressure = -1.0
 	var turn_time := 0.105
-	if gold_backhand:
+	if backhand_finish:
 		strength = BACKHAND.rotation_rad[pose.stroke]
 		turn_time = BACKHAND.turn_duration_s[pose.stroke]
 		var release := smoothstep(0.0, GAIT.grip_release_s, pose.stroke_age)
@@ -140,7 +140,7 @@ func read(
 		strength = OVERHEAD.rotation_rad[pose.stroke]
 		var release := smoothstep(0.0, GAIT.grip_release_s, pose.stroke_age)
 		pose.grip_pressure = OVERHEAD.grip_pressure[pose.stroke] * (1.0 - release)
-	elif gold and reverse and incoming and not jump:
+	elif reverse and incoming and not jump:
 		pose.grip_pressure = OVERHEAD.ready_pressure * intent * (1.0 - forearm_prep)
 	elif high_forehand and incoming and flight.y < 0:
 		var window := OVERHEAD.close_window_m
@@ -154,12 +154,12 @@ func read(
 	_last_twist = twist
 	twist = hand * (1.0 if reverse else -1.0) * strength * (finish - forearm_prep)
 
-	if gold and weight > 0.0 and pose.stroke == &"serve":
+	if weight > 0.0 and pose.stroke == &"serve":
 		# The high serve is forehand. Keep short and flick preparation identical.
 		var service := GAIT.service_roll_rad
 		var thumb_turn := service.z if pose.flick_serve else service.y
 		twist = hand * (thumb_turn if pose.short_serve else -service.x) * finish
-	elif gold and weight > 0.0 and pose.stroke == &"net":
+	elif weight > 0.0 and pose.stroke == &"net":
 		twist = hand * (1.0 if reverse else -1.0) * GAIT.touch_roll_rad * finish
 	if grounded_forehand and pose.stroke == &"slice":
 		# Brush across the cork with a turned face while keeping the string centre fixed.

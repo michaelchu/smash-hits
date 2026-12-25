@@ -1,4 +1,4 @@
-"""Build Gold on the original armature and preserve its On court action."""
+"""Shared detailed athlete mesh and dedicated Gold authoring pass."""
 
 import sys
 import importlib
@@ -15,7 +15,7 @@ INK, WHITE, HAIR, SIDES = base.INK, base.WHITE, base.HAIR, base.SIDES
 DARK = "180f21"
 
 
-class Gold(base.Skin):
+class Athlete(base.Skin):
     def __init__(self, team):
         super().__init__(team)
         self.closure = {"Palm.L": {}, "Palm.R": {}}
@@ -23,6 +23,8 @@ class Gold(base.Skin):
     def build(self, collection, material):
         rig = super().build(collection, material)
         body = rig.children[0]
+        for face in body.data.polygons:
+            face.use_smooth = True
         body.shape_key_add(name="Basis")
         for hand, changes in self.closure.items():
             key = body.shape_key_add(name="Squeeze" + hand[-1], from_mix=False)
@@ -33,6 +35,16 @@ class Gold(base.Skin):
     def point(self, bone, point, blend=None):
         if bone == "Head":
             point = Vector(point) + Vector((0, 0.068, 0))
+        if self.team in ("Mint", "Coral"):
+            # Broader shoulders, fuller jaw and slightly heavier upper arms.
+            point = Vector(point)
+            if bone == "Torso":
+                point.x *= 1.08
+            elif bone == "Head" and point.y < 0.12:
+                point.x *= 1 + 0.10 * max(0, 1 - abs(point.y - 0.06) / 0.06)
+            elif bone.startswith("UpperArm"):
+                point.x *= 1.09
+                point.z *= 1.09
         return super().point(bone, point, blend)
 
     def loft(self, bone, rows, sides=32):
@@ -109,32 +121,49 @@ class Gold(base.Skin):
                 (0.306, 0.08, 0.091, 0, skin, 0),
             ],
         )
-        oval((0, 0.184, 0.046), (0.189, 0.185, 0.186), HAIR)
-        oval((0, 0.331, 0.141), (0.108, 0.074, 0.102), self.colour)
-        for j in range(7):
-            a = j * tau / 7
-            oval(
-                (0.054 * cos(a), 0.406 + 0.041 * sin(a), 0.17),
-                (0.083, 0.091, 0.124),
-                HAIR,
-            )
+        hair = {"Azure": "8d3924", "Coral": "241827"}.get(self.team, HAIR)
+        oval((0, 0.184, 0.046), (0.189, 0.185, 0.186), hair)
+        if self.team == "Azure":
+            oval((-0.084, 0.336, 0.137), (0.083, 0.068, 0.074), self.cuff)
+            oval((-0.15, 0.36, 0.191), (0.101, 0.094, 0.10), hair)
+            self.oval("Head", (-0.215, 0.24, 0.205), (0.069, 0.161, 0.082),
+                      hair, 20, Matrix.Rotation(-0.30, 3, "Z"))
+        elif self.team == "Coral":
+            oval((0, 0.323, 0.016), (0.18, 0.098, 0.174), hair)
+            for j in range(9):
+                a = j * tau / 9
+                oval((0.119 * cos(a), 0.356, 0.113 * sin(a)),
+                     (0.068, 0.066, 0.075), hair)
+        elif self.team == "Mint":
+            oval((0.035, 0.304, -0.071), (0.149, 0.084, 0.11), hair, 0.26)
+            oval((-0.081, 0.276, -0.092), (0.106, 0.082, 0.085), hair)
+        else:
+            oval((0, 0.331, 0.141), (0.108, 0.074, 0.102), self.colour)
+            for j in range(7):
+                a = j * tau / 7
+                oval(
+                    (0.054 * cos(a), 0.406 + 0.041 * sin(a), 0.17),
+                    (0.083, 0.091, 0.124),
+                    HAIR,
+                )
         self.profile(
             "Head",
             [
-                (0.196, 0.19, 0.202, self.colour),
-                (0.202, 0.193, 0.205, self.colour),
-                (0.245, 0.192, 0.204, self.colour),
-                (0.251, 0.19, 0.203, self.colour),
+                (0.196, 0.19, 0.202, self.trim),
+                (0.202, 0.193, 0.205, self.trim),
+                (0.245, 0.192, 0.204, self.trim),
+                (0.251, 0.19, 0.203, self.trim),
             ],
             (0, 0, 0.006),
             40,
             Matrix.Rotation(-0.115, 3, "X"),
         )
         for s, _ in SIDES:
-            oval((s * 0.063, 0.257, -0.072), (0.119, 0.094, 0.114), HAIR, s * 0.31)
-            oval((s * 0.149, 0.16, -0.052), (0.03, 0.084, 0.05), HAIR, s * 0.56)
+            oval((s * 0.063, 0.257, -0.072), (0.119, 0.094, 0.114), hair, s * 0.31)
+            oval((s * 0.149, 0.16, -0.052), (0.03, 0.084, 0.05), hair, s * 0.56)
             oval((s * 0.161, 0.071, -0.018), (0.032, 0.05, 0.024), skin)
-            oval((s * 0.164, 0.043, -0.04), (0.009, 0.009, 0.009), WHITE)
+            if self.team in ("Gold", "Azure"):
+                oval((s * 0.164, 0.043, -0.04), (0.009, 0.009, 0.009), WHITE)
             # Layer eyelid, sclera, iris, pupil and catchlight on the cheek tangent.
             a = -s * 0.39
             oval((s * 0.069, 0.102, -0.161), (0.049, 0.039, 0.012), DARK, a)
@@ -182,8 +211,8 @@ class Gold(base.Skin):
                     (-0.13, 0.089, INK),
                     (-0.126, 0.09, WHITE),
                     (-0.06, 0.099, g),
-                    (-0.012, 0.106, g),
-                    (0.024, 0.102, g),
+                    (-0.012, 0.106, self.trim),
+                    (0.024, 0.102, self.trim),
                     (0.051, 0.087, g),
                     (0.073, 0.062, g),
                     (0.085, 0.025, g),
@@ -197,7 +226,7 @@ class Gold(base.Skin):
                 (-0.275, 0.018, 0.018, k),
                 (-0.26, 0.032, 0.033, k),
                 (-0.242, 0.037, 0.038, k),
-                (-0.238, 0.045, 0.045, WHITE),
+                (-0.238, 0.045, 0.045, self.cuff if self.partner else WHITE),
                 (-0.185, 0.051, 0.051, WHITE),
                 (-0.18, 0.047, 0.047, WHITE),
                 (-0.15, 0.053, 0.053, k),
@@ -328,23 +357,22 @@ class Gold(base.Skin):
             )
 
 
-if "--export-only" in sys.argv:
-    base.export(["Gold"])
-else:
-    scene = bpy.context.scene
-    old = bpy.data.objects["Gold"]
-    material = old.children[0].data.materials[0]
-    action = old.animation_data.action
-    pos = old.location.copy()
-    for obj in [*old.children, old]:
-        bpy.data.objects.remove(obj, do_unlink=True)
-    rig = Gold("Gold").build(scene.collection, material)
-    rig.location = pos
-    rig.animation_data_create().action = action
-    for face in rig.children[0].data.polygons:
-        face.use_smooth = True
-    scene.frame_set(1)
-    bpy.ops.wm.save_as_mainfile(
-        filepath=str(base.SOURCE.with_name("gold.blend")), compress=True
-    )
-    base.export(["Gold"])
+if __name__ == "__main__":
+    if "--export-only" in sys.argv:
+        base.export(["Gold"])
+    else:
+        scene = bpy.context.scene
+        old = bpy.data.objects["Gold"]
+        material = old.children[0].data.materials[0]
+        action = old.animation_data.action
+        pos = old.location.copy()
+        for obj in [*old.children, old]:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        rig = Athlete("Gold").build(scene.collection, material)
+        rig.location = pos
+        rig.animation_data_create().action = action
+        scene.frame_set(1)
+        bpy.ops.wm.save_as_mainfile(
+            filepath=str(base.SOURCE.with_name("gold.blend")), compress=True
+        )
+        base.export(["Gold"])

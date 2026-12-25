@@ -345,7 +345,7 @@ def export(teams=None):
             export_format="GLB", use_selection=True, export_yup=True,
             export_skins=True, export_rest_position_armature=True, export_animations=False,
             export_vertex_color="ACTIVE", export_texcoords=False, export_tangents=False,
-            export_lights=False, export_cameras=False, export_morph=team == "Gold",
+            export_lights=False, export_cameras=False, export_morph=True,
         )
         rig.location = original
         rig.data.pose_position = "POSE"
@@ -455,10 +455,14 @@ def generate():
     colour.layer_name = "Team colours"
     colour.location = (-400, 260)
     material.node_tree.links.new(colour.outputs["Color"], shader.inputs["Base Color"])
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from gold import Athlete
+
     for team in TEAMS:
         collection = bpy.data.collections.new(team + " player")
         scene.collection.children.link(collection)
-        rig = Skin(team).build(collection, material)
+        rig = Athlete(team).build(collection, material)
         rig.location.x = {"Mint": 1.06, "Gold": -1.06, "Azure": 3.18, "Coral": -3.18}[team]
     export()
     if "--poses" in sys.argv:

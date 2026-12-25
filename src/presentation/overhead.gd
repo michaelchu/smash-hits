@@ -1,5 +1,5 @@
 extends Resource
-## Gold's grounded forehands. Local X points toward the racket side.
+## Grounded forehands. Local X points toward the racket side.
 @export var finish_m: Dictionary[StringName, Vector3]
 @export var rotation_rad: Dictionary[StringName, float]
 @export var grip_pressure: Dictionary[StringName, float]

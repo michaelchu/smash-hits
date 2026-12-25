@@ -47,17 +47,11 @@ func run(check: Callable, root: Window) -> bool:
 	_contacts(check, opponent, -1.0)
 	_skinning(check, opponent, -1.0)
 	_partner(check, opponent, -1.0)
-	_gold_steps(check, opponent)
 	_gold_lift(check, opponent)
 	_gold_preparation(check, opponent)
 	_gold_handshake(check, opponent)
 	_gold_smash(check, opponent)
 	_gold_overheads(check, opponent)
-	_gold_backhands(check, opponent)
-	_gold_ready(check, opponent)
-	_gold_lunge(check, opponent)
-	_gold_lunge_grip(check, opponent, &"net")
-	_gold_lunge_grip(check, opponent, &"lift")
 	opponent.free()
 	return true
 
@@ -84,6 +78,14 @@ func _partner(check: Callable, captain: Athlete, side: float) -> void:
 		captain.kit.rig.get_bone_global_pose(grip).is_equal_approx(before),
 		"Partner strokes leave the other racket alone on side %d" % side
 	)
+	for athlete in [captain, partner]:
+		check.call(athlete.kit.skin.get_blend_shape_count() == 2, "Both grip shapes exported")
+		_roster_steps(check, athlete)
+		_roster_ready(check, athlete)
+		_roster_backhands(check, athlete)
+		_roster_lunge(check, athlete)
+		_roster_lunge_grip(check, athlete, &"net")
+		_roster_lunge_grip(check, athlete, &"lift")
 	partner.free()
 
 
@@ -112,12 +114,12 @@ func _footwork(check: Callable, player: Athlete) -> void:
 		var before := player.kit.shoes[0].global_position
 		player.sync(anchor, bird, Vector3.ZERO, DT, pose)
 		var shoes := player.kit.shoes
-		gap = minf(gap, shoes[1].position.x - shoes[0].position.x)
+		gap = minf(gap, (shoes[1].position - shoes[0].position).dot(player.kit.hips.basis.x))
 		if shoes[0].global_position.distance_to(before) < 0.0001:
 			planted += 1
 		if shoes[0].position.y > 0.17:
 			lifted += 1
-	check.call(gap > 0.2, "Lateral sprint keeps ankles from crossing")
+	check.call(gap > 0.2, "Lateral crossover keeps ankles in separate lanes relative to the pelvis")
 	check.call(
 		planted >= 5 and lifted >= 5, "Foot alternates between a world-space plant and swing"
 	)
@@ -721,7 +723,7 @@ func _gold_overheads(check: Callable, player: Athlete) -> void:
 	)
 
 
-func _gold_ready(check: Callable, player: Athlete) -> void:
+func _roster_ready(check: Callable, player: Athlete) -> void:
 	for hand: int in [Kit.Roster.LEFT, Kit.Roster.RIGHT]:
 		var pose := Pose.new()
 		pose.hand_flags = hand
@@ -740,12 +742,12 @@ func _gold_ready(check: Callable, player: Athlete) -> void:
 		var racket := player.kit.racket
 		check.call(
 			absf(racket.basis.z.dot(Vector3.RIGHT)) > 0.999,
-			"Gold recovers with the strings facing the sidelines on hand %d" % hand
+			"Player recovers with the strings facing the sidelines on hand %d" % hand
 		)
 		var centre := racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
 		check.call(
 			centre.z < racket.position.z and centre.y > racket.position.y,
-			"Gold keeps the racket in front and above the wrist"
+			"Player keeps the racket in front and above the wrist"
 		)
 		check.call(
 			player._stroke.grip == Athlete.StrokeMotion.Grip.FOREHAND,
@@ -753,7 +755,7 @@ func _gold_ready(check: Callable, player: Athlete) -> void:
 		)
 
 
-func _gold_backhands(check: Callable, player: Athlete) -> void:
+func _roster_backhands(check: Callable, player: Athlete) -> void:
 	var kit := player.kit
 	for hand: int in [Kit.Roster.LEFT, Kit.Roster.RIGHT]:
 		var finishes: Dictionary[StringName, Vector3] = {}
@@ -790,7 +792,7 @@ func _gold_backhands(check: Callable, player: Athlete) -> void:
 				var centre := kit.racket.transform * (Vector3.UP * Kit.GRIP_TO_CENTRE)
 				if tick == 0:
 					check.call(
-						centre.distance_to(local) < 0.015, "Gold centres the backhand " + shot
+						centre.distance_to(local) < 0.015, "Player centres the backhand " + shot
 					)
 					var expected := (
 						Athlete.StrokeMotion.Grip.THUMB
@@ -799,7 +801,7 @@ func _gold_backhands(check: Callable, player: Athlete) -> void:
 					)
 					check.call(
 						player._stroke.grip == expected,
-						"Gold selects the backhand grip for " + shot
+						"Player selects the backhand grip for " + shot
 					)
 					pressure[shot] = kit.skin.get_blend_shape_value(index)
 				if shot in [&"drive", &"block"]:
@@ -851,7 +853,7 @@ func _gold_backhands(check: Callable, player: Athlete) -> void:
 		check.call(finishes[&"jump_smash"].y < -0.8, "Jumping backhand finishes down")
 
 
-func _gold_lunge(check: Callable, player: Athlete) -> void:
+func _roster_lunge(check: Callable, player: Athlete) -> void:
 	for hand: int in [Kit.Roster.LEFT, Kit.Roster.RIGHT]:
 		var pose := Pose.new()
 		pose.hand_flags = hand
@@ -872,7 +874,7 @@ func _gold_lunge(check: Callable, player: Athlete) -> void:
 			pose.lunge = direction * (1.0 - tick * 0.04)
 			player.sync(anchor, bird, Vector3.ZERO, DT, pose)
 		check.call(
-			shoe.global_position.distance_to(planted) < 0.002, "Gold loads a stationary lead shoe"
+			shoe.global_position.distance_to(planted) < 0.002, "Player loads a stationary lead shoe"
 		)
 		check.call(-shoe.global_basis.z.dot(direction) > 0.98, "Lead toes follow the lunge")
 		pose.lunge = direction * 0.33
@@ -880,7 +882,7 @@ func _gold_lunge(check: Callable, player: Athlete) -> void:
 		check.call(shoe.basis.z.y > 0.18, "Heel lifts on push-off")
 
 
-func _gold_lunge_grip(check: Callable, player: Athlete, shot: StringName) -> void:
+func _roster_lunge_grip(check: Callable, player: Athlete, shot: StringName) -> void:
 	for lane in [-1.0, 1.0]:
 		var pose := Pose.new()
 		pose.hand_flags = Kit.Roster.LEFT
@@ -935,19 +937,23 @@ func _gold_lunge_grip(check: Callable, player: Athlete, shot: StringName) -> voi
 			)
 
 
-func _gold_steps(check: Callable, player: Athlete) -> void:
+func _roster_steps(check: Callable, player: Athlete) -> void:
 	var pose := Pose.new()
 	var bird := Vector3.UP + player.basis * Vector3.FORWARD * 4
 	player.sync(Vector3.ZERO, bird, Vector3.ZERO, 0.0, pose)
 	var ready := player.kit.torso.position.y
-	for tick in 22:
+	var absorbed := false
+	for tick in 28:
 		player.sync(Vector3.ZERO, bird, player.basis * Vector3.BACK, DT, pose)
+		if (
+			tick >= 16
+			and player.kit.torso.position.y < ready - 0.015
+			and player.kit.shoes[1].position.x > 0.28
+		):
+			absorbed = true
 		if tick == 7:
-			check.call(player.kit.shoes[0].position.y > 0.12, "Gold hops on opponent contact")
-	check.call(
-		player.kit.torso.position.y < ready - 0.015 and player.kit.shoes[1].position.x > 0.28,
-		"Gold absorbs the split step"
-	)
+			check.call(player.kit.shoes[0].position.y > 0.12, "Player hops on opponent contact")
+	check.call(absorbed, "Player absorbs the split step")
 	pose.velocity = player.basis * Vector3.RIGHT * 5.5
 	var anchor := Vector3.ZERO
 	var passed := false
@@ -961,6 +967,6 @@ func _gold_steps(check: Callable, player: Athlete) -> void:
 				absf(shoes[0].position.z - shoes[1].position.z) > 0.12,
 				"Crossover clears supporting shoe"
 			)
-	check.call(passed, "Gold crosses over during a lateral sprint")
+	check.call(passed, "Player crosses over during a lateral sprint")
 	player.sync(Vector3.ZERO, bird, Vector3.ZERO, 0.0, Pose.new())
 	check.call(absf(player.kit.hips.basis.x.z) < 0.01, "Restart clears the crossover")

@@ -35,7 +35,7 @@ var _contact_face := Basis.IDENTITY
 var _lunge_lane := 1.0
 var _planted_lunge := -1
 var _step_locked: Array[bool] = [false, false]
-var _gold_overhead := false
+var _forehand_overhead := false
 var _compact_backhand := 0.0
 var _strike := Vector3.ZERO
 var _last_age := INF
@@ -94,21 +94,11 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 
 	var run := minf(1.0, speed.length() / RUN_SPEED)
 	var weight := StrokeMotion.stroke_weight(pose, _strike, _hand)
-	_stroke.read(
-		pose,
-		shuttle if weight <= 0 else _strike,
-		court * flight,
-		_hand,
-		weight,
-		_delta,
-		kit.uses_gold_mesh()
-	)
+	_stroke.read(pose, shuttle if weight <= 0 else _strike, court * flight, _hand, weight, _delta)
 	_steps.read(pose, speed, reach, shuttle, court * flight, _hand, _stroke, _delta)
 	_service.read(pose, _hand, shuttle, _strike)
 	kit.hips.basis = Basis(Vector3.UP, lerpf(_steps.hips, _service.pelvis, _service.weight))
-	_cross_turn = _steps.cross_turn(
-		speed, pose, kit.uses_gold_mesh(), _cross_turn, _delta, incoming
-	)
+	_cross_turn = _steps.cross_turn(speed, pose, _cross_turn, _delta, incoming)
 	kit.hips.basis = kit.hips.basis.rotated(Vector3.UP, _cross_turn)
 	var stride := kit.hips.basis.inverse() * speed
 	# A lateral change of direction begins with the new leading shoe.
@@ -128,13 +118,12 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	_leading = lead
 	# One cycle covers a lead step and a gather. Braking slows the feet too.
 	var distance := 2.0 * GAIT.step_m
-	if kit.uses_gold_mesh():
-		distance *= lerpf(1.0, GAIT.gather_ratio, _shuffle)
+	distance *= lerpf(1.0, GAIT.gather_ratio, _shuffle)
 	if not _steps.pivoting and run > 0.02 and not reset:
 		_cycle = fposmod(_cycle + travel.length() / distance, 1.0)
-	var split := _steps.split_step(pose, _split, run, kit.uses_gold_mesh())
+	var split := _steps.split_step(pose, _split, run)
 	_jump_motion(pose)
-	if _stroke.gold_jump and incoming and flight.y < 0 and not _steps.spinning:
+	if _stroke.forehand_jump and incoming and flight.y < 0 and not _steps.spinning:
 		# A late takeoff may put the cork in reach before the usual release.
 		# Only shorten the arm hold when the incoming flight requires it.
 		var remaining := (shuttle.y - pose.jump_height - GAIT.jump_reach_m) / -flight.y
@@ -148,8 +137,7 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	)
 	# Carry speed through contact, then brake toward the end of the arc.
 	if (
-		kit.uses_gold_mesh()
-		and _delta < StrokeMotion.FINISH
+		_delta < StrokeMotion.FINISH
 		and pose.stroke_age > _delta
 		and (
 			_stroke.grounded_forehand
@@ -173,14 +161,14 @@ func sync(anchor: Vector3, bird: Vector3, flight: Vector3, delta: float, pose: P
 	if _steps.spinning:
 		_wind = 0.0
 	# The incoming shuttle determines preparation before the shot is chosen.
-	_gold_overhead = _stroke.gold_jump or (kit.uses_gold_mesh() and _stroke.overhead > 0.0)
-	if _gold_overhead and incoming and not _steps.spinning:
-		if not _stroke.gold_jump:
+	_forehand_overhead = _stroke.forehand_jump or (_stroke.overhead > 0.0)
+	if _forehand_overhead and incoming and not _steps.spinning:
+		if not _stroke.forehand_jump:
 			_wind = smoothstep(0.0, GAIT.standing_load, _stroke.overhead)
 		_stroke.twist = -_hand * GAIT.handshake_rad * _wind
 	var previous_chest := kit.torso.transform
 	_compact_backhand = 0.0
-	if kit.uses_gold_mesh() and _stroke.grip == StrokeMotion.Grip.THUMB:
+	if _stroke.grip == StrokeMotion.Grip.THUMB:
 		if weight > 0.0 and pose.stroke in [&"drive", &"block"]:
 			_compact_backhand = weight
 		elif approach > 0.0 and weight == 0.0:
@@ -231,7 +219,7 @@ func _jump_motion(pose: Pose) -> void:
 	_wind = coiling
 	if phase > 0.0:
 		_wind = 1.0 - smoothstep(0.23, 0.48, phase)
-		if _stroke.gold_jump and not _steps.spinning:
+		if _stroke.forehand_jump and not _steps.spinning:
 			_scissor = smoothstep(GAIT.jump_turn.x, 0.82, phase)
 			_wind = 1.0 - smoothstep(GAIT.jump_release.x, GAIT.jump_release.y, phase)
 	_drive = 0.0
@@ -301,7 +289,7 @@ func _torso(
 		rear_turn = maxf(rear_turn, turn * _hand)
 	# Keep the compact turn through the last frames of recovery, while
 	# the backhand blend is still decaying after the racket releases.
-	if kit.uses_gold_mesh() and pose.stroke in [&"drive", &"block"] and not _receiving:
+	if pose.stroke in [&"drive", &"block"] and not _receiving:
 		rear_turn = StrokeMotion.BACKHAND.drive_turn_rad
 	else:
 		rear_turn = lerpf(rear_turn, StrokeMotion.BACKHAND.drive_turn_rad, _compact_backhand)
@@ -317,7 +305,7 @@ func _torso(
 	lean.x += _hand * (0.14 * _wind - 0.17 * _drive - 0.22 * _air * (1.0 - _wind))
 	# Hold the loaded chest and pelvis together until the top of the jump.
 	var coil_weight := _wind
-	if _stroke.gold_jump and not _steps.spinning:
+	if _stroke.forehand_jump and not _steps.spinning:
 		coil_weight = 1.0 - smoothstep(GAIT.jump_turn.x, GAIT.jump_turn.y, pose.jump_progress)
 	turn = lerpf(turn, -_hand * 1.0, coil_weight)
 	turn = lerpf(turn, _hand * 1.05, _drive * (1.0 - _stroke.backhand))
@@ -329,12 +317,7 @@ func _torso(
 		lean = lean.lerp(Vector3(0, 0, -0.10), _service.weight)
 		intent *= 1.0 - _service.weight
 	# Leave space below the racket shoulder for the outside elbow.
-	if (
-		kit.uses_gold_mesh()
-		and target.x * _hand > 0
-		and _dive == 0.0
-		and (pose.lunging or _lunge_grip)
-	):
+	if target.x * _hand > 0 and _dive == 0.0 and (pose.lunging or _lunge_grip):
 		var space := smoothstep(0.0, 0.65, pose.lunge.length())
 		lean *= 1.0 - space * GAIT.forehand_lean_reduction
 	var body := Basis(Vector3.FORWARD, lean.x) * Basis(Vector3.RIGHT, lean.z)
@@ -433,7 +416,7 @@ func _leg(
 		side == _hand if reach.z < -0.1 or _stroke.backhand > 0.35 else side * reach.x > 0.10
 	)
 	var depth := reach.length()
-	var lunging := kit.uses_gold_mesh() and depth > 0.0 and _dive == 0.0
+	var lunging := depth > 0.0 and _dive == 0.0
 	if lunging and _planted_lunge >= 0:
 		lead = i == _planted_lunge
 	var plant := smoothstep(0.0, 0.95, absf(_stroke.pivot))
@@ -462,7 +445,7 @@ func _leg(
 	if _steps.spinning:
 		kick = pelvis * kick
 	var airborne := _air
-	if kit.uses_gold_mesh() and side == _hand and _scissor > 0.5:
+	if side == _hand and _scissor > 0.5:
 		# The non-racket foot takes the first load; the racket foot steps through.
 		airborne += GAIT.landing_delay * airborne * (1.0 - airborne)
 	foot = foot.lerp(kick, airborne)
@@ -591,15 +574,13 @@ func _arm(
 			carry = 1.0
 		elif _receiving and weight == 0.0 and not pose.serving and shuttle.x * side < -0.25:
 			carry = maxf(carry, smoothstep(0.0, 0.8, -side * chest.x.z))
-		# Gold recovers with the frame edge toward the net and the head raised.
+		# Recover with the frame edge toward the net and the head raised.
 		# Leave the approach, service and overhead poses in charge once committed.
-		var neutral := 0.0
-		if kit.uses_gold_mesh():
-			var active := maxf(maxf(approach, weight), maxf(_service.weight, _wind))
-			active = maxf(active, maxf(carry, maxf(_steps.advance, _steps.retreat)))
-			neutral = 1.0 - smoothstep(0.0, 1.0, active)
-			var ready := Vector3.FORWARD.rotated(Vector3.RIGHT, GAIT.ready_elevation_rad)
-			axis = axis.slerp(ready, neutral)
+		var active := maxf(maxf(approach, weight), maxf(_service.weight, _wind))
+		active = maxf(active, maxf(carry, maxf(_steps.advance, _steps.retreat)))
+		var neutral := 1.0 - smoothstep(0.0, 1.0, active)
+		var ready_axis := Vector3.FORWARD.rotated(Vector3.RIGHT, GAIT.ready_elevation_rad)
+		axis = axis.slerp(ready_axis, neutral)
 		wrist = wrist.lerp(shoulder + chest * Vector3(-side * 0.15, -0.10, -0.43), carry)
 		axis = axis.lerp(chest * Vector3(side * 0.32, 0.87, -0.37).normalized(), carry)
 		pole = pole.lerp(chest * Vector3(side * 0.63, -0.75, -0.25), carry)
@@ -611,7 +592,7 @@ func _arm(
 		if weight > 0.0:
 			var follow := _finish(pose.stroke, pose.jump_height)
 			var depth := StrokeMotion.arc_depth(pose.stroke)
-			if _stroke.gold_backhand:
+			if _stroke.backhand_finish:
 				var offset: Vector3 = StrokeMotion.BACKHAND.finish_offset_m[pose.stroke]
 				follow = _strike + offset * Vector3(side, 1, 1)
 				depth = StrokeMotion.BACKHAND.arc_depth_m[pose.stroke]
@@ -619,7 +600,7 @@ func _arm(
 					follow = follow.rotated(Vector3.UP, _steps.hips + side * PI)
 			elif _stroke.reverse:
 				follow = _strike + Vector3(-side * 0.14, -0.16, -0.42)
-				if kit.uses_gold_mesh() and pose.stroke == &"lift":
+				if pose.stroke == &"lift":
 					follow = _strike + GAIT.lift_finish_m * Vector3(side, 1, 1)
 				elif pose.stroke == &"jump_smash":
 					follow.y = 1.30 + pose.jump_height
@@ -645,7 +626,7 @@ func _arm(
 		target = target.lerp(tucked + shaft, load)
 		# Recover straight from the outside block pole to ready. Passing
 		# through the inward backhand pole flips the bend across the wrist.
-		var block := kit.uses_gold_mesh() and pose.stroke == &"block" and not _receiving
+		var block := pose.stroke == &"block" and not _receiving
 		if not block:
 			pole = pole.lerp(Vector3(-side * 0.62, -0.9, -0.4), reverse)
 		# Lead with the elbow on the racket side. Keep the hand in front
@@ -657,7 +638,7 @@ func _arm(
 		pole = pole.lerp(outside * mirror, flat)
 		var grip := _grip(shoulder, target, flat)
 		wrist = wrist.lerp(grip, maxf(weight, approach)).lerp(cocked, _wind).lerp(tucked, load)
-		if _gold_overhead and _wind > 0.0:
+		if _forehand_overhead and _wind > 0.0:
 			# Fold the forearm up and forward from an outward, rearward elbow.
 			# Build the wrist from the two bone lengths and the inside angle.
 			var upper := (GAIT.jump_upper_arm * mirror).normalized()
@@ -666,7 +647,7 @@ func _arm(
 			var lower := lift * sin(bend) - upper * cos(bend)
 			var loaded := shoulder + ARM * upper + FOREARM * lower
 			wrist += (loaded - cocked) * _wind
-		elif kit.uses_gold_mesh() and not _stroke.reverse and _wind > 0.0:
+		elif not _stroke.reverse and _wind > 0.0:
 			# Lift over the shoulder before drawing back. Crossing the
 			# elbow pole on a straight wrist path inverts the bend.
 			var lift := smoothstep(0.0, GAIT.overhead_raise.y, _wind)
@@ -680,12 +661,12 @@ func _arm(
 		if _delta > 0.0 and not impact:
 			var previous_hand := kit.racket.position
 			var speed_limit := 12.0
-			if _gold_overhead and weight == 0.0 and not _steps.spinning:
+			if _forehand_overhead and weight == 0.0 and not _steps.spinning:
 				previous_hand += shoulder - kit.arms[i].position
 				speed_limit = GAIT.jump_wrist_speed_mps
 			wrist = previous_hand.move_toward(wrist, speed_limit * _delta)
 		wrist = shoulder + (wrist - shoulder).limit_length(ARM + FOREARM - 0.003)
-		if _delta > 0.0 and kit.uses_gold_mesh():
+		if _delta > 0.0:
 			# When the pole passes through the arm axis, its projection flips.
 			# Turn around that axis within the reach circle, keeping both bones
 			# and the racket contact fixed.
@@ -695,7 +676,7 @@ func _arm(
 			if (
 				not prior.is_zero_approx()
 				and not bend.is_zero_approx()
-				and not (_gold_overhead and _wind > 0.0 and _wind < 0.99)
+				and not (_forehand_overhead and _wind > 0.0 and _wind < 0.99)
 			):
 				var turn := prior.signed_angle_to(bend, reach_axis)
 				var limit := GAIT.elbow_turn_rad_s * _delta
@@ -715,12 +696,7 @@ func _arm(
 		var rod := wrist.direction_to(target)
 		# Keep the shaft tall through preparation. The elbow can lead without
 		# adding the shaft's backward tilt to an already cocked wrist.
-		if (
-			kit.uses_gold_mesh()
-			and not _stroke.reverse
-			and weight == 0
-			and (_wind > 0 or pose.jump_progress > 0)
-		):
+		if not _stroke.reverse and weight == 0 and (_wind > 0 or pose.jump_progress > 0):
 			var raised := smoothstep(0.0, GAIT.overhead_raise.x, maxf(_wind, wrist.y - shoulder.y))
 			pole = pole.lerp(GAIT.overhead_pole * mirror, raised)
 			var window := GAIT.elbow_window
@@ -732,7 +708,7 @@ func _arm(
 			var release := 1.0 - _wind if phase > 0 else 0.0
 			var lag := lead * (1.0 - release * release)
 			var lead_pole := Vector3(side, 0.45, -1.0)
-			if _gold_overhead:
+			if _forehand_overhead:
 				lead_pole = GAIT.jump_upper_arm * mirror
 				lag = _wind
 			pole = pole.lerp(lead_pole, lag)
@@ -748,87 +724,86 @@ func _arm(
 		var face := _stroke.racket_basis(
 			rod, kit.racket.basis, weight, _delta, impact, neutral * side
 		)
-		if kit.uses_gold_mesh():
-			var preparing := pose.lunging and _receiving and _dive == 0.0
-			var finishing := pose.stroke in [&"net", &"lift", &"block"] and weight > 0.0
-			if preparing and not _lunge_grip:
-				_lunge_lane = _hand if shuttle.x * _hand >= 0.0 else -_hand
-			_lunge_grip = preparing or (_lunge_grip and finishing and not _receiving)
-			if _lunge_grip:
-				if preparing or pose.stroke_age < _last_age:
-					var aim := _strike
-					if preparing:
-						var preparation := (
-							GAIT.forehand_setup_m if _lunge_lane == _hand else GAIT.lift_setup_m
-						)
-						var setup := shoulder + preparation * Vector3(_lunge_lane, 1, 1)
-						var height := clampf(shuttle.y - setup.y, -0.35, 0.35)
-						setup.y += height * 0.10
-						# Let distant and high feeds keep their extended preparation.
-						var extended := smoothstep(0.75, 1.35, shoulder.distance_to(shuttle))
-						var settle := smoothstep(0.92, 1.0, pose.lunge.length())
-						aim = setup.lerp(shuttle, maxf(settle, extended))
-					_set_lunge_grip(shoulder, aim)
-				var amount := smoothstep(0.0, 0.48, pose.lunge.length()) if preparing else weight
-				hinge_weight = smoothstep(0.35, 0.85, pose.lunge.length()) if preparing else amount
-				var sweep := 0.0 if preparing else swing * GAIT.lunge_sweep_rad
-				# Raise the arm as a unit. Only the hinge changes the grip relative to it.
-				var raise_arm := Basis(Vector3.RIGHT, sweep)
-				var guided := raise_arm * _contact_face * Basis(Vector3.BACK, sweep * _lunge_lane)
-				var hand := raise_arm * _contact_hand
-				var elbow_goal := raise_arm * _contact_elbow
-				if not preparing and pose.stroke == &"lift":
-					# Open the elbow and drive the hand out in one plane.
-					# Blend once to the moving ready pose. The normal grip and
-					# twist already include a recovery fade.
-					wrist = stance_wrist
-					var finish := GAIT.lift_reach_m * Vector3(_lunge_lane, 1, 1)
-					hand = _contact_hand.lerp(finish, swing)
-					elbow_goal = _joint(Vector3.ZERO, hand, _contact_elbow, ARM, FOREARM)
-					var lower := elbow_goal.direction_to(hand)
-					var carry_arm := Basis(
-						Quaternion(_contact_elbow.direction_to(_contact_hand), lower)
+		var preparing := pose.lunging and _receiving and _dive == 0.0
+		var finishing := pose.stroke in [&"net", &"lift", &"block"] and weight > 0.0
+		if preparing and not _lunge_grip:
+			_lunge_lane = _hand if shuttle.x * _hand >= 0.0 else -_hand
+		_lunge_grip = preparing or (_lunge_grip and finishing and not _receiving)
+		if _lunge_grip:
+			if preparing or pose.stroke_age < _last_age:
+				var aim := _strike
+				if preparing:
+					var preparation := (
+						GAIT.forehand_setup_m if _lunge_lane == _hand else GAIT.lift_setup_m
 					)
-					guided = (
-						Basis(lower, _stroke.twist / weight * GAIT.lift_roll)
-						* carry_arm
-						* _contact_face
-						* Basis(Vector3.BACK, sweep * _lunge_lane)
-					)
-				elif not preparing:
-					var lower := elbow_goal.direction_to(hand)
-					guided = Basis(lower, _stroke.twist / weight) * guided
-				if not preparing:
-					var ready := Vector3.FORWARD.rotated(Vector3.RIGHT, GAIT.ready_elevation_rad)
-					var normal := Vector3.RIGHT * side
-					face = Basis(ready.cross(normal), ready, normal)
-				if preparing and _delta > 0.0:
-					var old := kit.racket.basis.orthonormalized()
-					var distance := old.get_rotation_quaternion().angle_to(
-						guided.get_rotation_quaternion()
-					)
-					guided = old.slerp(
-						guided, minf(1.0, GAIT.lunge_grip_rad_s * _delta / maxf(distance, 0.0001))
-					)
-				face = (
-					guided
-					if amount >= 1.0
-					else face.orthonormalized().slerp(guided, amount).orthonormalized()
+					var setup := shoulder + preparation * Vector3(_lunge_lane, 1, 1)
+					var height := clampf(shuttle.y - setup.y, -0.35, 0.35)
+					setup.y += height * 0.10
+					# Let distant and high feeds keep their extended preparation.
+					var extended := smoothstep(0.75, 1.35, shoulder.distance_to(shuttle))
+					var settle := smoothstep(0.92, 1.0, pose.lunge.length())
+					aim = setup.lerp(shuttle, maxf(settle, extended))
+				_set_lunge_grip(shoulder, aim)
+			var amount := smoothstep(0.0, 0.48, pose.lunge.length()) if preparing else weight
+			hinge_weight = smoothstep(0.35, 0.85, pose.lunge.length()) if preparing else amount
+			var sweep := 0.0 if preparing else swing * GAIT.lunge_sweep_rad
+			# Raise the arm as a unit. Only the hinge changes the grip relative to it.
+			var raise_arm := Basis(Vector3.RIGHT, sweep)
+			var guided := raise_arm * _contact_face * Basis(Vector3.BACK, sweep * _lunge_lane)
+			var hand := raise_arm * _contact_hand
+			var elbow_goal := raise_arm * _contact_elbow
+			if not preparing and pose.stroke == &"lift":
+				# Open the elbow and drive the hand out in one plane.
+				# Blend once to the moving ready pose. The normal grip and
+				# twist already include a recovery fade.
+				wrist = stance_wrist
+				var finish := GAIT.lift_reach_m * Vector3(_lunge_lane, 1, 1)
+				hand = _contact_hand.lerp(finish, swing)
+				elbow_goal = _joint(Vector3.ZERO, hand, _contact_elbow, ARM, FOREARM)
+				var lower := elbow_goal.direction_to(hand)
+				var carry_arm := Basis(
+					Quaternion(_contact_elbow.direction_to(_contact_hand), lower)
 				)
-				if not preparing and pose.stroke == &"lift" and amount < 1.0:
-					# Return the shaft along its shortest arc, independent of face roll.
-					var rest := Vector3.FORWARD.rotated(Vector3.RIGHT, GAIT.ready_elevation_rad)
-					var shaft_return := rest.slerp(guided.y, amount)
-					face = Basis(Quaternion(face.y, shaft_return)) * face
-				wrist = wrist.lerp(shoulder + hand, amount)
-				pole = pole.lerp(elbow_goal.normalized(), amount)
+				guided = (
+					Basis(lower, _stroke.twist / weight * GAIT.lift_roll)
+					* carry_arm
+					* _contact_face
+					* Basis(Vector3.BACK, sweep * _lunge_lane)
+				)
+			elif not preparing:
+				var lower := elbow_goal.direction_to(hand)
+				guided = Basis(lower, _stroke.twist / weight) * guided
+			if not preparing:
+				var ready := Vector3.FORWARD.rotated(Vector3.RIGHT, GAIT.ready_elevation_rad)
+				var normal := Vector3.RIGHT * side
+				face = Basis(ready.cross(normal), ready, normal)
+			if preparing and _delta > 0.0:
+				var old := kit.racket.basis.orthonormalized()
+				var distance := old.get_rotation_quaternion().angle_to(
+					guided.get_rotation_quaternion()
+				)
+				guided = old.slerp(
+					guided, minf(1.0, GAIT.lunge_grip_rad_s * _delta / maxf(distance, 0.0001))
+				)
+			face = (
+				guided
+				if amount >= 1.0
+				else face.orthonormalized().slerp(guided, amount).orthonormalized()
+			)
+			if not preparing and pose.stroke == &"lift" and amount < 1.0:
+				# Return the shaft along its shortest arc, independent of face roll.
+				var rest := Vector3.FORWARD.rotated(Vector3.RIGHT, GAIT.ready_elevation_rad)
+				var shaft_return := rest.slerp(guided.y, amount)
+				face = Basis(Quaternion(face.y, shaft_return)) * face
+			wrist = wrist.lerp(shoulder + hand, amount)
+			pole = pole.lerp(elbow_goal.normalized(), amount)
 		kit.racket.transform = Transform3D(face, wrist)
 		var thumb := _service.thumb * _service.weight
 		kit.wrap_handle(
 			i,
 			lerpf(lerpf(_stroke.roll, 1.88, thumb), 0.0, hinge_weight),
 			maxf(_stroke.thumb, thumb),
-			_delta if _service.weight == 0.0 and not _gold_overhead else 0.0
+			_delta if _service.weight == 0.0 and not _forehand_overhead else 0.0
 		)
 	elif _steps.spinning:
 		# Carry the free arm with the ribs. A court-space speed limit would
@@ -865,7 +840,7 @@ func _arm(
 			pole, _service.weight
 		)
 		var guide := shoulder + chest * Vector3(side * 0.13, 0.48, -0.35)
-		if _gold_overhead:
+		if _forehand_overhead:
 			guide = shoulder + GAIT.jump_guide_m * mirror
 		wrist = wrist.lerp(guide, _wind)
 		wrist = wrist.lerp(shoulder + chest * Vector3(side * 0.10, -0.34, -0.29), _drive)
@@ -886,7 +861,7 @@ func _arm(
 		var pickup := _strike.y < 1.05 and pose.stroke in [&"net", &"block", &"lift"]
 		var jump_backhand := pose.stroke == &"jump_smash" and _stroke.reverse
 		if (
-			(pickup or jump_backhand or (kit.uses_gold_mesh() and weight > 0.0))
+			(pickup or jump_backhand or (weight > 0.0))
 			and not _lunge_grip
 			and _delta > 0
 			and pose.stroke_age > _last_age

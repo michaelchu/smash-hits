@@ -533,6 +533,11 @@ class PalmRoll:
 		if change.w < 0:
 			change = -change
 		if frame.strokes == 5:
+			if frames == 13:
+				check.call(
+					absf(actor._strike.x) < 0.25 and not actor._stroke.reverse,
+					"Central net touch stays on the forehand"
+				)
 			check.call(change.get_angle() < 0.35, "Net grip rolls without snapping at contact")
 		# Project the palm's incremental rotation onto the elbow-to-wrist axis.
 		var axis := -actor.kit.forearms[index].basis.y
@@ -540,7 +545,7 @@ class PalmRoll:
 		angle += 2.0 * atan2(axial, change.w) * actor._hand
 		frames -= 1
 		if frames == 0:
-			if frame.strokes == 7:
-				check.call(angle < -0.15, "Forehand smash pronates")
+			if frame.strokes in [5, 7]:
+				check.call(angle < -0.15, "Forehand stroke %d pronates" % frame.strokes)
 			else:
 				check.call(angle > 0.15, "Backhand stroke %d supinates" % frame.strokes)

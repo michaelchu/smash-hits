@@ -138,10 +138,6 @@ func equip(choice: int, preview := -1, classic_model := -1) -> void:
 		_paint.set_shader_parameter("hair", (profile.hair if id else HAIR[source]).srgb_to_linear())
 
 
-func uses_gold_mesh() -> bool:
-	return skin.mesh == _meshes.get(PATHS.find(GOLD_MODEL))
-
-
 # Turn the hand around the shaft without changing the racket face.
 func wrap_handle(i: int, roll: float, extension: float, dt := 0.0) -> void:
 	var side := -1.0 if i == 0 else 1.0
@@ -170,8 +166,6 @@ func turn_grip(i: int, turn: Basis) -> void:
 
 # Derive closure from the copied pose so seeking never advances a hand timer.
 func squeeze(snapshot: Pose) -> void:
-	if not uses_gold_mesh():
-		return
 	var pressure := 0.0
 	if snapshot.grip_pressure >= 0.0:
 		pressure = snapshot.grip_pressure
