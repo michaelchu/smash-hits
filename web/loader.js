@@ -5,7 +5,6 @@
   const invited = document.documentElement.classList.contains("invited");
   const stage = byId("stage");
   const canvas = byId("canvas");
-  const play = byId("play");
   const cover = byId("cover");
   const controls = byId("controls");
   const progress = byId("progress");
@@ -31,14 +30,13 @@
       byId("home").focus({ preventScroll: true });
       return;
     }
-    (running ? canvas : stopped ? byId("retry") : play).focus({ preventScroll: true });
+    if (running || stopped) (running ? canvas : byId("retry")).focus({ preventScroll: true });
   }
 
   function stop(title, reason) {
     stopped = true;
     running = false;
     canvas.tabIndex = -1;
-    byId("intro").hidden = true;
     byId("loading").hidden = true;
     byId("issue").textContent = title;
     byId("reason").textContent = reason;
@@ -68,13 +66,7 @@
   }
 
   async function start() {
-    // Native fullscreen needs the Play gesture. Invite links start automatically.
-    if (invited) expandWindow(true);
-    else enterFullscreen();
-    byId("intro").hidden = true;
-    play.disabled = true;
-    play.hidden = true;
-    if (!invited) byId("state").textContent = "Loading game…";
+    if (invited) byId("state").textContent = "Joining room…";
     if (invited) {
       try {
         window.SMASH_INVITE = await resolveInvite();
@@ -120,11 +112,6 @@
     }
   }
 
-  if (invited) {
-    start();
-  } else {
-    play.addEventListener("click", start, { once: true });
-  }
   byId("retry").addEventListener("click", () => location.reload());
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", focusCourt);
@@ -142,29 +129,34 @@
         event.clientY < box.top || event.clientY > box.bottom) controls.close();
   });
 
-  // Embedded players and some mobile browsers disallow native fullscreen.
-  function expandWindow(enable) {
-    stage.classList.toggle("expanded", enable);
-    focusCourt();
+  const mobile = matchMedia("(pointer: coarse)");
+  async function lockLandscape() {
+    if (!mobile.matches || !screen.orientation?.lock) return;
+    try {
+      await screen.orientation.lock("landscape");
+    } catch {
+      // Safari and some embedded browsers rely on the portrait notice instead.
+    }
   }
 
-  async function enterFullscreen() {
-    try {
-      if (document.fullscreenEnabled && stage.requestFullscreen) {
+  // Loading is automatic. Native fullscreen must wait for user activation.
+  async function firstInteraction(event) {
+    if (event.type === "pointerup" && event.target !== canvas && !byId("rotate").contains(event.target)) return;
+    if (event.type === "keydown" && (event.key === "Escape" || event.ctrlKey || event.metaKey)) return;
+    stage.removeEventListener("pointerup", firstInteraction, true);
+    canvas.removeEventListener("keydown", firstInteraction, true);
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      try {
         await stage.requestFullscreen();
-        return;
+      } catch {
+        // The stage already fills the browser window.
       }
-    } catch {
-      // A surrounding iframe may still reject a supported fullscreen request.
     }
-    expandWindow(true);
+    lockLandscape();
   }
-  document.addEventListener("keydown", (event) => {
-    if (stage.classList.contains("expanded") && event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      expandWindow(false);
-    }
-  }, true);
+  stage.addEventListener("pointerup", firstInteraction, true);
+  canvas.addEventListener("keydown", firstInteraction, true);
   document.addEventListener("fullscreenchange", focusCourt);
+  lockLandscape();
+  start();
 })();

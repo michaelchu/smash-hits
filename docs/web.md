@@ -1,8 +1,8 @@
 # Play Smash Hits in a browser
 
-Use a current mobile or desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
+Use a current mobile or desktop browser with WebGL 2 and WebAssembly. The game opens directly in the main menu. Press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
 
-Private invite links use `/join/ABCDEF`. The relay reserves each active code across both modes and returns its mode through `/invites/ABCDEF`. The code is part of the HTTP request path, so share it privately. Legacy fragment links still work. Invalid or expired room URLs show an invite warning with a link back to the game. Both formats skip the intro and Play now button. The browser shows joining progress while the game loads, then connects to the singles match or doubles lobby automatically.
+Private invite links use `/join/ABCDEF`. The relay reserves each active code across both modes and returns its mode through `/invites/ABCDEF`. The code is part of the HTTP request path, so share it privately. Legacy fragment links still work. Invalid or expired room URLs show an invite warning with a link back to the game. The browser shows joining progress while the game loads, then connects to the singles match or doubles lobby automatically.
 
 Singles, all four doubles divisions, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. Shared-keyboard multiplayer still requires a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
 
@@ -14,7 +14,7 @@ Tap menu rows, arrows and player cards directly. For singles tap Play, Single pl
 
 Use **Move** with the left thumb. Tap **Hit** for a quick automatic shot, or hold it to charge. The clockwise ring starts mint, turns yellow at 40%, orange at 70% and red at 95%. It pulses at full power and flashes on release. Reduced motion keeps the color cues without the pulse or flash. Drag from the point where you pressed to aim left, right, deep (up), short (down) or diagonally. Move back to the starting point to center the shot. You can move the player independently during a rally. Lift the right thumb to commit the shot. Auto Hit chooses the stroke at contact, including a smash when the shuttle is attackable. Tap for a flick serve or hold for a high serve.
 
-On mobile, the launcher recommends adding the game to the Home Screen before play. Play in browser stays available as a fallback. Installed apps and direct invitations skip the recommendation. On desktop, supported browsers offer Install game after a completed match or on a return visit. On iPhone or iPad use Safari’s Share menu and choose Add to Home Screen. Maybe later hides the suggestion for seven days.
+On mobile, the game menu offers installation alongside Controls. Installed apps hide that option. On desktop, supported browsers offer Install game after a completed match or on a return visit. On iPhone or iPad use Safari’s Share menu and choose Add to Home Screen. Maybe later hides the suggestion for seven days.
 
 Serve over HTTPS or localhost. After the game starts, the service worker caches the static build for offline local play. Wait for installation of the worker to finish before disconnecting. Storage eviction can require another online launch. Room lookups and multiplayer always require a connection. Close all game tabs and windows to activate a waiting update. The launcher owns the manifest and worker, so keep Godot’s generated PWA disabled.
 
@@ -29,7 +29,7 @@ python3 -m http.server 8173 --bind 127.0.0.1 --directory build/web
 
 Open [the local game](http://127.0.0.1:8173/). Opening the HTML file directly will fail. The builder imports a temporary project containing only runtime files, runs the Web release preset and generates license notices. It writes the static site to `build/web/`. The folder is ignored by Git. The launcher sources in `web/` depend on generated files and cannot serve the game on their own.
 
-Play now requests fullscreen. Automatic invite launches and browsers that block fullscreen use the available browser window. Use Escape to exit on a keyboard or the browser’s own fullscreen gesture on supported devices. The court adapts to the browser window and rotation. The web renderer targets about one megapixel. Wide screens show more on the sides, tall screens show more above and below, and portrait touch controls reserve space beneath the canvas. The build uses Godot's Compatibility renderer without threads. SharedArrayBuffer and cross-origin isolation are unnecessary. The build keeps Godot's original engine and game pack alongside gzip copies. On Fly.io, [Caddy](../tools/web/Caddyfile) serves the compressed versions to compatible browsers. The simple Python server uses the originals.
+The game fills the browser window immediately and requests native fullscreen on the first court tap or keypress. Use Escape to exit on a keyboard or the browser’s own fullscreen gesture on supported devices. The court adapts to the browser window and rotation. The web renderer targets about one megapixel. Mobile play uses landscape. The manifest requests landscape at launch and the browser retries the orientation lock after fullscreen. Where the browser cannot lock orientation, a rotation prompt covers the game in portrait until the device turns sideways. Online play continues during rotation. The build uses Godot's Compatibility renderer without threads. SharedArrayBuffer and cross-origin isolation are unnecessary. The build keeps Godot's original engine and game pack alongside gzip copies. On Fly.io, [Caddy](../tools/web/Caddyfile) serves the compressed versions to compatible browsers. The simple Python server uses the originals.
 
 ## Local online playtest
 
@@ -68,7 +68,7 @@ Renew the repository secret `FLY_API_TOKEN` before its one-year expiry with `fly
 
 ## Playtest
 
-1. Check the launcher on a narrow screen, then use a keyboard at desktop size. Open and close Controls. Enter fullscreen or the expanded view and return.
+1. Verify direct menu startup on desktop and mobile. Check the portrait notice and rotate to landscape on a touch device. Open and close Controls. Enter fullscreen or the expanded view and return.
 2. Start a CPU singles rally. Verify the serve, opponent's return, score, R restart and P pause. Test that T starts replay and that P freezes it.
 3. Change the sound setting. Wait for the browser to save, reload the same URL and verify the setting. Check the local multiplayer menu contains no LAN actions.
 4. Check the network panel for successful requests to `game.wasm`, `game.pck` and the audio worklets, and check the console for Godot script errors.

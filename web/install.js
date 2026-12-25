@@ -5,11 +5,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = matchMedia("(display-mode: standalone)");
-  const mobile = matchMedia("(any-pointer: coarse) and (max-width: 1024px), (any-pointer: coarse) and (max-height: 540px)");
-  const recommendation = document.querySelector("#mobile-install");
-  const saveGame = document.querySelector("#save-game");
-  const steps = document.querySelector("#save-steps");
-  const play = document.querySelector("#play");
+  const mobile = matchMedia("(pointer: coarse)");
   let promptEvent;
   let installed = navigator.standalone || standalone.matches;
   let finished = false;
@@ -26,14 +22,10 @@
   } catch {}
 
   function render() {
-    const suggest = mobile.matches && !installed && !snoozed && !play.hidden &&
-      !document.documentElement.classList.contains("invited");
-    recommendation.hidden = !suggest;
-    play.querySelector("span").textContent = suggest ? "Play in browser" : "Play now";
-    if (promptEvent) saveGame.textContent = "Install game";
-    const available = !installed && (ios || promptEvent);
-    install.hidden = suggest || !available || !(returning || finished);
-    install.classList.toggle("highlight", returning && !snoozed);
+    const available = !installed && (mobile.matches || ios || promptEvent);
+    install.hidden = !available || !(mobile.matches || returning || finished);
+    install.textContent = ios ? "Add to Home Screen" : "Install game";
+    install.classList.toggle("highlight", (mobile.matches || returning) && !snoozed);
     offer.hidden = !available || !finished || snoozed;
   }
   function later() {
@@ -56,22 +48,17 @@
         await event.prompt();
         if ((await event.userChoice).outcome === "accepted") markInstalled();
       } catch { render(); }
-    } else if (ios) {
+    } else if (ios || mobile.matches) {
       offer.querySelector("strong").textContent = "Add to Home Screen";
-      offer.querySelector("span").textContent = "In Safari, tap Share ↑ then Add to Home Screen, then Add.";
+      offer.querySelector("span").textContent = ios
+        ? "In Safari, tap Share ↑, choose Add to Home Screen, then tap Add."
+        : "In Chrome, open the ⋮ menu, choose Add to Home screen, then Install.";
       document.querySelector("#accept").hidden = true;
       document.querySelector("#later").textContent = "Got it";
       offer.hidden = false;
     }
   }
   mobile.addEventListener("change", render);
-  saveGame.onclick = () => {
-    if (promptEvent) return requestInstall();
-    steps.textContent = ios
-      ? "In Safari, tap Share ↑, choose Add to Home Screen, then tap Add. Open Smash Hits from its icon."
-      : "In Chrome, open the ⋮ menu, choose Add to Home screen, then Install. Open Smash Hits from its icon.";
-    steps.hidden = false;
-  };
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     promptEvent = event;
@@ -99,7 +86,4 @@
     }
   });
   render();
-  if (recommendation.hidden && !document.documentElement.classList.contains("invited")) {
-    play.focus({preventScroll: true});
-  }
 })();

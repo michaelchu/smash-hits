@@ -44,7 +44,6 @@ def assemble(raw, site):
     for name in ("index.html", "styles.css", "loader.js", "touch.js", "install.js",
                  "manifest.webmanifest", "icon-192.png", "icon-512.png"):
         shutil.copyfile(ROOT / "web" / name, site / name)
-    shutil.copyfile(ROOT / "docs/screenshots/replay.png", site / "poster.png")
     shutil.copyfile(ROOT / "assets/icon.svg", site / "icon.svg")
     for item in site.iterdir():
         if item.stat().st_size == 0:
@@ -80,7 +79,7 @@ def main():
         assemble(raw, site)
         OUT.mkdir(parents=True, exist_ok=True)
         # Retire files from the previous generated web layout.
-        for name in ("game.pck.bin", "game.wasm.bin", "_headers"):
+        for name in ("game.pck.bin", "game.wasm.bin", "_headers", "poster.png"):
             (OUT / name).unlink(missing_ok=True)
         extras = {p.name for p in OUT.iterdir()} - {p.name for p in site.iterdir()} - {".DS_Store"}
         if extras:

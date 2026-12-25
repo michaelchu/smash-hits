@@ -137,6 +137,7 @@
     if (stick.hasPointerCapture(event.pointerId)) move(event);
   };
   pad.onlostpointercapture = pad.onpointerup = pad.onpointercancel = event => release(event.pointerId, event);
+  matchMedia("(orientation: portrait)").addEventListener("change", reset);
   window.addEventListener("blur", reset);
   document.addEventListener("visibilitychange", reset);
   document.addEventListener("fullscreenchange", reset);

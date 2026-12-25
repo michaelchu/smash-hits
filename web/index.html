@@ -25,40 +25,13 @@
 </head>
 <body>
   <main>
-    <header>
-      <h1><img src="icon.svg" width="38" height="38" alt="">Smash&nbsp;<span>Hits</span></h1>
-      <nav aria-label="Game tools">
-        <button id="install" hidden>Install game</button>
-        <button id="help" aria-haspopup="dialog" aria-controls="controls">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="1.5" y="5" width="21" height="14" rx="2"/>
-            <path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15h8"/>
-          </svg>
-          Controls
-        </button>
-      </nav>
-    </header>
-
     <section id="stage" aria-label="Badminton court">
       <canvas id="canvas" width="1280" height="800" tabindex="-1" aria-label="Smash Hits game">
         Smash Hits requires a browser with WebGL 2 and WebAssembly.
       </canvas>
       <div id="cover">
-        <div id="intro">
-          <div class="court">Court 01 &nbsp; / &nbsp; 3D Badminton</div>
-          <div class="title" aria-hidden="true">Smash<br><span>Hits</span></div>
-          <div id="mobile-install" hidden>
-            <p>Play from your Home Screen for more court space and one-tap access.</p>
-            <button id="save-game">Add to Home Screen</button>
-            <p id="save-steps" role="status" hidden></p>
-          </div>
-          <button id="play">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2l14 8-14 8z"/></svg>
-            <span>Play now</span>
-          </button>
-        </div>
         <div id="loading" role="status">
-          <label for="progress" id="state">Joining room…</label>
+          <label for="progress" id="state">Loading game…</label>
           <progress id="progress" max="1"></progress>
         </div>
         <div id="unavailable" role="alert" hidden>
@@ -99,6 +72,24 @@
           </div>
         </div>
       </div>
+      <nav aria-label="Game tools">
+        <button id="install" hidden>Install game</button>
+        <button id="help" aria-haspopup="dialog" aria-controls="controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1.5" y="5" width="21" height="14" rx="2"/>
+            <path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15h8"/>
+          </svg>
+          Controls
+        </button>
+      </nav>
+      <div id="rotate" role="status">
+        <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <rect x="9" y="24" width="62" height="32" rx="6"/>
+          <path d="M63 35v10M20 16Q40 -2 60 16H49M60 64Q40 82 20 64h11"/>
+        </svg>
+        <h2>Rotate your device</h2>
+        <p>Turn your screen sideways to play Smash Hits.</p>
+      </div>
       <aside id="offer" hidden>
         <strong>Play like an app</strong>
         <span>Launch Smash Hits in its own window.</span>
@@ -107,7 +98,6 @@
       </aside>
     </section>
 
-    <p class="touch">Tap menu items to choose them. Rotate for a wider court.</p>
     <dialog id="controls" aria-labelledby="controls-title">
       <div class="toolbar">
         <h2 id="controls-title">Controls</h2>

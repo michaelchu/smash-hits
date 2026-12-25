@@ -28,7 +28,6 @@ build/web/**
 !build/web/icon-192.png
 !build/web/icon-512.png
 !build/web/icon.svg
-!build/web/poster.png
 !build/web/GODOT_COPYRIGHT.txt
 !build/web/game.js
 !build/web/game.config.js

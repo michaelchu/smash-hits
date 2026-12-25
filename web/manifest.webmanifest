@@ -3,6 +3,7 @@
   "short_name": "Smash Hits",
   "start_url": "/",
   "scope": "/",
+  "orientation": "landscape",
   "display": "standalone",
   "background_color": "#071929",
   "theme_color": "#071929",

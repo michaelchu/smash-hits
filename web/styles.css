@@ -13,33 +13,18 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body, h1, h2 { margin: 0; }
-body {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  min-height: 100svh;
-  background: radial-gradient(ellipse at 50% 0, #11314a, transparent 75%) no-repeat;
-}
-main {
-  padding-bottom: 24px;
-  width: min(1440px, 95vw, max(640px, (100vh - 96px) * 1.6));
-  width: min(1440px, 95vw, max(640px, (100svh - 96px) * 1.6));
-}
-header, h1, nav, button, .toolbar, .court {
+nav, button, .toolbar, .court {
   display: flex;
   align-items: center;
 }
-header, .toolbar { justify-content: space-between; }
-header { height: 72px; }
-h1, h2, .title, #play {
+.toolbar { justify-content: space-between; }
+h2 {
   font-weight: 900;
   text-transform: uppercase;
   font-style: italic;
   letter-spacing: -.04em;
 }
-h1 { font-size: 1.36rem; }
-h1 img { margin-right: 10px; }
-h1 span, .title span, a { color: var(--mint); }
+a { color: var(--mint); }
 button {
   border: none;
   padding: 10px;
@@ -52,26 +37,40 @@ button {
 }
 button:hover { color: var(--mint); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
-nav { gap: 10px; }
+nav {
+  position: absolute;
+  bottom: 6px;
+  right: 12px;
+  gap: 8px;
+  background: #071929dc;
+}
+#cover:not([hidden]) ~ nav, #pad.playing ~ nav { display: none; }
+#rotate { display: none; }
+@media (pointer: coarse) and (orientation: portrait) {
+  #cover[hidden] ~ #rotate {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    text-align: center;
+    padding: 24px;
+    background: var(--navy);
+  }
+  #rotate svg { width: 72px; height: 72px; margin-bottom: 18px; color: var(--mint); }
+  #rotate p { color: var(--muted); }
+}
 svg { width: 21px; height: 21px; }
 nav svg, dialog svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #stage {
-  background: #05121f;
-  box-shadow: 0 18px 65px #0005, 0 0 0 1px #45657a80;
-  aspect-ratio: 8 / 5;
-  position: relative;
+  position: fixed;
+  inset: 0;
+  background: var(--navy);
   display: grid;
   place-items: center;
   overflow: hidden;
 }
-#stage:fullscreen, #stage.expanded { background: #030b14; }
-#stage.expanded {
-  position: fixed;
-  z-index: 1;
-  inset: 0;
-  aspect-ratio: auto;
-}
-body:has(.expanded) { overflow: hidden; }
 canvas { touch-action: none; }
 canvas, #cover {
   position: absolute;
@@ -79,27 +78,14 @@ canvas, #cover {
   height: 100%;
   outline: none;
 }
-#stage:has(#cover[hidden]):not(:fullscreen, .expanded) {
-  aspect-ratio: auto;
-  height: calc(100svh - 96px);
-}
-main:has(#cover[hidden]) { width: 95vw; }
 #cover {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-left: 7.5%;
+  align-items: center;
+  background: var(--navy);
   container-type: inline-size;
-  background:
-    linear-gradient(95deg, #041423 0%, #061929e6 20%, #061a2b70 36%, transparent 68%),
-    linear-gradient(0deg, #05182a66, transparent 50%),
-    url("poster.png") right 67% / 140% auto no-repeat,
-    var(--navy);
 }
-#intro, #loading { transform: translateY(-2cqw); }
-.invited #intro, html:not(.invited) #cover:has(#play:not([hidden])) #loading { display: none; }
-.invited #cover:has(#unavailable[hidden]) { background: var(--navy); padding: 0; align-items: center; }
-.invited #loading { transform: none; text-align: center; }
 .court {
   font-size: 1.46cqw;
   font-weight: 750;
@@ -114,13 +100,7 @@ main:has(#cover[hidden]) { width: 95vw; }
   height: .24em;
   transform: skew(-20deg);
 }
-.title {
-  font-size: 10cqw;
-  line-height: .87;
-  margin: .2em 0 .85em -.03em;
-  text-shadow: 0 .05em .25em #02101c55;
-}
-#play, #retry, #home {
+#retry, #home {
   justify-content: center;
   padding: .8em 2.2em;
   gap: .55em;
@@ -130,10 +110,9 @@ main:has(#cover[hidden]) { width: 95vw; }
   font-size: clamp(.85rem, 2.15cqw, 1.75rem);
   letter-spacing: .01em;
 }
-#play svg { width: .9em; height: .9em; }
-#play:hover, #retry:hover, #home:hover { background: #c3ffeb; }
-#play:focus-visible, #retry:focus-visible, #home:focus-visible { box-shadow: inset 0 0 0 4px #b5ffe5; }
-#loading { width: 31cqw; font-size: clamp(.85rem, 1.65cqw, 1.3rem); font-weight: 650; }
+#retry:hover, #home:hover { background: #c3ffeb; }
+#retry:focus-visible, #home:focus-visible { box-shadow: inset 0 0 0 4px #b5ffe5; }
+#loading { text-align: center; width: min(75vw, 360px); font-size: clamp(.85rem, 1.65cqw, 1.3rem); font-weight: 650; }
 progress { display: block; width: 100%; height: .5em; margin-top: .75em; accent-color: var(--mint); }
 #unavailable {
   width: 54%;
@@ -222,19 +201,12 @@ dd { margin: 0; text-align: right; color: var(--muted); }
 }
 
 @media (max-width: 760px) {
-  h1 { font-size: 1rem; }
-  h1 img { width: 30px; height: 30px; margin-right: 6px; }
   nav, nav button { gap: 5px; }
   nav button { padding: 6px; font-size: .83rem; }
   .court { font-size: 2.2cqw; }
 }
 @media (pointer: coarse) {
   .touch { display: block; text-align: center; }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  main { width: min(95vw, (100svh - 52px) * 1.6); padding: 0; }
-  header { height: 52px; }
-  .touch { display: none; }
 }
 
 #install, #accept { color: var(--mint); }
@@ -263,7 +235,7 @@ dd { margin: 0; text-align: right; color: var(--muted); }
 #offer span { color: var(--muted); }
 #pad { display: none; }
 @media (max-width: 490px) {
-  h1 img, #help svg { display: none; }
+  #help svg { display: none; }
   nav, nav button { gap: 0; }
   nav button { padding: 4px; font-size: .75rem; }
 }
@@ -394,64 +366,4 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     font-size: .8rem;
   }
   #match-tools button:active { background: #ffc05d; color: var(--navy); }
-}
-@media (any-pointer: coarse) and (orientation: portrait) {
-  #stage:has(#pad.playing) canvas { top: 0; height: calc(100% - 216px); }
-  #stage:has(#cover[hidden]):not(:fullscreen, .expanded) { min-height: 440px; }
-  main:has(#cover[hidden]) > .touch { display: none; }
-}
-@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
-  main { width: 96vw; }
-  #stage:has(#cover[hidden]):not(:fullscreen, .expanded) { height: calc(100svh - 52px); }
-  #stage:not(:fullscreen, .expanded) {
-    aspect-ratio: auto;
-    height: min(60vw, 100svh - 52px);
-  }
-  #stage:not(:fullscreen, .expanded) #cover {
-    width: min(96vw, (100svh - 52px) * 1.6);
-  }
-  dialog .touch { display: block; }
-}
-
-#stage:has(#intro:not([hidden]) #mobile-install:not([hidden])) {
-  aspect-ratio: auto;
-  height: max(380px, 100svh - 96px);
-}
-#intro:has(#mobile-install:not([hidden])) { transform: none; }
-#mobile-install { max-width: min(32ch, 87vw); }
-#mobile-install p { margin: 0 0 16px; font-weight: 550; }
-#mobile-install:not([hidden]) + #play {
-  background: none;
-  clip-path: none;
-  color: var(--paper);
-  padding: 0 8px;
-  font: 600 .9rem/1 system-ui, sans-serif;
-  text-transform: none;
-}
-#save-game {
-  background: var(--mint);
-  color: var(--navy);
-  padding: 14px 22px;
-  border-radius: 12px;
-  font-size: 1rem;
-}
-#mobile-install #save-steps { margin: 10px 0 0; font-size: .9rem; }
-main:has(#mobile-install:not([hidden])) > .touch { display: none; }
-@media (orientation: portrait) {
-  #cover:has(#mobile-install:not([hidden])) {
-    background:
-      linear-gradient(0deg, #05182a 4%, #05182ac9 40%, #05182a38 85%),
-      url("poster.png") 100% 88% / auto 148% no-repeat;
-    justify-content: flex-end;
-    padding-bottom: 12%;
-  }
-  #intro:has(#mobile-install:not([hidden])) .title { font-size: min(19cqw, 9svh); margin-bottom: .45em; }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  #stage:has(#intro:not([hidden]) #mobile-install:not([hidden])) { height: max(255px, 100svh - 52px); }
-  #stage:has(#mobile-install:not([hidden])) #cover { width: 100%; }
-  #intro:has(#mobile-install:not([hidden])) .title { font-size: 6cqw; margin-bottom: .3em; }
-  #mobile-install { max-width: 60vw; text-shadow: 0 1px 4px #071929; font-size: .88rem; }
-  #mobile-install p { margin-bottom: 8px; }
-  #mobile-install:has(#save-steps:not([hidden])) > p:first-child { display: none; }
 }
