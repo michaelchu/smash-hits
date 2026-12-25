@@ -433,7 +433,11 @@ func prepare(
 		command.gesture = sample.gesture
 		command.action = sample.action if new_press else &""
 		if Seats.team_of(id) == team:
-			ReturnInput.prepare(players[id], command, team, target, bird, incoming, dt, new_press)
+			ReturnInput.prepare(
+				players[id], command, team, target, bird, incoming, dt, new_press, velocity
+			)
+		else:
+			ReturnInput.watch(players[id], command, dt, new_press)
 	if _coverage:
 		_coordinate(dt, team, bird, velocity)
 	for id in players.size():

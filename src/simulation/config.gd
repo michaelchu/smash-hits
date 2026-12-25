@@ -95,6 +95,7 @@ const INTERVAL := 1.0 / RATE
 @export var rescue_window := 0.275
 @export var defense_window := 0.235
 @export var defense_rescue_window := 0.31
+@export var defense_early_press := 0.2
 @export var defense_lunge_distance := 0.22
 @export var defense_lunge_time := 0.035
 @export var block := Vector2(1.85, 1.32)

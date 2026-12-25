@@ -63,6 +63,7 @@ pickup_lunge_time = 0.24
 rescue_window = 0.275
 defense_window = 0.235
 defense_rescue_window = 0.31
+defense_early_press = 0.2
 defense_lunge_distance = 0.22
 defense_lunge_time = 0.035
 block = Vector2(1.85, 1.32)
