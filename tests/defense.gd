@@ -14,6 +14,8 @@ func run(check: Callable, _root: Window) -> bool:
 		_wide(check, touch, name)
 	_soft(check)
 	_turn(check)
+	_aim_away(check)
+	_takeover(check)
 	return true
 
 
@@ -96,3 +98,36 @@ func _soft(check: Callable) -> void:
 func _turn(check: Callable) -> void:
 	var reply := _reply(-0.05, 0.4, 0.12, 1.7, Command.Gesture.NONE, &"smash", -1.0)
 	check.call(reply == &"block", "A new key can turn an early defense toward the smash")
+
+
+# Aim keys may point away from the smash without pulling the player off it.
+func _aim_away(check: Callable) -> void:
+	for away: Vector2 in [Vector2.LEFT, Vector2.UP]:
+		var game := Game.new(1)
+		game.cpu_enabled = false
+		game.human = Vector3(0, 0, 4.3)
+		game.bird = Vector3(0, 2.7, -4.6)
+		var path := Game.Shots.smash(1.9, game.bird, game.config, &"smash")
+		game.hit(Game.CPU, 1.9, path.x, path.y, &"smash")
+		game.step(DT, Vector2.RIGHT, 1, &"serve")
+		for tick in 6:
+			game.step(DT, Vector2.RIGHT, 1, &"hold")
+		check.call(game.human_feet.velocity.x > 0.5, "Keys keep running to a wide smash")
+		for tick in 10:
+			game.step(DT, away, away.x, &"hold")
+		var feet := game.human_feet
+		check.call(
+			feet.velocity.length() < 0.01 and feet.swing_aim == away.x,
+			"Keys aim away without running away: %s" % feet.velocity
+		)
+
+
+# A CPU that takes over a seat must not time its lunge by an old smash.
+func _takeover(check: Callable) -> void:
+	var feet := Game.new().human_feet
+	feet.position = Vector3(0, 0, 4)
+	feet.threat = Vector3(0, 0, 1)
+	var bird := Vector3(1.6, 1, 3.5)
+	check.call(not feet.start_lunge(bird, Vector2.RIGHT, true), "A human lunge waits")
+	feet.human_controlled = false
+	check.call(feet.start_lunge(bird, Vector2.RIGHT, true), "A CPU lunge ignores an old smash")

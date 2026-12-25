@@ -245,13 +245,14 @@ func start_lunge(target: Vector3, input: Vector2, defending := false) -> bool:
 
 ## Seconds until a smash passes level with the player, ignoring its drag.
 func _crossing(bird: Vector3) -> float:
-	var closing := threat.z * _side
+	# A CPU can inherit this seat, along with the last smash its human faced.
+	var closing := threat.z * _side if human_controlled else 0.0
 	return maxf(0.0, (position.z - bird.z) * _side / closing) if closing > 0.0 else 0.0
 
 
 ## Whether a smash will pass beyond the racket on the side being pushed.
 func _passes_wide(bird: Vector3, move: Vector2) -> bool:
-	if threat == Vector3.ZERO:
+	if threat == Vector3.ZERO or not human_controlled:
 		return false
 	var gap := bird.x + threat.x * _crossing(bird) - position.x
 	return gap * move.x > 0.0 and absf(gap) > _config.reach
@@ -341,8 +342,9 @@ func try_rescue(
 	if pickup and move.is_zero_approx() and (bird.z - position.z) * _side < 0.0:
 		move = Vector2(bird.x - position.x, bird.z - position.z).normalized()
 	var defending := _config.is_attack(incoming)
-	# Keep running toward a wide smash until a lunge can meet it.
-	chasing = not lunging() and recovery <= 0.0 and _passes_wide(bird, move)
+	# Keep running toward a wide smash until a lunge can meet it. Keys pointing
+	# elsewhere aim the reply instead.
+	chasing = not lunging() and recovery <= 0.0 and _passes_wide(bird, push)
 	if start_lunge(bird, move, defending) and not pickup:
 		chasing = false
 		var window := _config.defense_rescue_window if defending else _config.rescue_window
@@ -513,7 +515,7 @@ func prepare(
 			tap_window = _config.pickup_window
 	_swing_time = tap_window
 	if action == &"hit" or pickup:
-		try_rescue(bird, approach, incoming)
+		try_rescue(bird, approach, incoming, approach)
 	elif action in [&"clear", &"drop"]:
 		start_lunge(bird, move)
 

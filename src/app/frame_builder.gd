@@ -113,9 +113,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		var short := simulation.serve_short and not simulation.flicking()
 		if short:
 			frame.charge = 0.0
-			frame.stroke = "Short"
-		else:
-			frame.stroke = "Flick" if simulation.flicking() else "High"
+		frame.stroke = _serve_name()
 		frame.charging = true
 		frame.charge_key = _charge_key(
 			&"drop" if short else &"hit", _controls.shared_device(server, link)
@@ -125,6 +123,11 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 			frame.charge_target.is_finite()
 			and simulation.board.service_in(frame.charge_target, simulation.config)
 		)
+		return
+	if simulation.serve_remaining > 0.0:
+		# The release can still change a touch serve, so name the final one.
+		if simulation.server_id == (link.side if link else Simulation.HUMAN):
+			frame.stroke = _serve_name()
 		return
 	var side := _controls.return_seat(link)
 	if simulation.waiting or not _controls.controls_return(side):
@@ -151,6 +154,12 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		frame.charge_target.is_finite()
 		and _charge_forecast.seconds <= lead + window - Simulation.MAX_INTERVAL
 	)
+
+
+func _serve_name() -> String:
+	if simulation.flicking():
+		return "Flick"
+	return "Short" if simulation.serve_short else "High"
 
 
 func _charge_key(shot: StringName, shared_side: int) -> String:

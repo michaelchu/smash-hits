@@ -336,11 +336,37 @@ func _labels(check: Callable) -> void:
 		var label := builder.capture(replay, null, null, false, true).stroke
 		check.call(label == names[gesture], "Hit shows %s: %s" % [names[gesture], label])
 	_fresh_labels(check)
+	_serve_labels(check)
+	_other_serve(check)
 
 
 func _show(builder: FrameBuilder, game: Game, action: StringName, touch: Touch) -> MatchFrame:
 	game.step(DT, Vector2.ZERO, 0, action, false, false, touch)
 	return builder.capture(FrameBuilder.Replay.new(), null, null, false, true)
+
+
+# A serve is named even when a tap or a late swipe decides it on release.
+func _serve_labels(check: Callable) -> void:
+	for late: bool in [false, true]:
+		var game := Game.new()
+		var builder := FrameBuilder.new(game)
+		_show(builder, game, &"serve", Touch.HIT)
+		for tick in 70 if late else 0:
+			_show(builder, game, &"hold", Touch.HIT)
+		var touch := Touch.DROP if late else Touch.HIT
+		var label := _show(builder, game, &"release", touch).stroke
+		check.call(
+			label == ("Short" if late else "Flick"), "The released serve is named: %s" % label
+		)
+
+
+func _other_serve(check: Callable) -> void:
+	var game := Game.new()
+	game.board.server = Game.CPU
+	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
+	var frame := FrameBuilder.new(game).capture(FrameBuilder.Replay.new(), null, null, false, true)
+	check.call(game.serve_remaining > 0.0, "The opponent winds up to serve")
+	check.call(frame.stroke == "", "The opponent's serve is not named on Hit: %s" % frame.stroke)
 
 
 # The name follows this press, not the last one, and includes its release.
