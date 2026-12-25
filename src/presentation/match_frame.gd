@@ -81,9 +81,8 @@ var jump_queued := false
 var charging := false
 var charge_key := ""
 var charge := 0.0
-# What a touch gesture will play if released now, and whether Hit will serve.
+# What a touch gesture will play if released now.
 var stroke := ""
-var can_serve := false
 var aiming_serve := false
 var flick_serve := false
 var charge_ready := false
@@ -209,7 +208,6 @@ func capture(game: Simulation, message: String, local_seat := -1) -> void:
 	charge_key = ""
 	charge = 0.0
 	stroke = ""
-	can_serve = false
 	charge_ready = false
 	charge_target = Vector3.INF
 	clipped = game.clipped_tape

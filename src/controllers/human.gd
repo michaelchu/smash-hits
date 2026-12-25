@@ -58,7 +58,6 @@ var _buttons := Buttons.new()
 var _gesture: JavaScriptObject
 var _stroke := Command.Gesture.NONE
 var _shown := ""
-var _serving := false
 
 
 func gesture() -> Command.Gesture:
@@ -71,13 +70,6 @@ func show_charge(amount: float, stroke := "") -> void:
 		if stroke != _shown:
 			_shown = stroke
 			_gesture.stroke = stroke
-
-
-## Tell the page when Hit will serve, so its label matches.
-func show_service(serving: bool) -> void:
-	if serving != _serving and OS.has_feature("web"):
-		_serving = serving
-		JavaScriptBridge.get_interface("window").SMASH_SERVE = serving
 
 
 ## Read a drag measured in button radii. Only its direction matters, and thumbs

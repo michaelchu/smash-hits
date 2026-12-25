@@ -52,18 +52,9 @@ func capture(
 		frame.attempts = training.attempts
 		frame.targets = training.score
 		frame.summary = training.summary() if training.complete else ""
-	frame.can_serve = _can_serve(training, link)
 	_capture_charge(frame, link)
 	_capture_jump(frame, link)
 	return frame
-
-
-func _can_serve(training: Training, link: Session) -> bool:
-	if training or simulation.board.game_over:
-		return false
-	var ready := simulation.waiting and simulation.pause <= 0.0
-	var aiming := simulation.serve_input != Simulation.ServeInput.LOCKED
-	return (ready or aiming) and simulation.server_id == (link.side if link else Simulation.HUMAN)
 
 
 ## Name the stroke for the touch button. The forecast knows whether a held

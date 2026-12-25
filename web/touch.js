@@ -5,7 +5,7 @@
   const held = new Map();
   const hit = document.querySelector("#hit");
   let shot;
-  let serving = false;
+  let fade;
 
   // Once a shot is set, the movement stick aims it.
   function steer(aiming) {
@@ -13,14 +13,19 @@
     stick.firstElementChild.textContent = aiming ? "Aim" : "Move";
   }
 
+  // Name the stroke above the thumb. The button itself always reads Hit.
   function caption(stroke) {
-    hit.querySelector("span").textContent = stroke || (serving ? "Serve" : "Hit");
-    if (stroke) hit.dataset.stroke = stroke; else delete hit.dataset.stroke;
+    clearTimeout(fade);
+    if (stroke) {
+      hit.querySelector("b").textContent = stroke;
+      hit.dataset.stroke = stroke;
+    } else delete hit.dataset.stroke;
   }
 
   function charge(event) {
     // Godot retains this object until release, including a tap between ticks.
     hit.classList.remove("released");
+    caption("");
     shot = {
       startX: event.clientX, startY: event.clientY, radius: hit.offsetWidth * .34,
       x: 0, depth: 0, cancelled: false,
@@ -88,7 +93,9 @@
       delete hit.dataset.charge;
       hit.classList.remove("swiping", "full");
       hit.classList.toggle("released", event?.type === "pointerup");
-      caption("");
+      // A quick flick is over before its name can be read, so let it linger.
+      if (event?.type === "pointerup") fade = setTimeout(caption, 350, "");
+      else caption("");
       steer(false);
       hit.style.removeProperty("--direction");
       hit.style.removeProperty("--power");
@@ -156,13 +163,6 @@
   window.addEventListener("blur", reset);
   document.addEventListener("visibilitychange", reset);
   document.addEventListener("fullscreenchange", reset);
-  Object.defineProperty(window, "SMASH_SERVE", {set(value) {
-    serving = value;
-    hit.classList.toggle("serving", value);
-    hit.querySelector("small").textContent = value ? "Hold for high" : "Hold to smash";
-    hit.querySelector(".down").textContent = value ? "Short" : "Drop";
-    if (!shot) caption("");
-  }});
   Object.defineProperty(window, "SMASH_MENU", {set(visible) {
     pad.classList.toggle("playing", !visible);
     queueMicrotask(reset);

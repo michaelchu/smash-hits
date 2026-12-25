@@ -270,10 +270,6 @@ func _labels(check: Callable) -> void:
 		game.step(DT, Vector2.ZERO, 0, &"hold", false, false, gesture)
 		var label := builder.capture(replay, null, null, false, true).stroke
 		check.call(label == names[gesture], "Hit shows %s: %s" % [names[gesture], label])
-	var serving := FrameBuilder.new(Game.new())
-	check.call(
-		serving.capture(replay, null, null, false, true).can_serve, "Hit is labelled for serving"
-	)
 
 
 # Every placement drill must be passable with a stroke on Hit and aim on the stick.
