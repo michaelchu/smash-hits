@@ -10,6 +10,7 @@ const METRIC := preload("res://src/simulation/match_stats.gd").Metric
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 
 var frame: Frame
+var touch := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
 var opponent := "CPU"
 var replay_progress := -1.0
 var slow := false
@@ -350,6 +351,9 @@ func _division_name() -> String:
 
 
 func _shot() -> void:
+	# Reserve the top-right corner for the touch menu, including in replays.
+	if touch:
+		return
 	var x := size.x - 256
 	if frame.ready:
 		block(x, 24, 232, 118, PANEL)
