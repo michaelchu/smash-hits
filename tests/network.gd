@@ -154,20 +154,22 @@ func _records(check: Callable) -> void:
 		),
 		"Fine positioning keeps both aim axes online"
 	)
-	for depth: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-		step.swipe_depth = depth
+	step.movement = Vector2(0.3, -0.5)
+	for gesture: Command.Gesture in Command.Gesture.values():
+		step.gesture = gesture
 		wire = Lockstep.Codec.encode(step, 0)
 		decoded = Lockstep.Codec.decode(wire)
 		check.call(
 			(
 				Lockstep.Codec.valid(wire, 0)
 				and decoded.fine
-				and decoded.movement == Vector2.UP
-				and absf(decoded.depth_aim(1) - depth) < 0.017
-				and decoded.depth_aim(0) == decoded.depth_aim(1)
+				and decoded.gesture == gesture
+				and decoded.movement.distance_to(step.movement) < 0.001
 			),
-			"Swipe depth travels independently of movement and court side"
+			"Gesture %d travels with the movement stick" % gesture
 		)
+	wire[15] = Command.Gesture.size() << 2
+	check.call(not Lockstep.Codec.valid(wire, 0), "Reject an unknown touch gesture")
 	wire[15] = 3
 	check.call(not Lockstep.Codec.valid(wire, 0), "Reject conflicting movement modes")
 	for mode in Board.Format.size():

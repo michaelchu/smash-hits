@@ -16,7 +16,7 @@ func (c *court) input(p *visitor, msg message) bool {
 	if b[2] != byte(c.Round) {
 		return c.Round > 1 && b[2] == byte(c.Round-1)
 	}
-	if len(p.pending) >= 64 || binary.LittleEndian.Uint32(b[4:]) != c.Frame+uint32(len(p.pending)) || b[14] > maxDoublesAction || b[15]&3 == 3 {
+	if len(p.pending) >= 64 || binary.LittleEndian.Uint32(b[4:]) != c.Frame+uint32(len(p.pending)) || b[14] > maxDoublesAction || b[15]&3 == 3 || b[15]>>2 > maxGesture {
 		return false
 	}
 	x := int64(int16(binary.LittleEndian.Uint16(b[8:])))

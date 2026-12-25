@@ -12,17 +12,19 @@ Settings and Tour results belong to the current browser and site address. Check 
 
 Tap menu rows, arrows and player cards directly. For singles tap Play, Single player, Singles and Start match. The two circular controls appear only on court. Tap the top-right ☰ button to access Pause / menu, Restart and Replay. The top-right corner stays clear of match and shot details on all platforms. Opening the options keeps the rally running. Choose Pause / menu → Main menu to return to the title screen. Online, choose Disconnect to leave the room. Stamina sits below the scoreboard and any game-point banner.
 
-Use **Move** with the left thumb. The center 15% of the stick is neutral. Push farther in any direction to increase acceleration and running speed. The outer 10% gradually adds sprint after the usual run-up. Return to center or lift your thumb to brake. Tap **Hit** for a quick automatic shot, or hold it to charge. The clockwise ring starts mint, turns yellow at 40%, orange at 70% and red at 95%. It pulses at full power and flashes on release. Reduced motion keeps the color cues without the pulse or flash. You can move the player independently during a rally. Lift the right thumb to commit the shot.
+Use **Move** with the left thumb. The center 15% of the stick is neutral. Push farther in any direction to increase acceleration and running speed. The outer 10% gradually adds sprint after the usual run-up. Return to center or lift your thumb to brake. Tap **Hit** for a quick automatic shot, or hold it to charge. The clockwise ring starts mint, turns yellow at 40%, orange at 70% and red at 95%. It pulses at full power and flashes on release. Reduced motion keeps the color cues without the pulse or flash. Lift the right thumb to commit the shot.
 
 | Gesture on Hit | Return | Serve |
 | --- | --- | --- |
 | Tap | Automatic clear, drive, block or net shot. Never a smash. | Flick |
 | Hold, then release | Smash, or the automatic shot if the shuttle is too low | High |
-| Swipe up | Clear or lift | Deeper |
+| Swipe up | Clear or lift | No change |
 | Swipe down | Drop or net shot | Short |
-| Swipe sideways | Aim to that side | Aim |
+| Swipe left or right | Drive, or the automatic shot if the shuttle is too low | No change |
 
-Vertical swipes work with a tap or a hold and combine with a sideways aim. A swipe must cover half the ring radius and not be mostly sideways. Move back to the starting point to undo it. The button names the shot that releasing would play. A hold counts as a smash after `touch_smash_hold` in [match.tres](../data/match.tres) (0.2 s). Against a smash the reply starts on press, so holding cannot delay it. The keyboard is unchanged. Controls, How to play and the drills describe these gestures on touch devices.
+**Aiming.** The right thumb picks the stroke and **Move** aims it, left and right for the side and up and down for depth. Holding past the charge threshold (90 ms) or swiping plants the feet, and the stick reads **Aim**. A quick swipe released while the stick is aiming also locks the aim and stance until contact, but one made on the run keeps running. Quick taps and replies to a smash keep the feet moving. A direction already held when you press Hit counts as running. Centre the stick, or move it by `touch_steer_change`, to start aiming. Release locks the aim, except during a jump smash. A stick still held after contact is ignored as movement for 180 ms unless it changes direction.
+
+Swipes work with a tap or a hold. A swipe must cover half the ring radius. Diagonal swipes lean toward the clear and drop. Move back to the starting point to undo it. The button always reads **Hit**. While you press, a callout above it names the shot that releasing would play and a dot on the rim follows the swipe. The callout stays for 350 ms after release. A hold counts as a smash after `touch_smash_hold` in [match.tres](../data/match.tres) (0.2 s). Against a smash the reply starts on press, so holding cannot delay it. A press up to 0.2 s early counts if you are still holding when they strike. The keyboard is unchanged. Controls, How to play and the drills describe these gestures on touch devices.
 
 Mobile browsers show an Add to Home Screen prompt when the main menu opens. Direct room invites skip the prompt. Tapping the game or choosing Maybe later dismisses it for seven days. Installation stays available alongside Controls. Installed apps hide that option. On desktop, supported browsers offer Install game after a completed match or on a return visit. On iPhone or iPad use Safari’s Share menu and choose Add to Home Screen.
 

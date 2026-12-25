@@ -56,57 +56,60 @@ class Buttons:
 
 var _buttons := Buttons.new()
 var _gesture: JavaScriptObject
-var _target := Vector2.INF
+# Outlives the press, so a swipe that ends on release still gets its name.
+var _feedback: JavaScriptObject
+var _stroke := Command.Gesture.NONE
 var _shown := ""
-var _serving := false
+var _steering := false
 
 
-func swipe_depth() -> float:
-	return _target.y
+func gesture() -> Command.Gesture:
+	return _stroke
 
 
-func show_charge(amount: float, stroke := "") -> void:
+func show_charge(amount: float, stroke := "", steering := false) -> void:
 	if _gesture:
 		_gesture.power = amount
-		if stroke != _shown:
-			_shown = stroke
-			_gesture.stroke = stroke
+		if steering != _steering:
+			_steering = steering
+			_gesture.steering = steering
+	if _feedback and stroke != _shown:
+		_shown = stroke
+		_feedback.stroke = stroke
 
 
-## Tell the page when Hit will serve, so its label matches.
-func show_service(serving: bool) -> void:
-	if serving != _serving and OS.has_feature("web"):
-		_serving = serving
-		JavaScriptBridge.get_interface("window").SMASH_SERVE = serving
-
-
-## Read a drag measured in button radii. Sideways aims smoothly. Up or down
-## picks a stroke, which takes a deliberate move that is not mostly sideways.
-static func swipe(drag: Vector2) -> Vector2:
-	const DEAD_ZONE := 0.1
-	const STROKE := 0.5
-	const SLOPE := 0.5
-	var reach := clampf(inverse_lerp(DEAD_ZONE, 1.0, absf(drag.x)), 0.0, 1.0)
-	var vertical := absf(drag.y) >= STROKE and absf(drag.y) >= absf(drag.x) * SLOPE
-	return Vector2(signf(drag.x) * reach, signf(drag.y) if vertical else 0.0)
+## Read a drag measured in button radii. Only its direction matters, and thumbs
+## drift sideways, so lean toward the vertical strokes.
+static func swipe(drag: Vector2) -> Command.Gesture:
+	const DISTANCE := 0.5
+	const SLOPE := 0.7
+	if drag.length() < DISTANCE:
+		return Command.Gesture.HIT
+	if absf(drag.y) < absf(drag.x) * SLOPE:
+		return Command.Gesture.DRIVE
+	return Command.Gesture.CLEAR if drag.y > 0.0 else Command.Gesture.DROP
 
 
 func clear() -> void:
 	_buttons.clear()
 	_gesture = null
-	_target = Vector2.INF
+	_feedback = null
+	_stroke = Command.Gesture.NONE
 
 
 func capture(event: InputEvent) -> void:
 	for action: StringName in ACTIONS:
 		if event.is_action_pressed(action):
-			_target = Vector2.INF
+			_stroke = Command.Gesture.NONE
 			_gesture = null
+			_feedback = null
 			if action == &"serve" and OS.has_feature("web"):
 				var browser := JavaScriptBridge.get_interface("window")
 				_gesture = browser.SMASH_HIT
+				_feedback = _gesture
 				browser.SMASH_HIT = null
 				_shown = ""
+				_steering = false
 			_buttons.capture(action, true)
 			return
 		if event.is_action_released(action):
@@ -117,10 +120,11 @@ func capture(event: InputEvent) -> void:
 func take_action() -> StringName:
 	var action := _buttons.take_action()
 	if _gesture:
-		_target = swipe(Vector2(_gesture.x, _gesture.depth))
+		_stroke = swipe(Vector2(_gesture.x, _gesture.depth))
 		if _gesture.cancelled:
 			_buttons.clear()
 			_gesture = null
+			_feedback = null
 			return &""
 		if action == &"release":
 			_gesture = null
@@ -139,12 +143,18 @@ static func stick_movement(raw: Vector2) -> Vector2:
 	return raw.normalized() * strength
 
 
-static func with_stick(keyboard: Vector2) -> Vector2:
+## The touch stick, or infinity while no thumb is on it.
+static func _stick() -> Vector2:
 	if OS.has_feature("web"):
 		var stick: JavaScriptObject = JavaScriptBridge.get_interface("window").SMASH_MOVE
 		if stick:
 			return stick_movement(Vector2(stick.x, stick.y))
-	return keyboard
+	return Vector2.INF
+
+
+static func with_stick(keyboard: Vector2) -> Vector2:
+	var stick := _stick()
+	return stick if stick.is_finite() else keyboard
 
 
 func movement() -> Vector2:
@@ -152,8 +162,9 @@ func movement() -> Vector2:
 
 
 func aim() -> float:
-	if _target.is_finite():
-		return _target.x
+	var stick := _stick()
+	if stick.is_finite():
+		return Command.square(stick).x
 	return Input.get_axis(&"move_left", &"move_right")
 
 
@@ -166,7 +177,7 @@ func command() -> Command:
 	if action in [&"format", &"restart", &"style", &"level"]:
 		action = &""
 	var sample := Command.new(movement(), aim(), action, false, fine_position())
-	sample.swipe_depth = swipe_depth()
+	sample.gesture = gesture()
 	return sample
 
 

@@ -27,6 +27,7 @@ static func source() -> String:
 			"const commandMagic = %d" % Wire.Codec.MAGIC,
 			"const inputKind = %d" % Wire.Codec.INPUT,
 			"const maxDoublesAction = %d" % (Wire.Codec.FOUR_ACTIONS.size() - 1),
+			"const maxGesture = %d" % (Wire.Command.Gesture.size() - 1),
 			"const identityMask = %d" % Selection.Roster.ID_MASK,
 			"const leftFlag = %d" % Selection.Roster.LEFT,
 			"const rightFlag = %d" % Selection.Roster.RIGHT,

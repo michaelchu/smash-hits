@@ -25,10 +25,10 @@ const DRILL_TIPS := [
 	"Stay centred. Tap A or D with Space on NOW to dive.",
 ]
 const TOUCH_TIPS := [
-	"Swipe up on HIT to clear into alternating corners.",
-	"Swipe down on HIT to land it near the net.",
-	"Move to alternating back corners. Hold HIT to smash.",
-	"Move side to side. Swipe up on HIT to clear diagonally.",
+	"Swipe up on HIT, then push MOVE to aim at the corners.",
+	"Swipe down on HIT, then push MOVE to aim.",
+	"Move to the back corners. Hold HIT to smash, MOVE to aim.",
+	"Move side to side. Swipe up on HIT, then aim diagonally.",
 	"Stay centred. Push MOVE and tap HIT on NOW to dive.",
 ]
 

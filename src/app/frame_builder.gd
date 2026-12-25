@@ -52,22 +52,13 @@ func capture(
 		frame.attempts = training.attempts
 		frame.targets = training.score
 		frame.summary = training.summary() if training.complete else ""
-	frame.can_serve = _can_serve(training, link)
 	_capture_charge(frame, link)
 	_capture_jump(frame, link)
 	return frame
 
 
-func _can_serve(training: Training, link: Session) -> bool:
-	if training or simulation.board.game_over:
-		return false
-	var ready := simulation.waiting and simulation.pause <= 0.0
-	var aiming := simulation.serve_input != Simulation.ServeInput.LOCKED
-	return (ready or aiming) and simulation.server_id == (link.side if link else Simulation.HUMAN)
-
-
 ## Name the stroke for the touch button. The forecast knows whether a held
-## shuttle is still high enough to smash.
+## shuttle is still high enough to smash or drive.
 func _gesture_stroke(feet: Feet) -> String:
 	match feet.intent:
 		Feet.Intent.CLEAR:
@@ -78,6 +69,9 @@ func _gesture_stroke(feet: Feet) -> String:
 			var kind := _charge_forecast.kind
 			if kind == &"" or simulation.config.is_smash(kind):
 				return "Smash"
+		Feet.Intent.DRIVE:
+			if _charge_forecast.kind in [&"", &"drive"]:
+				return "Drive"
 	return ""
 
 
@@ -107,6 +101,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 		if link and link.side != server:
 			return
 		frame.aiming_serve = true
+		frame.steering = true
 		frame.charge = clampf(
 			(
 				simulation.serve_hold
@@ -135,6 +130,10 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	if simulation.waiting or not _controls.controls_return(side):
 		return
 	var feet := simulation.lineup.players[side]
+	var lead := link.input_delay if link else 0.0
+	# Forecast first, so a fresh swipe is never named after the previous shot.
+	var landing := _charge_forecast.predict(simulation, side, lead)
+	frame.steering = feet.steering
 	if not feet.charging:
 		frame.stroke = _gesture_stroke(feet)
 		return
@@ -145,8 +144,7 @@ func _capture_charge(frame: Frame, link: Session) -> void:
 	frame.charging = true
 	frame.charge_key = _charge_key(feet.charge_shot, _controls.shared_device(side, link))
 	frame.charge = feet.charge_ratio
-	var lead := link.input_delay if link else 0.0
-	frame.charge_target = _charge_forecast.predict(simulation, side, lead)
+	frame.charge_target = landing
 	frame.stroke = _gesture_stroke(feet)
 	var window := feet.hit_window(simulation.incoming_stroke(), simulation.bird, true)
 	frame.charge_ready = (

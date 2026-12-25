@@ -25,7 +25,8 @@ const TOUCH := [
 				["Tap", "Place it. A tap never smashes."],
 				["Hold, then release", "Smash a high shuttle."],
 				["Swipe up", "Clear or lift to the back."],
-				["Swipe down", "Drop it just over the net."]
+				["Swipe down", "Drop it just over the net."],
+				["Swipe sideways", "Drive it fast and flat."]
 			]
 		],
 		[
@@ -33,7 +34,8 @@ const TOUCH := [
 			[
 				["Move", "Push gently for small steps."],
 				["Sprint", "Push to the edge and keep going."],
-				["Aim", "Swipe HIT left or right."],
+				["Aim", "Hold HIT, then push MOVE."],
+				["Set your feet", "Holding or swiping HIT stops you."],
 				["Disguise", "Hold, then swipe down to drop."]
 			]
 		]
@@ -45,7 +47,7 @@ const TOUCH := [
 				["Flick serve", "Tap HIT."],
 				["High serve", "Hold for half a second."],
 				["Short serve", "Swipe down on HIT."],
-				["Aim", "Swipe left or right as you serve."]
+				["Aim", "Hold HIT and push MOVE."]
 			]
 		],
 		[
@@ -226,11 +228,12 @@ func _touch(c: Canvas) -> void:
 func _panel(c: Canvas, x: int, title: String, items: Array, grow := 0) -> void:
 	c.block(x, 191, 575, 532, Canvas.NAVY)
 	c.label(title, x + 28, 234, 17 + grow, Canvas.MINT, c.bold)
+	var row := 111 if items.size() < 5 else 92
 	for i in items.size():
-		var y := 260 + i * 111
+		var y := 260 + i * row
 		c.block(x + 28, y, 519, 1, Canvas.LINE)
-		c.label(items[i][0], x + 28, y + 41, 21 + grow, Canvas.PAPER, c.bold)
-		c.label(items[i][1], x + 28, y + 77, 18 + grow, Canvas.SOFT)
+		c.label(items[i][0], x + 28, y + row * 0.37, 21 + grow, Canvas.PAPER, c.bold)
+		c.label(items[i][1], x + 28, y + row * 0.7, 18 + grow, Canvas.SOFT)
 
 
 func _controls(c: Canvas, browser: bool) -> void:

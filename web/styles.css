@@ -333,24 +333,44 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     transform-origin: center;
     transform: rotate(-90deg);
   }
-  #hit span { position: absolute; top: 49%; font-size: 17px; }
-  #hit small { position: absolute; top: 68%; font-size: 9px; letter-spacing: .04em; }
-  #hit em { position: absolute; font-size: 9px; font-style: normal; color: #a7d0dc; }
-  #hit .up { top: 8%; }
-  #hit .down { bottom: 8%; }
-  #hit.serving .up, #hit[data-pointer] small, #hit.aiming em { visibility: hidden; }
-  #hit[data-stroke="Smash"] span { color: var(--mint); }
-  #hit[data-stroke="Drop"] span, #hit[data-stroke="Short"] span { color: #ffc165; }
-  #hit[data-stroke="Clear"] span { color: #ff9d5c; }
+  #hit { --stroke: var(--mint); }
+  #hit[data-stroke="Clear"] { --stroke: #ff9d5c; }
+  #hit[data-stroke="Drop"], #hit[data-stroke="Short"] { --stroke: #ffdf6b; }
+  #hit[data-stroke="Drive"] { --stroke: #8fd3ff; }
+  #hit span { font-size: 20px; }
+  /* The stroke pops up above the thumb, where it stays readable. */
+  #hit b {
+    position: absolute;
+    bottom: calc(100% + 14px);
+    min-width: 74%;
+    padding: 9px 14px;
+    border-radius: 99px;
+    background: var(--stroke);
+    color: var(--navy);
+    font-size: 19px;
+    text-align: center;
+    visibility: hidden;
+  }
+  #hit b::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: calc(50% - 8px);
+    border: 8px solid transparent;
+    border-top-color: var(--stroke);
+    border-bottom: 0;
+  }
+  #hit[data-stroke] b { visibility: visible; }
+  /* A dot on the rim follows the swipe. */
   #hit::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--mint);
-    clip-path: polygon(50% 21%, 58% 40%, 50% 36%, 42% 40%);
+    background: radial-gradient(circle at 50% 13%, var(--stroke) 6px, transparent 7px);
     transform: rotate(var(--direction, 0deg));
+    visibility: hidden;
   }
-  #hit.aiming::before { clip-path: polygon(50% 7%, 57% 22%, 50% 19%, 43% 22%); }
+  #hit.swiping::before { visibility: visible; }
   #hit:not([data-pointer]) circle { transition: none; }
   #hit.full { box-shadow: 0 0 14px #ff414ba6; }
   #hit::after {
@@ -373,6 +393,7 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     to { box-shadow: inset 0 0 0 1px transparent, 0 0 14px transparent; }
   }
   #hit[data-pointer] { background: #104944db; }
+  #stick.aiming i { color: var(--mint); }
   #stick[data-pointer] i { border-color: var(--mint); background: #104944db; }
   #pad #match-tools {
     top: max(6px, env(safe-area-inset-top));
@@ -435,7 +456,4 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   #pad #match-toggle { width: 52px; height: 52px; }
   #match-toggle svg { width: 26px; height: 26px; }
   #pad #match-actions button { width: 168px; min-height: 52px; font-size: 1rem; }
-  #hit span { font-size: 15px; }
-  #hit small { font-size: 8.5px; }
-  #hit em { font-size: 8.5px; }
 }

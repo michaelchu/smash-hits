@@ -447,23 +447,25 @@ func _jump_aim(check: Callable, court: Court, key: Key) -> void:
 
 
 func _swipe(check: Callable) -> void:
+	const Touch := Game.Command.Gesture  # gdlint:ignore=constant-name
 	var game := _feed()
 	var feet := game.human_feet
+	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
 	var start := feet.position
-	game.step(DT, Vector2.LEFT, 0, &"serve", false, false, 0.0)
 	for tick in 26:
-		game.step(DT, Vector2.LEFT, 0.5, &"hold", false, false, 1)
+		game.step(DT, Vector2(0.5, -0.5), 0.5, &"hold", false, false, Touch.CLEAR)
 	check.call(
 		(
 			feet.charging
 			and feet.swing == &""
-			and feet.position.x < start.x
+			and feet.position == start
 			and feet.swing_aim == 0.5
+			and feet.swing_depth > 0.5
 			and feet.intent == Feet.Intent.CLEAR
 		),
-		"Move left while charging a clear and aiming right"
+		"The stick aims a held clear without moving the feet"
 	)
-	game.step(DT, Vector2.RIGHT, -0.6, &"release", false, false, -1)
+	game.step(DT, Vector2(-0.6, 0), -0.6, &"release", false, false, Touch.DROP)
 	check.call(
 		(
 			not feet.charging
@@ -472,19 +474,19 @@ func _swipe(check: Callable) -> void:
 			and feet.swing_aim == -0.6
 			and feet.intent == Feet.Intent.DROP
 		),
-		"Touch release commits the final swipe direction"
+		"Touch release commits the final swipe and aim"
 	)
 	game = Game.new()
-	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, 0)
-	game.step(DT, Vector2.DOWN, 0.4, &"hold", false, false, 1)
-	game.step(DT, Vector2.DOWN, -0.5, &"release", false, false, 1)
+	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
+	game.step(DT, Vector2(0.4, 0), 0.4, &"hold", false, false, Touch.HIT)
+	game.step(DT, Vector2(-0.5, -0.5), -0.7, &"release", false, false, Touch.HIT)
 	check.call(
-		game.serve_aim == -0.5 and game.serve_depth == 1.0,
+		game.serve_aim == -0.7 and game.serve_depth > 0.7,
 		"Serve accepts a final aim change on release"
 	)
 	game.reset_point()
-	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, 0)
-	game.step(DT, Vector2.ZERO, 0, &"", false, false, 0)
+	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, Touch.HIT)
+	game.step(DT, Vector2.ZERO, 0, &"", false, false, Touch.HIT)
 	check.call(game.waiting and game.strokes == 0, "Cancelled touch cannot launch a serve")
 	feet = game.human_feet
 	feet.begin_charge(Vector2.ZERO, &"hit", game.bird, &"smash", true)

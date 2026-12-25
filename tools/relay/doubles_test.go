@@ -205,15 +205,15 @@ func TestFourStreamsAndRematch(t *testing.T) {
 	for j := 0; j < 4; j++ {
 		for i := 0; i < 3; i++ {
 			input := sample(uint32(i), byte(13+j), 77)
-			input.data[15] = byte((1 + 31*i) << 2)
+			input.data[15] = byte((1 + i) << 2)
 			send(t, clients[j], input)
 		}
 	}
 	for i := 0; i < 3; i++ {
 		b := checkBundle(t, clients, uint32(i), 15)
 		for j := 0; j < 4; j++ {
-			if b[5+j*commandSize+15] != byte((1+31*i)<<2) {
-				t.Fatal("lost independent depth aim")
+			if b[5+j*commandSize+15] != byte((1+i)<<2) {
+				t.Fatal("lost independent gesture")
 			}
 			if b[5+j*commandSize+14] != byte(13+j) {
 				t.Fatal("incorrect player input order")
@@ -315,7 +315,9 @@ func TestExpiredTicketAndOldHistory(t *testing.T) {
 }
 
 func TestDoublesInvalidInputs(t *testing.T) {
-	for _, bad := range []message{sample(1, 1, 0), sample(0, 17, 0), sample(0, 18, 0), record(0)} {
+	gesture := sample(0, 0, 0)
+	gesture.data[15] = (maxGesture + 1) << 2
+	for _, bad := range []message{gesture, sample(1, 1, 0), sample(0, 17, 0), sample(0, 18, 0), record(0)} {
 		_, clients, _ := openCourt(t, 2)
 		startDoubles(t, clients)
 		send(t, clients[0], bad)

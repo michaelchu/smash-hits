@@ -95,6 +95,7 @@ const INTERVAL := 1.0 / RATE
 @export var rescue_window := 0.275
 @export var defense_window := 0.235
 @export var defense_rescue_window := 0.31
+@export var defense_early_press := 0.2
 @export var defense_lunge_distance := 0.22
 @export var defense_lunge_time := 0.035
 @export var block := Vector2(1.85, 1.32)
@@ -107,6 +108,8 @@ const INTERVAL := 1.0 / RATE
 @export var charge_window := 0.23
 ## Holding touch Hit this long asks for a smash. A shorter tap never does.
 @export var touch_smash_hold := 0.2
+## Stick travel that turns a carried running direction into an aim.
+@export var touch_steer_change := 0.5
 @export_range(0.0, 0.15) var charge_pace := 0.08
 @export var swing_cooldown := 0.16
 @export var side_runoff := 0.35
@@ -197,7 +200,7 @@ const INTERVAL := 1.0 / RATE
 @export var serve_depth_adjustment := Vector2(0.85, 0.65)
 @export var serve_line_margin := 0.10
 @export var flick_serve := Vector2(6.25, 1.22)
-@export var serve_move_grace := 0.18
+@export var aim_move_grace := 0.18
 @export var clear := Vector2(6.25, 2.05)
 @export var drop := Vector2(1.65, 1.25)
 @export var smash := Vector2(5.9, 0.62)

@@ -76,7 +76,7 @@ func advance(seconds: float, command: Command) -> float:
 			command.action,
 			command.sprint,
 			command.fine,
-			command.swipe_depth
+			command.gesture
 		)
 		if _game.human_feet.diving and _game.human_feet.stroke == &"block":
 			diving_hit = true

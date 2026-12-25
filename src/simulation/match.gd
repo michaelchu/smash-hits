@@ -422,13 +422,13 @@ func step(
 	action: StringName,
 	sprint := false,
 	fine := false,
-	swipe_depth := INF
+	gesture := Command.Gesture.NONE
 ) -> void:
 	if action == &"restart":
 		restart()
 		return
 	_single.movement = movement
-	_single.swipe_depth = swipe_depth
+	_single.gesture = gesture
 	_single.aim = aim
 	_single.action = action
 	_single.sprint = sprint and not fine
@@ -470,7 +470,7 @@ func _step(dt: float, inputs: Array[Command]) -> void:
 	# target even if the player lets go of the direction and shot together.
 	if serve_input != ServeInput.LOCKED:
 		var button := inputs[server_id] if server_id < inputs.size() else null
-		if button and is_finite(button.swipe_depth) and button.action == &"":
+		if button and button.gesture != Command.Gesture.NONE and button.action == &"":
 			# A cancelled touch is not a serve release.
 			reset_point()
 			return
@@ -478,13 +478,14 @@ func _step(dt: float, inputs: Array[Command]) -> void:
 		var held := _windup.sample(button, server, dt)
 		if previous != serve_short:
 			bird = service_point(config.low_serve_offset if serve_short else config.serve_offset)
+		# A touch can also move the stick on the release sample itself.
+		if held or (button and button.gesture != Command.Gesture.NONE):
+			lineup.players[server_id].aim_direction = button.movement.sign()
 		if held:
-			if not is_finite(button.swipe_depth):
-				lineup.players[server_id].serve_direction = button.movement.sign()
 			return
 	# Releasing an aim key during the windup frees it for a fresh step.
 	if serve_remaining > 0.0 and server_id < inputs.size() and inputs[server_id]:
-		lineup.filter_serve_movement(lineup.players[server_id], inputs[server_id].movement)
+		lineup.filter_aim_movement(lineup.players[server_id], inputs[server_id].movement)
 	# Each discrete button press belongs to one internal tick. Held
 	# movement and aim persist, including over a 60 Hz caller's second tick.
 	var new_press := true
