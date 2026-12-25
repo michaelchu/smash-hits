@@ -105,7 +105,7 @@ func _page(
 	menu.show_page(_screen, title, note, rows, [], focus)
 	if not lines.is_empty():
 		menu.tour_panel = TourPanel.new()
-		menu.tour_panel.title = "WORLD TOUR"
+		menu.tour_panel.title = title.to_upper()
 		menu.tour_panel.lines = lines
 
 
@@ -127,6 +127,16 @@ func _show(screen: StringName, focus := 0) -> void:
 			rows.append(_row(&"database", "Player database"))
 			rows.append(back)
 			_page("World Tour", "Five disciplines   /   International circuit", rows, focus)
+			menu.tour_panel = TourPanel.new()
+			menu.tour_panel.title = "WORLD TOUR"
+			menu.tour_panel.headline = "Your season on tour"
+			menu.tour_panel.caption = "Choose a player or partnership and compete for titles."
+			menu.tour_panel.lines = [
+				"Season calendar|18 events",
+				"World ranking|Best 10 results",
+				"Finals race|8 qualifying places",
+				"Save progress|After every match"
+			]
 		&"new", &"continue":
 			_slots_page(focus)
 		&"manage":
@@ -157,6 +167,20 @@ func _show(screen: StringName, focus := 0) -> void:
 				)
 			rows.append(back)
 			_page("Choose discipline", "New career   /   Step 1 of 3", rows, focus)
+			menu.tour_panel = TourPanel.new()
+			for i in Catalog.DIVISIONS.size():
+				var card := TourPanel.new()
+				card.title = "NEW CAREER    /    STEP 1 OF 3"
+				card.headline = Catalog.DIVISIONS[i]
+				card.caption = "Choose your country next, then select your entry."
+				card.lines = [
+					"Field|" + ("128 players" if i < 2 else "64 partnerships"),
+					"On court|" + ("One against one" if i < 2 else "Two against two"),
+					"You control|" + ("Your player" if i < 2 else "One partner")
+				]
+				menu.tour_panel.choices[i] = card
+			menu.tour_panel.title = "NEW CAREER"
+			menu.tour_panel.headline = "Return to save slots"
 		&"countries":
 			_catalog.countries(menu, focus)
 		&"selection", &"database", &"standings", &"race":
@@ -168,7 +192,7 @@ func _show(screen: StringName, focus := 0) -> void:
 			var lines := PackedStringArray(
 				[
 					Catalog.summary(id),
-					"Control|" + Roster.player(id).title,
+					"You control|" + Roster.player(id).title,
 					"Country|" + Roster.player(id).country
 				]
 			)
@@ -208,6 +232,24 @@ func _show(screen: StringName, focus := 0) -> void:
 				],
 				0
 			)
+			var target := _slots[_slot] if deleting else career
+			menu.tour_panel = TourPanel.new()
+			menu.tour_panel.title = "SAVE SLOT %d" % (_slot + 1)
+			menu.tour_panel.headline = Catalog.name_of(target.athlete)
+			menu.tour_panel.caption = (
+				"Season %d    ·    %s"
+				% [target.season, Catalog.DIVISIONS[Catalog.discipline(target.athlete)]]
+			)
+			if deleting:
+				menu.tour_panel.lines = [
+					"Current season|Deleted", "Archived seasons|Deleted", "This cannot be undone."
+				]
+			else:
+				menu.tour_panel.lines = [
+					"Season results|Archived",
+					"World ranking points|Carried over",
+					"Finals race points|Reset to zero"
+				]
 		&"skip":
 			_page(
 				"Skip this event?",
@@ -215,6 +257,14 @@ func _show(screen: StringName, focus := 0) -> void:
 				[back, _row(&"simulate", "Skip & simulate")],
 				0
 			)
+			menu.tour_panel = TourPanel.new()
+			menu.tour_panel.title = "SKIP EVENT"
+			menu.tour_panel.headline = career.event_name
+			menu.tour_panel.lines = [
+				"Your entry|Withdrawn",
+				"Points earned|0",
+				"The tournament will be simulated and saved."
+			]
 		&"event_info":
 			var e: Array = Tour.Circuit.EVENTS[_detail_event]
 			var size := 1 << Tour.Circuit.rounds(_detail_event)
@@ -229,7 +279,7 @@ func _show(screen: StringName, focus := 0) -> void:
 			)
 			_page(
 				e[2],
-				Tour.Circuit.description(_detail_event),
+				"Week %d   /   %s   /   %s" % [e[0], World.COUNTRIES[e[1]][0], e[3]],
 				[back],
 				0,
 				[
@@ -239,6 +289,7 @@ func _show(screen: StringName, focus := 0) -> void:
 					"Runner-up|%d pts" % Tour.Circuit.award(_detail_event, 1)
 				]
 			)
+			menu.tour_panel.title = "ENTRY RULES & RANKING POINTS"
 		&"celebration", &"cabinet", &"honour":
 			_trophies(focus)
 		&"tour":
@@ -248,20 +299,60 @@ func _show(screen: StringName, focus := 0) -> void:
 		&"stats":
 			_competition.stats(menu, career, focus)
 		&"bracket":
-			_competition.bracket(menu, career, focus)
+			_competition.bracket(menu)
 		&"centre":
+			rows.append(_row(&"bracket", "Tournament draw"))
+			rows.append(_row(&"calendar", "Season calendar"))
+			rows.append(
+				_row(&"standings", "Rankings", "#%d  ·  %d pts" % [career.rank, career.points])
+			)
+			if career.circuit:
+				rows.append(
+					_row(
+						&"race",
+						"Finals race",
+						"#%d  ·  %d pts" % [career.race_rank, career.circuit.race[0]]
+					)
+				)
+			rows.append(back)
 			_page(
 				"Tournament centre",
 				career.event_name,
+				rows,
+				focus,
 				[
-					_row(&"bracket", "Tournament draw"),
-					_row(&"calendar", "Event results"),
-					_row(&"standings", "Rankings"),
+					(
+						"Current round|" + career.round_name
+						if career.eligible
+						else ("Season complete" if career.complete else "Not qualified")
+					),
+					"World rank|#%d" % career.rank,
+					"Ranking points|%d" % career.points
+				]
+			)
+			menu.tour_panel.headline = career.event_name
+			if career.last_result:
+				menu.tour_panel.lines.append("Last result|" + career.last_result)
+		&"my_career":
+			_page(
+				"My career",
+				Roster.player(career.athlete).title,
+				[
+					_row(&"mine", "My partnership" if Teams.valid(career.athlete) else "My player"),
+					_row(&"stats", "Career statistics"),
+					_row(&"cabinet", "Trophy cabinet"),
+					_row(&"database", "Player database"),
 					back
 				],
 				focus,
-				[career.round_name, career.last_result if career.last_result else "Opening round"]
+				[
+					Catalog.summary(career.athlete),
+					"Season record|" + Competition.record(career.wins, career.losses),
+					"Titles|%d" % career.titles
+				]
 			)
+			menu.tour_panel.headline = "Season %d" % career.season
+			menu.tour_panel.caption = Catalog.DIVISIONS[Catalog.discipline(career.athlete)]
 		&"calendar", &"summary":
 			_calendar(focus)
 		&"result":
@@ -356,9 +447,13 @@ func _calendar(focus: int) -> void:
 			row.flag = Tour.Circuit.EVENTS[i][1]
 		row.disabled = not career.circuit and i > career.event_index
 		rows.append(row)
-	if career.circuit:
-		lines.insert(
-			0, "Event winners" if lines.size() > 0 else "Select an event to see entry rules"
+	if lines.is_empty():
+		lines.append(
+			(
+				"Select an upcoming event for entry rules."
+				if career.circuit
+				else "No events completed yet"
+			)
 		)
 	if career.complete:
 		rows.append(_row(&"standings", "Final rankings"))
@@ -367,13 +462,43 @@ func _calendar(focus: int) -> void:
 	_page(
 		"Season complete" if career.complete else "Season calendar",
 		(
-			"Rank #%d   /   %d pts   /   %dW   %dL   /   %d titles"
+			"Rank #%d   /   %d pts   /   %dW   %dL   /   Titles  %d"
 			% [career.rank, career.points, career.wins, career.losses, career.titles]
 		),
 		rows,
 		focus,
 		lines
 	)
+
+	menu.tour_panel.title = "EVENT WINNERS    /    PAGE %d OF %d" % [_calendar_page + 1, pages]
+	menu.tour_panel.headline = "Season %d" % career.season
+	menu.tour_panel.caption = "Choose a past event to view its draw."
+	for i in range(_calendar_page * 5, mini(career.event_count, _calendar_page * 5 + 5)):
+		var card := TourPanel.new()
+		card.headline = career.event_title(i)
+		card.title = "EVENT %d OF %d" % [i + 1, career.event_count]
+		if career.circuit:
+			var e: Array = Tour.Circuit.EVENTS[i]
+			card.title += "    /    WEEK %d" % e[0]
+			card.caption = "%s    ·    %s" % [World.COUNTRIES[e[1]][0], e[3]]
+			card.lines.append("Winner’s points|%d" % e[4])
+		if i < career.finishes.size():
+			card.title += "    /    COMPLETE"
+			card.lines.append("Your finish|" + career.finishes[i])
+			card.lines.append("Champion|" + career.champions[i])
+			card.lines.append("Select to view the draw")
+		elif i == career.event_index:
+			card.title += "    /    CURRENT"
+			card.lines.append(
+				"Your status|" + (career.round_name if career.eligible else "Not qualified")
+			)
+			card.lines.append("Select to view the draw")
+		else:
+			card.title += "    /    UPCOMING"
+			if career.circuit:
+				card.lines.append("Draw size|%d" % (1 << career.round_count(i)))
+				card.lines.append("Select for entry rules and ranking points")
+		menu.tour_panel.choices[int(pages > 1) + i % 5] = card
 
 
 func _slots_page(focus: int) -> void:
@@ -411,6 +536,36 @@ func _slots_page(focus: int) -> void:
 		focus,
 		lines
 	)
+
+	if not menu.tour_panel:
+		menu.tour_panel = TourPanel.new()
+	menu.tour_panel.title = "SAVE SLOTS"
+	menu.tour_panel.headline = "Saved careers" if lines.size() else "Choose an empty slot"
+	for i in SLOT_COUNT:
+		var card := TourPanel.new()
+		card.title = "SAVE SLOT %d" % (i + 1)
+		if _errors[i] == OK:
+			var slot := _slots[i]
+			card.headline = Catalog.name_of(slot.athlete)
+			card.caption = (
+				"Season %d    ·    %s"
+				% [slot.season, Catalog.DIVISIONS[Catalog.discipline(slot.athlete)]]
+			)
+			card.lines = [
+				"World rank|#%d" % slot.rank,
+				"Ranking points|%d" % slot.points,
+				slot.event_name + "|" + slot.round_name
+			]
+			if _screen == &"new":
+				card.lines.append("Saving here will replace this career.")
+		else:
+			card.headline = "Empty slot" if _errors[i] == ERR_FILE_NOT_FOUND else "Unreadable slot"
+			card.caption = (
+				"Select this slot to start a new career."
+				if _errors[i] == ERR_FILE_NOT_FOUND
+				else "This save could not be loaded."
+			)
+		menu.tour_panel.choices[i] = card
 
 
 func _error(status: int) -> void:
@@ -496,9 +651,6 @@ func choose(action: StringName, step: int) -> void:
 		else:
 			_competition.locate(career, index)
 			_push(&"bracket")
-	elif key.begins_with("scout_"):
-		_catalog.profile = _competition.inspected[index]
-		_push(&"profile")
 	else:
 		_action(action, step)
 
@@ -550,7 +702,7 @@ func _action(action: StringName, step: int) -> void:
 			_push(&"bracket")
 		&"new", &"continue", &"delete_slot", &"review", &"rollover", &"preview":
 			_push(action)
-		&"centre", &"skip":
+		&"centre", &"my_career", &"skip":
 			_push(action)
 		&"calendar", &"summary":
 			_calendar_page = floori(career.event_index / 5.0)
@@ -590,17 +742,6 @@ func _adjust(action: StringName, step: int) -> void:
 		&"history":
 			_competition.history_page = 0
 			_competition.archive_index += step
-		&"tour_event":
-			_competition.locate(career, posmod(_competition.event + step, career.event_index + 1))
-		&"tour_round":
-			_competition.stage = posmod(
-				_competition.stage + step, career.round_count(_competition.event)
-			)
-			_competition.matchup = career.path_position(_competition.event, _competition.stage)
-		&"tour_match":
-			_competition.matchup += step
-		&"path":
-			_competition.locate(career, _competition.event)
 	_show(_screen, menu.selected)
 
 
@@ -647,21 +788,23 @@ func finish(winner: int, game: Simulation) -> void:
 	if not saved:
 		return
 	_result = TourPanel.new()
-	_result.title = "MATCH REPORT    /    YOU  ·  OPPONENT"
+	_result.title = "MATCH REPORT    /    " + career.event_title(_last_event).to_upper()
+	_result.headline = "Against " + fixture.opponent
 	var totals := game.stats.totals
 	var games := PackedStringArray()
 	for score in game.board.history:
 		games.append("%d–%d" % [score.x, score.y])
-	_result.lines.append(fixture.opponent + "|" + ", ".join(games))
+	_result.caption = "Your score first    ·    " + ", ".join(games) if games.size() else ""
+	_result.comparison.append(["", "YOU", "OPPONENT"])
 	for i in 3:
-		_result.lines.append(
-			(
-				["Winners", "Forced errors", "Unforced errors"][i]
-				+ "|%d   /   %d" % [totals[i].x, totals[i].y]
-			)
+		_result.comparison.append(
+			[["Winners", "Forced errors", "Unforced errors"][i], str(totals[i].x), str(totals[i].y)]
 		)
 	_result.lines.append(
-		"%+d points   ·   %d total|Rank #%d" % [career.points - before, career.points, career.rank]
+		(
+			"Ranking points   %+d|%d total   ·   Rank #%d"
+			% [career.points - before, career.points, career.rank]
+		)
 	)
 	if _last_event < career.finishes.size():
 		_result.lines.append("Finish|" + career.finishes[_last_event])

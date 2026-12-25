@@ -1,5 +1,6 @@
 extends RefCounted
 
+const TourPanel := preload("res://src/ui/tour_panel.gd")
 const Menu := preload("res://src/ui/menu.gd")
 const Tour := preload("res://src/progression/tour.gd")
 const Roster := preload("res://src/players/roster.gd")
@@ -37,7 +38,7 @@ static func role(id: int) -> String:
 
 
 static func summary(id: int) -> String:
-	return "%s|%d OVR|%s" % [name_of(id), rating(id), Roster.player(id).association]
+	return "%s|Rating %d|%s" % [name_of(id), rating(id), Roster.player(id).association]
 
 
 func reset(event := 0) -> void:
@@ -80,6 +81,15 @@ func countries(menu: Menu, focus: int) -> void:
 	menu.show_page(
 		&"countries", "Choose country", DIVISIONS[division] + "   /   Step 2 of 3", rows, [], focus
 	)
+
+	menu.tour_panel = TourPanel.new()
+	menu.tour_panel.title = "COUNTRY FILTER"
+	menu.tour_panel.headline = DIVISIONS[division]
+	menu.tour_panel.caption = "Choose a country to narrow the list or browse every entry."
+	menu.tour_panel.lines = [
+		"Countries represented|%d" % codes.size(),
+		"Players available|128" if division < 2 else "Pairs available|64"
+	]
 
 
 func _pager(pages: int) -> Menu.Entry:
@@ -125,21 +135,60 @@ func listings(menu: Menu, screen: StringName, career: Tour, focus: int) -> void:
 			)
 		)
 	rows.append(Menu.Entry.new(&"search", "Search", query if query else "Name or country"))
+	var panel := TourPanel.new()
+	panel.title = DIVISIONS[division].to_upper()
+	panel.headline = (
+		"Finals qualification" if race else ("World ranking" if ranked else "Find a player or pair")
+	)
+	panel.caption = "Select an entry to see the full profile."
+	if ranked:
+		panel.lines.append("Your position|#%d" % (career.race_rank if race else career.rank))
+		panel.lines.append("Your points|%d" % (career.circuit.race[0] if race else career.points))
+		if race:
+			panel.lines.append("Qualifying places|8")
+			panel.lines.append("Per association|Up to 2")
+		elif career.circuit:
+			panel.lines.append("Counting results|Best 10 in 52 weeks")
+	else:
+		panel.lines.append("Matching entries|%d" % ids.size())
+		panel.lines.append("Search by name, country or country code")
 	for id in ids.slice(page * LIMIT, page * LIMIT + LIMIT):
 		var rank_index := table.find(id)
 		var mine: bool = career != null and id == career.athlete
 		var prefix := "★ " if mine else ""
 		if ranked:
 			prefix += "%d   " % [rank_index + 1]
-		var info := "%d OVR" % rating(id)
+		var info := "" if ranked else "Rating %d" % rating(id)
 		if rank_index >= 0 and not setup:
-			info += "  ·  %d pts" % points[rank_index]
+			info = "%d pts" % points[rank_index]
+		var card := TourPanel.new()
+		var player := Roster.player(id)
+		card.title = ("YOUR ENTRY" if mine else DIVISIONS[division].to_upper())
+		card.headline = name_of(id)
+		card.caption = player.country
+		if ranked:
+			card.lines.append(("Finals race" if race else "World rank") + "|#%d" % (rank_index + 1))
+		if rank_index >= 0 and not setup:
+			card.lines.append(
+				("Race points" if race else "Ranking points") + "|%d" % points[rank_index]
+			)
+		card.lines.append("Rating|%d" % rating(id))
+		if Teams.valid(id):
+			card.lines.append(player.title + "|" + role(id))
+			card.lines.append(Roster.player(id ^ 1).title + "|" + role(id ^ 1))
+			card.lines.append("Partnership chemistry|%d%%" % Teams.chemistry(id))
+		else:
+			card.lines.append("Playing style|" + role(id))
+			card.lines.append("Playing hand|" + Roster.hand_name(id))
+			card.lines.append("Age|%d" % player.age)
+		panel.choices[rows.size()] = card
 		var row := Menu.Entry.new("entry_" + str(id), prefix + name_of(id), info)
 		row.flag = Roster.player(id).association
 		rows.append(row)
 	if ids.is_empty():
 		rows.append(Menu.Entry.new(&"clear_filters", "No matches · Clear filters"))
-	rows.append(_pager(pages))
+	if screen != &"standings":
+		rows.append(_pager(pages))
 	rows.append(Menu.Entry.new(&"back", "Back"))
 	var title := (
 		("Finals race" if race else "Rankings")
@@ -154,6 +203,7 @@ func listings(menu: Menu, screen: StringName, career: Tour, focus: int) -> void:
 	if searching:
 		note = "Type to filter   /   Enter to finish   /   Esc to clear"
 	menu.show_page(screen, title, note, rows, [], focus)
+	menu.tour_panel = panel
 
 
 func show_profile(menu: Menu, setup: bool, focus: int) -> void:
@@ -169,7 +219,7 @@ func show_profile(menu: Menu, setup: bool, focus: int) -> void:
 			Menu.Entry.new(
 				&"swap_member",
 				partner.title,
-				"%s · %d OVR" % [role(profile ^ 1), partner.overall()]
+				"%s · Rating %d" % [role(profile ^ 1), partner.overall()]
 			)
 		)
 	if setup:

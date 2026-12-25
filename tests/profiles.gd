@@ -514,17 +514,57 @@ func _international(check: Callable, root: Window) -> void:
 	var chosen := app.career.athlete
 	check.call(Roster.player(chosen).title == "Putri Wulandari", "Browse women's Indonesian roster")
 	app._choose(&"bracket", 1)
+	var draw := app.menu.draw_view
+	var original := draw.matchup
 	check.call(
-		app.menu.tour_panel.tree[app.menu.tour_panel.selected].has("You"),
-		"Draw opens on your match"
+		draw.stage == 0 and original == app.career.path_position(0, 0), "Draw opens on your match"
 	)
-	_keys(app, [KEY_DOWN, KEY_RIGHT])
-	check.call(app.menu.rows[1].value == "Round of 32", "Browse later rounds")
+	_keys(app, [KEY_RIGHT])
+	check.call(draw.stage == 1 and draw.matchup == original >> 1, "Follow winner to next round")
+	_keys(app, [KEY_LEFT, KEY_DOWN])
+	check.call(draw.matchup == (original + 1) % 32, "Browse neighbouring match")
+	_keys(app, [KEY_M])
+	var opponent_side := draw.side
+	_keys(app, [KEY_TAB])
+	check.call(draw.side != opponent_side, "Switch players in the bracket")
+	_keys(app, [KEY_TAB, KEY_ENTER])
+	check.call(
+		(
+			app.menu.page == &"international"
+			and app.menu.athlete_id == app.career.next_match().athlete_id
+		),
+		"Scout opponent from my path"
+	)
+	_keys(app, [KEY_ESCAPE])
+	check.call(
+		app.menu.draw_view == draw and draw.matchup == original, "Return to same draw branch"
+	)
+	_keys(app, [KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT])
+	check.call(
+		draw.first == 2 and draw.stage == 5 and draw.matchup == 0, "Scroll through to the final"
+	)
 	_keys(app, [KEY_ESCAPE])
 	app._choose(&"standings", 1)
+	check.call(
+		app.menu.tour_panel.choices[4].headline == Roster.player(chosen).title,
+		"Highlighted ranking matches the selected player"
+	)
 	check.call(app.menu.rows[4].title.contains("128 "), "Standings open at rank 128")
-	_keys(app, [KEY_UP, KEY_UP, KEY_RIGHT])
-	check.call(app.menu.rows[2].title.begins_with("1 "), "Standings page wraps to leaders")
+	check.call(
+		app.menu.rows.size() == 6 and app.menu.rows[5].id == &"back", "Rankings omit the page row"
+	)
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	app.menu.handle(wheel)
+	check.call(app.menu.rows[2].title.begins_with("1 "), "Scrolling wraps to leaders")
+	_keys(app, [KEY_DOWN, KEY_DOWN, KEY_LEFT])
+	check.call(app.menu.rows[4].title.contains("128 "), "Keyboard scroll returns to last rank")
+	var tap := InputEventScreenTouch.new()
+	tap.pressed = true
+	tap.position = app.menu.size - Vector2(100, 25)
+	app.menu.handle(tap)
+	check.call(app.menu.rows[2].title.begins_with("1 "), "Touch footer scrolls rankings")
 	_keys(app, [KEY_ESCAPE])
 	app._choose(&"fixture", 1)
 	var game := app.court.simulation
@@ -669,7 +709,18 @@ func _career_slots(check: Callable, root: Window) -> void:
 		app.career.athlete == (mixed ^ 1) and app.career.wins == 0,
 		"Creation persists the controlled mixed partner before play"
 	)
-	_actions(app, "calendar event_1 back back race back preview skip back back")
+	check.call(app.menu.rows.size() == 4, "Compact World Tour dashboard")
+	_keys(app, [KEY_DOWN, KEY_ENTER])
+	check.call(app.menu.page == &"centre" and app.menu.rows.size() == 5, "Circuit tournament menu")
+	_actions(app, "calendar event_1 back back race back back")
+	_keys(app, [KEY_DOWN, KEY_ENTER])
+	check.call(
+		app.menu.page == &"my_career" and app.menu.rows[0].title == "My partnership",
+		"Career menu for doubles"
+	)
+	_keys(app, [KEY_ESCAPE])
+	check.call(app.menu.selected == 2, "Back restores career menu focus")
+	_actions(app, "preview skip back back")
 	check.call(
 		app.career.event_index == 0 and app.menu.page == &"tour",
 		"Cancel event skip and review qualification"

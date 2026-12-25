@@ -70,8 +70,10 @@ func draw(canvas: Canvas, selected_row := 0) -> void:
 	var accent := Canvas.GOLD if special else Canvas.MINT
 	var caption := "WORLD CHAMPIONSHIPS" if cup.tier == "Major" else cup.tier.to_upper()
 	if cup.points:
-		caption += "    /    %d PTS" % cup.points
-	canvas.center(caption, 909, 248, 18, accent, canvas.bold)
+		caption += "    /    %d WINNER POINTS" % cup.points
+	canvas.center(
+		caption, 909, 248, fit(canvas, caption, 555, 18, canvas.bold), accent, canvas.bold
+	)
 	var centre := Vector2(909, 407)
 	for radius in range(138, 15, -6):
 		canvas.draw_circle(centre, radius, Color(accent, 0.025))
