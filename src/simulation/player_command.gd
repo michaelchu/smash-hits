@@ -1,5 +1,9 @@
 extends RefCounted
 
+## What the thumb on touch Hit asks for. NONE is a keyboard, while HIT is a
+## touch without a swipe. The order is part of the network format.
+enum Gesture { NONE, HIT, CLEAR, DROP, DRIVE }
+
 ## A single sampled input, expressed in the shared court coordinate system.
 # Keyboard preparation is distinct from an immediate stroke requested
 # by a simulation caller. Space also starts service between points.
@@ -14,9 +18,7 @@ const CHARGES := {
 
 var movement: Vector2
 var aim: float
-# Touch only. Up (1) asks for a clear, down (-1) for a drop or short serve.
-# INF retains keyboard steering from movement.
-var swipe_depth := INF
+var gesture := Gesture.NONE
 var action: StringName
 var sprint: bool
 var fine: bool
@@ -33,9 +35,16 @@ func _init(
 
 
 func depth_aim(team: int) -> float:
-	if is_finite(swipe_depth):
-		return clampf(swipe_depth, -1.0, 1.0)
-	return signf(movement.y) * (-1 if team == 0 else 1)
+	var away := -1 if team == 0 else 1
+	if gesture != Gesture.NONE:
+		return square(movement).y * away
+	return signf(movement.y) * away
+
+
+## Stretch a round stick so its diagonals reach the corners, like two keys.
+static func square(stick: Vector2) -> Vector2:
+	var longest := maxf(absf(stick.x), absf(stick.y))
+	return stick * (stick.length() / longest) if longest > 0.0 else Vector2.ZERO
 
 
 static func continued_action(edge: StringName) -> StringName:

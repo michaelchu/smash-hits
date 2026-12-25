@@ -7,6 +7,12 @@
   let shot;
   let serving = false;
 
+  // Once a shot is set, the movement stick aims it.
+  function steer(aiming) {
+    stick.classList.toggle("aiming", aiming);
+    stick.firstElementChild.textContent = aiming ? "Aim" : "Move";
+  }
+
   function caption(stroke) {
     hit.querySelector("span").textContent = stroke || (serving ? "Serve" : "Hit");
     if (stroke) hit.dataset.stroke = stroke; else delete hit.dataset.stroke;
@@ -25,27 +31,30 @@
         const phase = value >= .95 ? "red" : value >= .7 ? "orange" : value >= .4 ? "yellow" : "mint";
         if (hit.dataset.charge !== phase) hit.dataset.charge = phase;
         hit.classList.toggle("full", value >= 1);
+        if (value > 0) steer(true);
       },
       // Godot names the stroke this press will play, such as Smash.
       set stroke(value) {
-        if (this === shot) caption(value);
+        if (this !== shot) return;
+        caption(value);
+        if (value) steer(true);
       },
     };
     window.SMASH_HIT = shot;
   }
 
-  function aim(event) {
+  function swipe(event) {
     if (!shot || hit.dataset.pointer !== String(event.pointerId)) return;
     const x = event.clientX - shot.startX;
     const y = event.clientY - shot.startY;
-    // Send the raw drag. The game decides what counts as a stroke or an aim.
+    // Send the raw drag. The game decides which stroke it asks for.
     shot.x = x / shot.radius;
     shot.depth = -y / shot.radius;
     const moved = Math.hypot(x, y) > 5;
-    hit.classList.toggle("aiming", moved);
+    hit.classList.toggle("swiping", moved);
     hit.style.setProperty("--direction", moved ? Math.atan2(x, -y) + "rad" : "0deg");
   }
-  hit.onpointermove = aim;
+  hit.onpointermove = swipe;
 
   // Send the same physical keys as a keyboard to Godot's canvas listener.
   function key(code, down) {
@@ -73,13 +82,14 @@
   function release(id, event) {
     if (!held.has(id)) return;
     if (hit.dataset.pointer === String(id)) {
-      if (event?.type === "pointerup") aim(event);
+      if (event?.type === "pointerup") swipe(event);
       else shot.cancelled = true;
       shot = null;
       delete hit.dataset.charge;
-      hit.classList.remove("aiming", "full");
+      hit.classList.remove("swiping", "full");
       hit.classList.toggle("released", event?.type === "pointerup");
       caption("");
+      steer(false);
       hit.style.removeProperty("--direction");
       hit.style.removeProperty("--power");
     }

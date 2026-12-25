@@ -48,13 +48,13 @@
         <noscript>Enable JavaScript and reload to play.</noscript>
       </div>
       <div id="pad" aria-label="Touch controls">
-        <div id="stick" class="thumb" role="group" aria-label="Drag to move">
+        <div id="stick" class="thumb" role="group" aria-label="Drag to move, or to aim while holding Hit">
           <i>Move</i>
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <path d="M45 14l5-5 5 5 M45 86l5 5 5-5 M14 45l-5 5 5 5 M86 45l5 5-5 5"/>
           </svg>
         </div>
-        <button id="hit" class="thumb" data-key="Space" aria-label="Auto hit. Hold to charge, drag to aim, release to hit.">
+        <button id="hit" class="thumb" data-key="Space" aria-label="Auto hit. Hold to charge, swipe to pick a stroke, release to hit.">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r="47" pathLength="100"/>
           </svg>
@@ -62,6 +62,8 @@
           <small>Hold to smash</small>
           <em class="up" aria-hidden="true">Clear</em>
           <em class="down" aria-hidden="true">Drop</em>
+          <em class="side left" aria-hidden="true">Drive</em>
+          <em class="side right" aria-hidden="true">Drive</em>
         </button>
         <div id="match-tools">
           <button id="match-toggle" aria-label="Match options" aria-expanded="false" aria-controls="match-actions">
@@ -119,10 +121,11 @@
           <dt>Hold, then release</dt><dd>Smash</dd>
           <dt>Swipe up</dt><dd>Clear</dd>
           <dt>Swipe down</dt><dd>Drop</dd>
-          <dt>Swipe left or right</dt><dd>Aim to that side</dd>
+          <dt>Swipe left or right</dt><dd>Drive</dd>
+          <dt>Aim</dt><dd>Push MOVE while you hold HIT</dd>
           <dt>Serve</dt><dd>Tap to flick, hold for high, swipe down for short</dd>
         </dl>
-        <p>Swipes work with a tap or a hold. Hold as if to smash, then swipe down to disguise a drop.</p>
+        <p>Holding or swiping HIT stops your feet, so MOVE aims the shot. If you were already running, centre MOVE or change direction to start aiming. Quick taps keep you moving. Hold as if to smash, then swipe down to disguise a drop.</p>
         <p>To dive, push MOVE toward a low shuttle and tap HIT. Use the menu at the top right to pause, restart or watch a replay.</p>
       </section>
       <p class="quick-start">For singles, press <kbd>Enter</kbd> four times from the main menu.</p>

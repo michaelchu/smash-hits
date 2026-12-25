@@ -440,8 +440,12 @@ static func _place(
 
 
 ## A held touch smashes whenever the shuttle is high enough and a kill clears
-## the tape. Otherwise the usual selection keeps the rally going.
+## the tape. A sideways swipe drives from its usual height. Otherwise the
+## automatic selection keeps the rally going.
 static func _attempt(feet: Footwork, point: Vector3, x: float, config: Config) -> StringName:
+	if feet.intent == Footwork.Intent.DRIVE:
+		var high := point.y - feet.jump_height >= config.drive_height - 0.000001
+		return &"drive" if high else &""
 	if feet.intent != Footwork.Intent.SMASH:
 		return &""
 	if point.y - feet.jump_height < config.attack_height(point.z) - 0.000001:
@@ -500,7 +504,8 @@ static func resolve(
 				plan,
 				x
 			)
-			if feet.intent == Footwork.Intent.PLACE and action in [&"smash", &"half_smash"]:
+			var calm := feet.intent in [Footwork.Intent.PLACE, Footwork.Intent.DRIVE]
+			if calm and action in [&"smash", &"half_smash"]:
 				# Keep a tap in play with a flat reply in front, or a clear behind.
 				var front := absf(point.z) <= config.putaway_depth
 				action = &"drive" if front else &"clear"

@@ -338,10 +338,14 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   #hit em { position: absolute; font-size: 9px; font-style: normal; color: #a7d0dc; }
   #hit .up { top: 8%; }
   #hit .down { bottom: 8%; }
-  #hit.serving .up, #hit[data-pointer] small, #hit.aiming em { visibility: hidden; }
+  #hit .left { left: 6%; }
+  #hit .right { right: 6%; }
+  #hit.serving .up, #hit.serving .side, #hit[data-pointer] small, #hit[data-pointer] .side,
+  #hit.swiping em { visibility: hidden; }
   #hit[data-stroke="Smash"] span { color: var(--mint); }
   #hit[data-stroke="Drop"] span, #hit[data-stroke="Short"] span { color: #ffc165; }
   #hit[data-stroke="Clear"] span { color: #ff9d5c; }
+  #hit[data-stroke="Drive"] span { color: #8fd3ff; }
   #hit::before {
     content: "";
     position: absolute;
@@ -350,7 +354,7 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     clip-path: polygon(50% 21%, 58% 40%, 50% 36%, 42% 40%);
     transform: rotate(var(--direction, 0deg));
   }
-  #hit.aiming::before { clip-path: polygon(50% 7%, 57% 22%, 50% 19%, 43% 22%); }
+  #hit.swiping::before { clip-path: polygon(50% 7%, 57% 22%, 50% 19%, 43% 22%); }
   #hit:not([data-pointer]) circle { transition: none; }
   #hit.full { box-shadow: 0 0 14px #ff414ba6; }
   #hit::after {
@@ -373,6 +377,7 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     to { box-shadow: inset 0 0 0 1px transparent, 0 0 14px transparent; }
   }
   #hit[data-pointer] { background: #104944db; }
+  #stick.aiming i { color: var(--mint); }
   #stick[data-pointer] i { border-color: var(--mint); background: #104944db; }
   #pad #match-tools {
     top: max(6px, env(safe-area-inset-top));

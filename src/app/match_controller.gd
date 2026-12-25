@@ -219,9 +219,9 @@ func _physics_process(delta: float) -> void:
 	var fine := controls.fine_position()
 	var sprint := not fine and Human.auto_sprint(simulation.human_feet, move)
 	if training:
-		training.step(delta, move, controls.aim(), action, sprint, fine, controls.swipe_depth())
+		training.step(delta, move, controls.aim(), action, sprint, fine, controls.gesture())
 	elif not (competition and previous != -1 and simulation.pause == 0):
-		simulation.step(delta, move, controls.aim(), action, sprint, fine, controls.swipe_depth())
+		simulation.step(delta, move, controls.aim(), action, sprint, fine, controls.gesture())
 	_present(delta)
 	if previous < 0 and simulation.board.winner >= 0:
 		match_finished.emit(simulation.board.winner)

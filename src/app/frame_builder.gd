@@ -67,7 +67,7 @@ func _can_serve(training: Training, link: Session) -> bool:
 
 
 ## Name the stroke for the touch button. The forecast knows whether a held
-## shuttle is still high enough to smash.
+## shuttle is still high enough to smash or drive.
 func _gesture_stroke(feet: Feet) -> String:
 	match feet.intent:
 		Feet.Intent.CLEAR:
@@ -78,6 +78,9 @@ func _gesture_stroke(feet: Feet) -> String:
 			var kind := _charge_forecast.kind
 			if kind == &"" or simulation.config.is_smash(kind):
 				return "Smash"
+		Feet.Intent.DRIVE:
+			if _charge_forecast.kind in [&"", &"drive"]:
+				return "Drive"
 	return ""
 
 

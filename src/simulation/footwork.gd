@@ -2,7 +2,7 @@ extends RefCounted
 
 ## One player's ground movement and stroke history. Both controllers feed
 ## directions into this model. Rendering only reads the committed state.
-enum Intent { ANY, PLACE, SMASH, CLEAR, DROP }
+enum Intent { ANY, PLACE, SMASH, CLEAR, DROP, DRIVE }
 
 const Modifiers := preload("res://src/players/modifiers.gd")
 const Config := preload("res://src/simulation/config.gd")
@@ -32,7 +32,8 @@ var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 var stroke: StringName = &""
 var stroke_age := INF
-var serve_direction := Vector2.ZERO
+# Aiming direction to ignore as movement briefly after contact.
+var aim_direction := Vector2.ZERO
 var contact := Vector3.ZERO
 var predicted: Vector3:
 	get:
@@ -53,6 +54,11 @@ var swing: StringName = &""
 # Touch narrows what Hit may choose at contact. The swing itself stays Hit, so
 # every gesture keeps the same lunges and timing windows.
 var intent := Intent.ANY
+# Touch steers with the movement stick. A direction already held on press is
+# carried, so it keeps meaning movement until the stick clearly changes.
+var carried := Vector2.ZERO
+# Where the stick points while it aims from a planted stance.
+var held_aim := Vector2.ZERO
 var swing_aim := 0.0
 var swing_depth := 0.0
 var charging := false
@@ -117,7 +123,7 @@ func reset(at: Vector3) -> void:
 	approach = Vector2.ZERO
 	stroke = &""
 	stroke_age = INF
-	serve_direction = Vector2.ZERO
+	aim_direction = Vector2.ZERO
 	contact = Vector3.ZERO
 	lunge = Vector3.ZERO
 	recovery = 0.0
@@ -380,6 +386,7 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 	var shot := charge_shot
 	var depth := swing_depth
 	var gesture := intent
+	var direction := carried
 	var duration := charge_time
 	var planted := duration >= charge_threshold
 	var forward_press := _pickup_press
@@ -391,6 +398,7 @@ func release_charge(bird: Vector3, incoming: StringName) -> void:
 	plant_speed = maxf(speed, plant_speed)
 	swing_depth = depth
 	intent = gesture
+	carried = direction
 	if planted:
 		_pickup_press = forward_press
 		charge_armed = true
@@ -482,6 +490,8 @@ func cancel_swing() -> void:
 	charge_time = 0.0
 	swing = &""
 	intent = Intent.ANY
+	carried = Vector2.ZERO
+	held_aim = Vector2.ZERO
 	_swing_time = 0.0
 
 
@@ -500,6 +510,8 @@ func _spend(cost: float) -> void:
 
 
 func strike(kind: StringName, point: Vector3) -> void:
+	if kind != &"serve":
+		aim_direction = held_aim
 	cancel_swing()
 	contact = point
 	stroke = kind
@@ -665,11 +677,13 @@ func _sync_state() -> Array:
 		recovery,
 		stroke,
 		stroke_age,
-		serve_direction,
+		aim_direction,
 		swing,
 		swing_aim,
 		swing_depth,
 		intent,
+		carried,
+		held_aim,
 		charging,
 		charge_shot,
 		charge_time,
