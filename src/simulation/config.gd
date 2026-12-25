@@ -44,6 +44,7 @@ const INTERVAL := 1.0 / RATE
 @export var return_radius := 0.7425
 @export var queue_grace := 0.15
 @export var queue_fade := 0.65
+@export var emergency_penalty := 0.40
 @export var queue_penalty := 0.32
 @export var min_contact := 0.25
 @export var max_contact := 2.65
@@ -143,6 +144,29 @@ const INTERVAL := 1.0 / RATE
 
 @export_group("Contact")
 @export var attack_reach_ratio := 0.65
+@export var net_touch_height := 0.82
+@export var net_setup_height := 0.72
+@export var net_technique_height := 0.60
+@export var net_counter_height := 1.48
+@export var net_touch_reach := 0.82
+@export var net_setup_reach := 0.92
+@export var net_guard_depth := 1.35
+@export var net_support_depth := 3.25
+@export var net_run_ratio := 1.35
+@export var net_run_reach := 0.94
+@export var net_run_energy := 0.16
+@export var net_run_recovery := 0.35
+@export var net_run_penalty := 0.12
+@export var auto_read_time := 0.25
+@export var auto_open_gap := 0.85
+@export var auto_lane := 1.55
+@export var auto_deep := 4.65
+@export var auto_half_depth := 5.2
+@export var auto_rush_speed := 1.6
+@export var auto_kill_margin := 0.025
+@export var putaway_depth := 3.5
+@export var putaway_reach_ratio := 0.85
+@export var putaway_height := Vector2(2.06, 2.30)
 @export var attack_speed_ratio := 0.8
 @export var drive_height := 1.15
 @export var slice_height := 1.8
@@ -152,10 +176,13 @@ const INTERVAL := 1.0 / RATE
 ## Lateral and longitudinal dispersion in metres at full loss of control.
 @export var placement_spread := Vector2(1.85, 3.6)
 @export var touch_spread := Vector2(1.4, 1.1)
+@export var chemistry_error_range := 0.08
 @export var doubles_error_ratio := 0.62
 @export var safe_spread_ratio := 0.38
 @export var rescue_spread_ratio := 0.32
 @export var attack_spread_ratio := 1.12
+@export var cpu_mishit_threshold := Vector3(0.64, 0.71, 0.79)
+@export var cpu_mishit_loss := 0.65
 @export var cpu_spread_ratio := Vector3(1.06, 1.0, 0.94)
 
 ## Each pair is depth (m) and time (s). Drops use a floor-level reference

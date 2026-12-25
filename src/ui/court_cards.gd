@@ -1,11 +1,16 @@
 extends RefCounted
 
+const SWAP := Rect2(675, 646, 524, 54)
 const TOGGLE_HAND := 2
 const Canvas := preload("res://src/ui/canvas.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Portraits := preload("res://src/presentation/court_portraits.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
 
+var rules: String
+var opposition: String
+var level: String
+var local := false
 var ids := PackedInt32Array()
 var roles := PackedStringArray()
 var portraits: Portraits
@@ -14,8 +19,8 @@ var editing := false
 
 
 func bounds(index: int) -> Rect2:
-	var x := 815 if ids.size() == 2 else (684 if index < 2 else 946)
-	return Rect2(x, 353 if index % 2 == 0 else 187, 244, 94)
+	var x := 676 if index < 2 else 943
+	return Rect2(x, 359 if index % 2 == 0 else 196, 522 if ids.size() == 2 else 255, 104)
 
 
 # Return a profile step or TOGGLE_HAND. Navigation never changes the roster.
@@ -67,12 +72,13 @@ func _click(at: Vector2) -> int:
 		var rect := bounds(i)
 		if not rect.has_point(at):
 			continue
+		var focused := seat == i
 		seat = i
 		editing = true
 		if _hand_rect(i).has_point(at):
 			return TOGGLE_HAND
 		var dx := at.x - rect.get_center().x
-		if absf(dx) > 92:
+		if focused and absf(dx) > rect.size.x / 2 - 30:
 			return signi(int(dx))
 		return 0
 	seat = -1
@@ -80,29 +86,83 @@ func _click(at: Vector2) -> int:
 	return 0
 
 
-func draw(ui: Canvas) -> void:
+func draw(ui: Canvas, action: StringName, title: String, value: String, tip: String) -> void:
 	ui.block(650, 92, 574, 630, Canvas.PANEL)
-	ui.label("ON COURT", 676, 131, 17, Canvas.MINT, ui.bold)
+	ui.block(650, 92, 574, 4, Canvas.MINT)
+	ui.label("Lineup", 676, 139, 28, Canvas.PAPER, ui.bold)
 	var hint := (
-		"Click a card or press Tab"
+		"Select a player   /   Tab"
 		if seat < 0
-		else ("Changing player" if editing else "Select a player")
+		else ("Changing player" if editing else "Enter to edit")
 	)
-	ui.label(hint, 1198 - ui.measure(hint, 16), 131, 16, Canvas.SOFT)
-	ui.block(672, 156, 530, 322, Color("10665f"))
-	var paint := Color(Canvas.PAPER, 0.37)
-	for x in [672, 696, 936, 1176, 1200]:
-		ui.block(x, 156, 2, 322, paint)
-	for y in [156, 174, 294, 338, 458, 476]:
-		ui.block(672, y, 530, 2, paint)
-	ui.block(664, 314, 546, 6, Canvas.PAPER)
+	ui.label(hint, 1198 - ui.measure(hint, 16), 137, 16, Canvas.SOFT)
+	var split := local and roles[1].begins_with("P2")
+	var top := "PLAYER 2" if split else "OPPONENT"
+	var bottom := "PLAYER 1" if split else "YOU"
+	if ids.size() == 4:
+		top = "PLAYER 2’S TEAM" if split else "OPPONENTS"
+		bottom = "PLAYER 1’S TEAM" if split else "YOUR TEAM"
+	_team(ui, top, 181, Canvas.GOLD)
+	_team(ui, bottom, 344, Canvas.MINT)
+	ui.block(676, 487, 522, 1, Canvas.LINE)
 	for i in ids.size():
 		_card(ui, i)
-	_stats(ui, maxi(0, seat))
+	if seat >= 0:
+		_stats(ui, seat)
+	else:
+		_summary(ui, action, title, value, tip)
+
+
+func _summary(ui: Canvas, action: StringName, title: String, value: String, tip: String) -> void:
+	var overview := (
+		action in [&"start", &"practice_rally", &"start_local", &"pair_keys", &"back", &"help"]
+	)
+	var lines := PackedStringArray()
+	if overview:
+		lines.append(opposition if local else "Against   " + opposition)
+		lines.append(rules)
+		if level:
+			lines.append("Opponent difficulty   ·   " + level)
+	else:
+		lines.append(value)
+		if tip:
+			lines.append(tip)
+		if action == &"difficulty":
+			lines.append(
+				(
+					"Changes reaction time, positioning and accuracy."
+					if ids.size() == 4
+					else "Applies to your opponent."
+				)
+			)
+	ui.label("MATCH OVERVIEW" if overview else title.to_upper(), 676, 519, 16, Canvas.MINT, ui.bold)
+	for i in lines.size():
+		ui.label(
+			lines[i],
+			676,
+			560 + i * 36,
+			19 if i == 0 else 17,
+			Canvas.PAPER if i == 0 else Canvas.SOFT,
+			ui.bold if i == 0 else ui.regular
+		)
+	if local:
+		ui.draw_rect(SWAP, Canvas.NAVY)
+		ui.center("X    Swap controls", 937, 680, 18, Canvas.MINT, ui.bold)
+	else:
+		ui.block(676, 659, 520, 1, Canvas.LINE)
+		ui.label(
+			"Select a player card to view ratings or edit the lineup.", 676, 694, 17, Canvas.SOFT
+		)
+
+
+func _team(ui: Canvas, text: String, y: int, tint: Color) -> void:
+	ui.label(text, 676, y, 15, tint, ui.bold)
+	var x := 692 + ui.measure(text, 15, ui.bold)
+	ui.block(x, y - 6, 1198 - x, 1, Canvas.LINE)
 
 
 func _hand_rect(index: int) -> Rect2:
-	return Rect2(bounds(index).position + Vector2(94, 58), Vector2(124, 28))
+	return Rect2(bounds(index).position + Vector2(106, 65), Vector2(119, 34))
 
 
 func _card(ui: Canvas, i: int) -> void:
@@ -110,33 +170,43 @@ func _card(ui: Canvas, i: int) -> void:
 	var p := r.position
 	var active := i == seat
 	var tint := Canvas.MINT if i % 2 == 0 else Canvas.GOLD
-	var fg := Canvas.INK if active else Canvas.PAPER
-	ui.draw_rect(r, Canvas.MINT if active else Canvas.INK)
-	ui.block(p.x, p.y, r.size.x, 4, tint if not active else Canvas.MINT)
-	if active and editing:
-		ui.draw_rect(r.grow(-5), Color(Canvas.INK, 0.5), false, 2)
-	portraits.draw_card(ui, i, p + Vector2(59, 47))
-	ui.label(roles[i].to_upper(), p.x + 96, p.y + 24, 13, Canvas.INK if active else tint, ui.bold)
-	ui.label(Roster.player(ids[i]).title, p.x + 96, p.y + 49, 18, fg, ui.bold)
-	var button := _hand_rect(i)
-	var color := Canvas.INK if active else tint
-	ui.draw_rect(button, Color(color, 0.13))
-	ui.draw_rect(Rect2(button.position + Vector2(3, 3), Vector2(22, 22)), color)
-	ui.center(
-		"L" if Roster.left(ids[i], i) else "R",
-		p.x + 108,
-		p.y + 77,
-		14,
-		Canvas.MINT if active else Canvas.INK,
-		ui.bold
-	)
-	ui.label(Roster.hand_name(ids[i], i), p.x + 125, p.y + 77, 13, fg, ui.bold)
-	for side in [-1, 1]:
-		var c := r.get_center() + Vector2(side * 104, 0)
-		var points := PackedVector2Array(
-			[c + Vector2(-3 * side, -6), c + Vector2(3 * side, 0), c + Vector2(-3 * side, 6)]
-		)
-		ui.draw_polyline(points, fg if active else Canvas.SOFT, 2, true)
+	var player := Roster.player(ids[i])
+	var name := player.title
+	var role := roles[i].to_upper()
+	if not Roster.identity(ids[i]):
+		if role.begins_with("P1") or role.begins_with("P2"):
+			name = "Player " + role.substr(1, 1)
+			role = role.get_slice("·", 1).strip_edges()
+		elif role == "CPU":
+			name = (
+				"Opponent %d" % (1 + (i >> 1))
+				if roles[1] == "CPU" and roles[3] == "CPU"
+				else "Partner"
+			)
+		else:
+			name = roles[i]
+			role = "CPU" if i != 0 else "PLAYER"
+	ui.draw_rect(r, Color("19384f") if active else Canvas.NAVY)
+	var shift := 12 if active else 0
+	portraits.draw_card(ui, i, p + Vector2(52 + shift, 54))
+	if active:
+		ui.draw_rect(r, Canvas.MINT, false, 2)
+	var x := p.x + 106 + shift
+	ui.label(role, x, p.y + 27, 14, tint, ui.bold)
+	var px := 20
+	while px > 12 and ui.measure(name, px, ui.bold) > r.end.x - x - (29 if active else 8):
+		px -= 1
+	ui.label(name, x, p.y + 56, px, Canvas.PAPER, ui.bold)
+	var hand := Roster.hand_name(ids[i], i)
+	ui.label(hand, x, p.y + 84, 15, Canvas.MINT if active else Canvas.SOFT)
+	if active:
+		ui.block(x, p.y + 88, ui.measure(hand, 15), 1, Canvas.MINT)
+		for side in [-1, 1]:
+			var c := r.get_center() + Vector2(side * (r.size.x / 2 - 14), 0)
+			var points := PackedVector2Array(
+				[c + Vector2(-3 * side, -6), c + Vector2(3 * side, 0), c + Vector2(-3 * side, 6)]
+			)
+			ui.draw_polyline(points, Canvas.MINT, 2, true)
 
 
 func _stats(ui: Canvas, i: int) -> void:
@@ -146,7 +216,7 @@ func _stats(ui: Canvas, i: int) -> void:
 		info += "   /   " + Tactics.STYLES[player.style]
 	info += "   /   " + Roster.hand_name(ids[i], i)
 	ui.label(info, 676, 518, 18, Canvas.PAPER, ui.bold)
-	ui.label("OVR  %d" % player.overall(), 1126, 518, 16, Canvas.MINT, ui.bold)
+	ui.label("Rating  %d" % player.overall(), 1112, 518, 16, Canvas.MINT, ui.bold)
 	ui.label(player.summary, 676, 545, 16, Canvas.SOFT)
 	for n in player.ratings.size():
 		var x := 676 + (n >> 2) * 274

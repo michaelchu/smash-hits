@@ -7,6 +7,9 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, root: Window) -> bool:
+	_forecourt(check)
+	_auto_tactics(check)
+	_tape_margin(check)
 	_windows(check)
 	_defense(check)
 	_reflex(check)
@@ -79,18 +82,20 @@ func _cpu_drop(check: Callable, court: Court) -> void:
 			keys._keys(held, true)
 		if tick == 625 + Keys.SERVE_TICKS:
 			check.call(
-				court.simulation.cpu_feet.stroke == &"drop" and court.frame.auto_shot == &"clear",
-				"The guide predicts a defensive return while sprinting toward a CPU drop"
+				court.simulation.cpu_feet.stroke == &"drop" and court.frame.auto_shot == &"drive",
+				"The guide predicts a running drive above the tape"
 			)
 			keys._tap(court, KEY_SPACE)
 		else:
 			court._physics_process(DT)
+		if court.simulation.strokes == 5 and court.simulation.bird.z < 0:
+			break
 	keys._keys(held, false)
 	var game := court.simulation
 	check.call(
 		(
 			game.strokes == 5
-			and game.human_feet.stroke == &"clear"
+			and game.human_feet.stroke == &"drive"
 			and game.human_feet.contact.y >= game.config.lift_height
 			and game.bird.z < 0
 		),
@@ -503,3 +508,184 @@ func _standing(check: Callable, court: Court) -> void:
 			"A stopped receiver takes a step to intercept a reachable drop"
 		)
 	keys._tap(court, KEY_R)
+
+
+func _forecourt(check: Callable) -> void:
+	for profile: int in [0, 1, 3, 4, 5]:
+		var game := Game.new(
+			11,
+			null,
+			Game.Board.Format.QUICK,
+			1,
+			0,
+			Game.Kind.SINGLES,
+			Game.Lineup.Pair.OPEN,
+			PackedInt32Array([profile, 0])
+		)
+		game.cpu_enabled = false
+		game.waiting = false
+		game.receiver = 0
+		game.cpu = Vector3(0, 0, -4)
+		game.human = Vector3(0, 0, 1.6)
+		var heights := {0: 0.86, 1: 0.86, 3: 0.66, 4: 0.76, 5: 1.51}
+		var expected: StringName = {0: &"net", 1: &"lift", 3: &"net", 4: &"net", 5: &"drive"}[profile]
+		game.bird = Vector3(0, heights[profile], 1)
+		game.velocity = Vector3.DOWN
+		var forecast := preload("res://src/simulation/charge_forecast.gd").new(game.config)
+		var guide := preload("res://src/simulation/stroke_availability.gd").new(game, forecast)
+		guide.evaluate(game, 0, 0)
+		check.call(guide.auto_shot == expected, "Forecourt suggestion for profile %d" % profile)
+		game.step(DT, Vector2.ZERO, 0, &"hit")
+		check.call(game.human_feet.stroke == expected, "Forecourt choice for profile %d" % profile)
+		for tick in 180:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			if game.bird.z < 0 or game.waiting:
+				break
+		check.call(
+			game.bird.z < 0 and not game.clipped_tape,
+			"Forecourt reply clears tape for profile %d" % profile
+		)
+	for seat in 4:
+		for scenario in 3:
+			var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.DOUBLES)
+			var side := 1 - 2 * (seat % 2)
+			game.waiting = false
+			game.receiver = seat % 2
+			var players := game.lineup.players
+			players[seat].position = Vector3(0, 0, side * 1.6)
+			players[seat ^ 2].position = Vector3(1, 0, side * (2.5 if scenario == 0 else 4.5))
+			players[seat ^ 1].position = Vector3(-1, 0, -side * 4)
+			players[seat ^ 3].position = Vector3(1, 0, -side * (1 if scenario == 2 else 4))
+			game.bird = Vector3(0, 0.76, side)
+			game.velocity = Vector3.DOWN
+			var inputs: Array[Game.Command] = []
+			for id in 4:
+				inputs.append(Game.Command.new())
+			inputs[seat].action = &"hit"
+			game.step_four(DT, inputs)
+			check.call(
+				players[seat].stroke == (&"net" if scenario == 1 else &"lift"),
+				"Partner cover and net guard for seat %d scenario %d" % [seat, scenario]
+			)
+
+
+func _tape_margin(check: Callable) -> void:
+	for h: float in [1.70, 1.75, 1.80, 1.90]:
+		var game := Game.new()
+		game.cpu_enabled = false
+		game.waiting = false
+		game.receiver = 0
+		game.cpu = Vector3(0, 0, -4)
+		game.human = Vector3(0, 0, 0.9)
+		game.bird = Vector3(0, h, 0.45)
+		game.velocity = Vector3.DOWN
+		game.step(DT, Vector2.ZERO, 0, &"hit")
+		check.call(
+			game.human_feet.stroke == (&"drive" if h < 1.9 else &"kill"),
+			"Automatic kill checks tape at %.2f m" % h
+		)
+		for tick in 160:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			if game.waiting:
+				break
+		check.call(
+			game.score == [1, 0] and not game.clipped_tape,
+			"Unopposed automatic finish clears the tape"
+		)
+	var game := Game.new()
+	game.human = Vector3(0, 0, 1.6)
+	for h: float in [1.50, 1.56, 1.70, 1.90]:
+		var shot := Game.Shots.resolve(&"hit", 0, Vector3(0, h, 0.55), game.human_feet, game.config)
+		check.call(
+			shot.kind in [&"net", &"drive", &"kill"], "Higher reachable contact keeps initiative"
+		)
+
+
+func _auto_tactics(check: Callable) -> void:
+	for kind: int in [Game.Kind.SINGLES, Game.Kind.DOUBLES]:
+		for profile: int in [0, 1, 3, 4, 5]:
+			var game := Game.new(
+				11,
+				null,
+				Game.Board.Format.QUICK,
+				1,
+				0,
+				kind,
+				Game.Lineup.Pair.OPEN,
+				PackedInt32Array([profile, 0, 0, 0])
+			)
+			var players := game.lineup.players
+			game.human = Vector3(0, 0, 3.9)
+			game.cpu = Vector3(-1, 0, -3)
+			if kind == Game.Kind.DOUBLES:
+				players[2].position = Vector3(1, 0, 3)
+				players[3].position = Vector3(-2, 0, -3)
+			var expected: StringName = {
+				0: &"drive", 1: &"clear", 3: &"fast_drop", 4: &"half_smash", 5: &"half_smash"
+			}[profile]
+			var choice := _choice(game, 2.25)
+			check.call(
+				choice.kind == expected, "Style selects a midcourt reply %d/%d" % [kind, profile]
+			)
+			check.call(
+				choice.target_x > 0 and _choice(game, 2.25, -1).target_x < 0,
+				"Neutral aim finds space and steering overrides it"
+			)
+			if kind == Game.Kind.DOUBLES:
+				players[2].position.z = 1
+				players[3].position.x = 1
+				check.call(
+					(
+						_choice(game, 2.25).kind == &"half_smash"
+						and is_zero_approx(_choice(game, 2.25).target_x)
+					),
+					"Front partner covers the block and both lanes are defended"
+				)
+				game.human_feet.stroke = &"smash"
+				check.call(
+					_choice(game, 2.5).kind == &"half_smash",
+					"Vary the pace behind a ready net partner"
+				)
+				game.human_feet.stroke = &""
+				players[2].position.z = 3
+			for id in range(1, players.size(), 2):
+				players[id].velocity = Vector3(0, 0, -3)
+			var soft: StringName = {
+				0: &"drop", 1: &"drop", 3: &"slice", 4: &"fast_drop", 5: &"fast_drop"
+			}[profile]
+			check.call(_choice(game, 2.25).kind == soft, "Draw retreating opponents forward")
+			for id in range(1, players.size(), 2):
+				players[id].recovery = 0.5
+			check.call(_choice(game, 2.5).kind == &"smash", "Finish against recovering opponents")
+			for id in range(1, players.size(), 2):
+				players[id].recovery = 0
+			game.human_feet.stroke = soft
+			check.call(_choice(game, 2.25).kind != soft, "Avoid repeating a soft setup")
+			for id in range(1, players.size(), 2):
+				players[id].velocity = Vector3(0, 0, 3)
+				players[id].position.z = -2.5
+			check.call(
+				_choice(game, 2.25).kind == &"attack_clear",
+				"Catch advancing opponents with a flat clear"
+			)
+			check.call(
+				_choice(game, 2.25, 0, &"drop").kind == &"drop",
+				"Explicit manual stroke takes priority"
+			)
+
+
+func _choice(
+	game: Game, height: float, aim := 0.0, action: StringName = &"hit"
+) -> Game.Shots.Result:
+	return Game.Shots.resolve(
+		action,
+		aim,
+		game.human + Vector3.UP * height,
+		game.human_feet,
+		game.human_feet.stats.motion,
+		0,
+		0,
+		&"",
+		Vector2.ZERO,
+		game.lineup.auto_plan(0)
+	)

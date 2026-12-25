@@ -90,8 +90,14 @@ func _check_pack() -> void:
 	_home()
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
+	var careers := app.menu.page == &"careers"
+	for step in 7:
+		_press(KEY_ENTER)
+	var season := app.menu.page == &"tour" and app.career.expanded and app.career.rank == 128
 	_press(KEY_ENTER)
-	var tour := court.competition and court.frame.ready and app.career.rank == 8
+	var preview := app.menu.page == &"preview"
+	_press(KEY_ENTER)
+	var tour := careers and season and preview and court.competition and court.frame.ready
 	_home()
 	_press(KEY_UP)
 	_press(KEY_UP)

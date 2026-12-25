@@ -3,7 +3,10 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const TourDraw := preload("res://src/ui/tour_draw.gd")
+const TourPanel := preload("res://src/ui/tour_panel.gd")
 const Cards := preload("res://src/ui/court_cards.gd")
+const Preview := preload("res://src/ui/menu_preview.gd")
 const Help := preload("res://src/ui/how_to_play.gd")
 const RoomCard := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
@@ -19,6 +22,7 @@ class Entry:
 	var value: String
 	var hint: String
 	var adjustable: bool
+	var flag := ""
 	var editable := false
 	var disabled := false
 	var warning := ""
@@ -31,6 +35,10 @@ class Entry:
 		adjustable = cycle
 
 
+var guide := Help.new()
+var drill_focus := 0
+var draw_view: TourDraw
+var tour_panel: TourPanel
 var room: RoomCard
 var browser := OS.has_feature("web")
 var touch := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
@@ -90,9 +98,18 @@ func show_page(
 	lines := PackedStringArray(),
 	focus_index := 0
 ) -> void:
+	if id == &"help":
+		guide.tab = 0
+		guide.shared = page == &"local" or (page == &"pause" and guide.shared)
+		guide.swapped = swapped_keys if guide.shared else false
+		guide.partners = partners if guide.shared else false
+	if id == &"training" and focus_index < 5:
+		drill_focus = focus_index
 	if page != id:
 		_arrival = 0.0
 	cards = Cards.new()
+	draw_view = null
+	tour_panel = null
 	page = id
 	heading = title
 	subtitle = note
@@ -104,6 +121,8 @@ func show_page(
 
 
 func _process(delta: float) -> void:
+	if visible and tour_panel and tour_panel.advance(delta):
+		queue_redraw()
 	if visible and _arrival < 1.0:
 		_arrival = minf(1.0, _arrival + delta * 6.5)
 		queue_redraw()
@@ -118,14 +137,41 @@ func _spacing() -> float:
 func _row_y() -> float:
 	if page == &"pairing" and paired_count >= 0:
 		return FIRST + 212
-	if page == &"players":
+	if page in [&"players", &"international", &"partnerships"]:
 		return 480.0
 	return FIRST + (details.size() * 42.0 + 23.0 if not details.is_empty() else 0.0)
+
+
+func _top(index: int) -> float:
+	var extra := 0.0
+	match page:
+		&"training":
+			if index in [5, 6]:
+				return FIRST + 5 * ROW + 45
+			if index == 7:
+				return FIRST + 5 * ROW + 145
+		&"settings":
+			if index >= 4:
+				extra = 37
+		&"pause":
+			if rows[index].id == &"home":
+				extra = 24
+			elif index > 0 and rows[index].id != &"replay":
+				extra = 10
+		&"home":
+			if index >= 3:
+				extra = 12
+		&"multiplayer", &"lan", &"singles_online":
+			if index >= 2:
+				extra = 22
+	return _row_y() + index * _spacing() + extra
 
 
 func _select(index: int) -> void:
 	if index != selected:
 		selected = index
+		if page == &"training" and index < 5:
+			drill_focus = index
 		focused.emit()
 		queue_redraw()
 
@@ -153,6 +199,22 @@ func cancel_requested(event: InputEvent) -> bool:
 	)
 
 
+func _scroll_list(event: InputEvent) -> bool:
+	if (
+		event is InputEventMouseButton
+		and event.pressed
+		and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	):
+		if page == &"standings":
+			chosen.emit(&"list_page", 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return true
+		for row in rows:
+			if row.id == &"list_page":
+				chosen.emit(row.id, 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+				return true
+	return false
+
+
 func handle(event: InputEvent) -> void:
 	# Use the same hit regions for taps, cards and clicks. Web mouse emulation
 	# is disabled so one tap cannot activate a row on the next page too.
@@ -160,48 +222,137 @@ func handle(event: InputEvent) -> void:
 		if not event.pressed or event.canceled:
 			return
 		touch = true
+		if page == &"standings" and event.position.y >= size.y - 57:
+			chosen.emit(&"list_page", -1 if event.position.x < size.x / 2 else 1)
+			return
 		var click := InputEventMouseButton.new()
 		click.position = event.position
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = true
 		event = click
+	_dispatch(event)
+
+
+func _dispatch(event: InputEvent) -> void:
+	if visible and page == &"help" and guide.handle(event):
+		queue_redraw()
+		return
+	if (
+		visible
+		and page == &"training"
+		and (event.is_action_pressed(&"ui_focus_next") or event.is_action_pressed(&"ui_focus_prev"))
+	):
+		_select(drill_focus if selected in [5, 6] else 5)
+		return
+	if visible and cards.local and cards.seat < 0:
+		var shortcut: bool = (
+			event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_X
+		)
+		var tapped: bool = (
+			event is InputEventMouseButton
+			and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT
+			and Cards.SWAP.has_point(event.position)
+		)
+		if shortcut or tapped:
+			chosen.emit(&"swap_keys", 1)
+			return
+	if visible and draw_view:
+		if not (
+			event is InputEventKey
+			or event is InputEventMouseButton
+			or event is InputEventJoypadButton
+			or event is InputEventJoypadMotion
+		):
+			return
+		var action := &"back" if cancel_requested(event) else draw_view.input(event)
+		if action:
+			chosen.emit(action, 1)
+		queue_redraw()
+		return
 	_handle_menu_input(event)
 
 
-func _handle_menu_input(event: InputEvent) -> void:
-	if not visible or rows.is_empty() or (not cards.ids.is_empty() and _card_input(event)):
-		return
-	if event is InputEventMouse:
-		var at: Vector2 = event.position
-		if page == &"help":
-			if (
-				event is InputEventMouseButton
-				and event.pressed
-				and event.button_index == MOUSE_BUTTON_LEFT
-				and Help.BACK.has_point(at)
-			):
-				chosen.emit(&"back", 0)
-			return
-		var row := floori((at.y - _row_y()) / _spacing())
-		if (
-			row < 0
-			or row >= rows.size()
-			or at.x < LEFT
-			or at.x > LEFT + WIDTH
-			or rows[row].disabled
-		):
-			return
-		_select(row)
+func _setup_pointer(event: InputEventMouse) -> bool:
+	for i in [5, 6]:
+		var bounds := _setup_box(i)
+		if not bounds.has_point(event.position):
+			continue
+		_select(i)
 		if (
 			event is InputEventMouseButton
 			and event.pressed
 			and event.button_index == MOUSE_BUTTON_LEFT
 		):
-			if rows[row].editable:
-				chosen.emit(rows[row].id, 0)
-				return
-			var back := rows[row].adjustable and at.x < LEFT + WIDTH - 36 and at.x > LEFT + 204
-			chosen.emit(rows[row].id, -1 if back else 1)
+			chosen.emit(
+				rows[i].id, -1 if i == 6 and event.position.x < bounds.get_center().x else 1
+			)
+		return true
+	return false
+
+
+func _setup_box(index: int) -> Rect2:
+	return Rect2(LEFT + (index - 5) * 240, _top(index), 228, 80)
+
+
+func _setup_button(index: int) -> void:
+	var bounds := _setup_box(index)
+	var active := index == selected
+	var pos := bounds.position
+	draw_rect(bounds, MINT if active else NAVY)
+	var tint := INK if active else PAPER
+	label(rows[index].title.to_upper(), pos.x + 16, pos.y + 27, 14, INK if active else SOFT, bold)
+	var value := rows[index].value
+	if index == 6:
+		_chevron(pos.x + 19, pos.y + 56, -1, tint)
+		_chevron(pos.x + 209, pos.y + 56, 1, tint)
+		center(value, pos.x + 114, pos.y + 62, 19, tint, bold)
+	else:
+		label(value, pos.x + 16, pos.y + 62, TourPanel.fit(self, value, 174, 19, bold), tint, bold)
+		_chevron(pos.x + 209, pos.y + 56, 1, tint)
+
+
+func _pointer(event: InputEventMouse) -> void:
+	var at: Vector2 = event.position
+	if page == &"help":
+		if (
+			event is InputEventMouseButton
+			and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT
+			and Help.BACK.has_point(at)
+		):
+			chosen.emit(&"back", 0)
+		return
+	if page == &"training" and _setup_pointer(event):
+		return
+	var row := -1
+	for i in rows.size():
+		if page == &"training" and i in [5, 6]:
+			continue
+		if at.y >= _top(i) and at.y < _top(i) + _spacing():
+			row = i
+			break
+	if row < 0 or row >= rows.size() or at.x < LEFT or at.x > LEFT + WIDTH or rows[row].disabled:
+		return
+	_select(row)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if rows[row].editable:
+			chosen.emit(rows[row].id, 0)
+			return
+		var back := rows[row].adjustable and at.x < LEFT + WIDTH - 36 and at.x > LEFT + 204
+		chosen.emit(rows[row].id, -1 if back else 1)
+
+
+func _handle_menu_input(event: InputEvent) -> void:
+	if (
+		not visible
+		or rows.is_empty()
+		or _scroll_list(event)
+		or (not cards.ids.is_empty() and _card_input(event))
+	):
+		return
+	if event is InputEventMouse:
+		_pointer(event)
 		return
 	# Space belongs to the native device pairing handshake, even when mapped to ui_accept.
 	if page == &"pairing" and event is InputEventKey and event.keycode == KEY_SPACE:
@@ -214,6 +365,11 @@ func _handle_menu_input(event: InputEvent) -> void:
 		_move_selection(-1)
 	elif event.is_action_pressed(&"ui_accept") and not rows[selected].disabled:
 		chosen.emit(rows[selected].id, 1)
+	elif page == &"standings" and not rows[selected].adjustable:
+		if event.is_action_pressed(&"ui_left", true):
+			chosen.emit(&"list_page", -1)
+		elif event.is_action_pressed(&"ui_right", true):
+			chosen.emit(&"list_page", 1)
 	elif rows[selected].adjustable and not rows[selected].disabled:
 		if event.is_action_pressed(&"ui_left", true):
 			chosen.emit(rows[selected].id, -1)
@@ -225,10 +381,13 @@ func _draw() -> void:
 	if rows.is_empty():
 		return
 	if page == &"help":
-		Help.draw(self, browser, swapped_keys, partners)
+		guide.draw(self, browser)
 		return
 	var fade := 1.0 - pow(1.0 - _arrival, 3.0)
 	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)
+	if draw_view:
+		draw_view.draw(self)
+		return
 	draw_set_transform(Vector2(-18.0 * (1.0 - fade), 0.0))
 	if page == &"home":
 		wordmark(LEFT, 139, 56)
@@ -236,11 +395,26 @@ func _draw() -> void:
 		wordmark(LEFT, 69, 22)
 		label(trail, 300, 67, 15, MINT, bold)
 		if not cards.ids.is_empty():
-			cards.draw(self)
-		label(heading, LEFT, 144, 45, PAPER, italic)
+			cards.draw(
+				self,
+				rows[selected].id,
+				rows[selected].title,
+				rows[selected].value,
+				rows[selected].hint
+			)
+		label(heading, LEFT, 144, TourPanel.fit(self, heading, 720, 45, italic), PAPER, italic)
 	label(subtitle, LEFT + 2, 182, 18, SOFT)
-	if page == &"players":
+	if page in [&"players", &"international", &"partnerships"]:
 		_ratings()
+	if page == &"training":
+		Preview.training(self, drill_focus, rows[drill_focus].hint)
+		label("DRILL SETUP    /    TAB", LEFT + 18, _top(5) - 10, 15, MINT, bold)
+	if page == &"locals":
+		Preview.local(self, mini(selected, 2))
+	if page == &"settings":
+		label("GAMEPLAY", LEFT + 18, _top(4) - 12, 15, MINT, bold)
+	if tour_panel:
+		tour_panel.draw(self, selected)
 	if page == &"four" and room:
 		room.draw(self)
 	if page == &"pairing" and paired_count >= 0:
@@ -257,12 +431,19 @@ func _draw() -> void:
 			label(data[1], LEFT + column, y + 26, 17, PAPER)
 		else:
 			var mine := entry.contains("You")
-			label(entry, LEFT + 3, y + 26, 18, MINT if mine else PAPER, bold if mine else regular)
+			var font := bold if mine else regular
+			var px := 18
+			while px > 12 and measure(entry, px, font) > WIDTH:
+				px -= 1
+			label(entry, LEFT + 3, y + 26, px, MINT if mine else PAPER, font)
 		block(LEFT, y + 39, WIDTH, 1, Color(LINE, 0.6))
 		y += 42
 	for i in rows.size():
-		_row(rows[i], _row_y() + i * _spacing(), i == selected and cards.seat < 0)
-	var tip := rows[selected].hint if cards.seat < 0 else ""
+		if page == &"training" and i in [5, 6]:
+			_setup_button(i)
+			continue
+		_row(rows[i], _top(i), i == selected and cards.seat < 0)
+	var tip := rows[selected].hint if cards.ids.is_empty() and page != &"training" else ""
 	if not rows[0].warning.is_empty():
 		tip = ""
 		label(
@@ -274,14 +455,18 @@ func _draw() -> void:
 			bold
 		)
 	if not tip.is_empty():
-		var bottom := _row_y() + rows.size() * _spacing() + 36.0
+		var bottom := _top(rows.size() - 1) + _spacing() + 30.0
 		label(tip, LEFT + 2, bottom, 16, MINT)
 	draw_set_transform(Vector2.ZERO)
 	block(0, size.y - 57, size.x, 57, PANEL)
+	if touch and page == &"standings":
+		center("‹   Previous rankings", size.x * 0.25, size.y - 22, 18, MINT, bold)
+		center("Next rankings   ›", size.x * 0.75, size.y - 22, 18, MINT, bold)
+		return
 	if touch:
 		var hint := "Tap a menu item to select it"
 		if not cards.ids.is_empty():
-			hint = "Tap the arrows on a card to change player or tap the hand to switch sides"
+			hint = "Tap a player to show arrows, or tap their racket hand to change it."
 		elif page == &"join_room":
 			hint = "Tap Room code to enter your code, then tap Connect"
 		elif rows[selected].adjustable:
@@ -316,7 +501,16 @@ func _draw() -> void:
 		label(
 			"P / ESC    Back" if allow_p else "ESC    Back", LEFT + 338, size.y - 22, 16, SOFT, bold
 		)
-	if rows[selected].adjustable:
+	if page == &"standings" and not rows[selected].adjustable:
+		label(
+			"Left/Right    Scroll" if browser else "←   →    Scroll",
+			size.x - 223,
+			size.y - 22,
+			16,
+			SOFT,
+			bold
+		)
+	elif rows[selected].adjustable:
 		label(
 			"Left/Right    Change" if browser else "←   →    Change",
 			size.x - 223,
@@ -410,8 +604,25 @@ func _row(entry: Entry, y: float, active: bool) -> void:
 		)
 	else:
 		block(left + 14, y + _spacing() - 3, WIDTH - 29, 1, Color(LINE, 0.63))
-	label(entry.title, left + 25, y + 36, 23, fg, bold)
+	if page == &"settings" and entry.id in [&"effects_volume", &"crowd_volume", &"ui_volume"]:
+		var muted := rows[0].value == "Off"
+		var tint := INK if active else (SOFT if muted else MINT)
+		block(left + 202, y + 23, 108, 8, Color(tint, 0.21))
+		block(left + 202, y + 23, 1.08 * entry.value.to_int(), 8, tint)
+		if muted:
+			label("Muted", left + 202, y + 47, 13, tint, bold)
 	var value := entry.value + ("_" if active and entry.editable else "")
+	var offset := 25 if entry.flag.is_empty() else 62
+	TourPanel.flag(self, entry.flag, left + 17, y + 15)
+	var width := WIDTH - offset - 80 - measure(value, 17, bold)
+	label(
+		entry.title,
+		left + offset,
+		y + 36,
+		TourPanel.fit(self, entry.title, width, 23, bold),
+		fg,
+		bold
+	)
 	if value != "":
 		var w := measure(value, 17, bold)
 		label(value, right - w - 48, y + 34, 17, accent, bold)
@@ -431,8 +642,15 @@ func _chevron(x: float, y: float, side: float, color: Color) -> void:
 func _ratings() -> void:
 	var athlete := Roster.player(athlete_id)
 	block(LEFT, 205, WIDTH, 260, Color(INK, 0.86))
-	label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
-	label("OVR   %d" % athlete.overall(), LEFT + 365, 237, 17, MINT, bold)
+	if page in [&"international", &"partnerships"]:
+		TourPanel.flag(self, athlete.association, LEFT + 20, 217)
+		var detail := "POTENTIAL   %d" % athlete.potential
+		if page == &"partnerships":
+			detail = "CHEMISTRY   %d%%" % Roster.Teams.chemistry(athlete_id)
+		label(detail, LEFT + 80, 237, 17, SOFT, bold)
+	else:
+		label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
+	label("Rating   %d" % athlete.overall(), LEFT + 350, 237, 17, MINT, bold)
 	for i in athlete.ratings.size():
 		var y := 264 + i * 26
 		var rating := athlete.ratings[i]
@@ -456,7 +674,12 @@ func _card_input(event: InputEvent) -> bool:
 	if previous != cards.seat:
 		focused.emit()
 	if previous >= 0 or cards.seat >= 0:
-		if event is InputEventMouseMotion:
+		if not (
+			event is InputEventKey
+			or event is InputEventMouseButton
+			or event is InputEventJoypadButton
+			or event is InputEventJoypadMotion
+		):
 			return true
 		queue_redraw()
 		return cards.seat >= 0 or not event is InputEventMouseButton

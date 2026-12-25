@@ -8,7 +8,9 @@ const DT := 1.0 / 120.0
 
 func run(check: Callable, _root: Window) -> bool:
 	_net_kills(check)
+	_midcourt(check)
 	_placement(check)
+	_cpu_errors(check)
 	var game := Match.new()
 	var c := game.config
 	var high := game.human + Vector3.UP * 2.5
@@ -59,9 +61,9 @@ func run(check: Callable, _root: Window) -> bool:
 		game.restart()
 		game.receiver = Match.HUMAN
 		game.waiting = false
-		game.bird = game.human + Vector3.UP * 0.8
+		game.bird = game.human + Vector3.UP * 0.18
 		game.step(DT, Vector2.ZERO, 0.0, action)
-		check.call(game.receiver == Match.HUMAN, "%s rejects too-low contact" % action)
+		check.call(game.receiver == Match.HUMAN, "%s cannot rescue below racket reach" % action)
 		game.bird = high
 		game.step(DT, Vector2.ZERO, 0.0, action)
 		check.call(
@@ -113,10 +115,22 @@ func _automatic(check: Callable, game: Match) -> void:
 	check.call(
 		Shots.resolve(&"hit", 0, touch + Vector3.UP, feet, c).kind == &"kill", "High forecourt kill"
 	)
+	var standing := Shots.resolve(&"hit", 0, touch, feet, c)
 	feet.velocity = Vector3.FORWARD * c.human_speed
+	var running_touch := Shots.resolve(&"hit", 0, touch, feet, c)
 	check.call(
-		Shots.resolve(&"hit", 0, touch, feet, c).kind == &"lift", "Rushing to a drop selects a lift"
+		(
+			running_touch.kind == &"net"
+			and running_touch.quality < standing.quality
+			and running_touch.path.x > standing.path.x
+		),
+		"A controlled run plays a looser net shot"
 	)
+	feet.velocity = Vector3.RIGHT * c.human_speed
+	check.call(
+		Shots.resolve(&"hit", 0, touch, feet, c).kind == &"lift", "A sideways scramble still lifts"
+	)
+	feet.velocity = Vector3.FORWARD * c.human_speed
 	game.bird = Vector3(0, c.min_contact, c.net_standoff)
 	var lift := Shots.resolve(&"hit", c.aim_width, game.bird, feet, c)
 	check.call(lift.kind == &"lift" and lift.path.x < c.lift.x, "Tight late lift sacrifices depth")
@@ -129,6 +143,52 @@ func _automatic(check: Callable, game: Match) -> void:
 		game.bird.z < 0 and not game.clipped_tape and not game.waiting,
 		"Low late lift clears the tape"
 	)
+
+
+func _midcourt(check: Callable) -> void:
+	for side: float in [1, -1]:
+		var game := Match.new()
+		game.cpu_enabled = false
+		game.waiting = false
+		game.receiver = Match.HUMAN
+		game.human = Vector3(0, 0, 3.8)
+		game.bird = Vector3(side * 0.15, 2.20, 2.8)
+		game.velocity = Vector3(0, -1, 3)
+		var feet := game.human_feet
+		var c := game.config
+		var point := game.bird * Vector3(1, 1, side)
+		var body := game.human * Vector3(1, 1, side)
+		check.call(
+			(
+				Shots.automatic(
+					point - Vector3.UP * 0.06, point.slide(Vector3.UP), Vector3.ZERO, 0, 1, 0, c
+				)
+				== &"drive"
+			),
+			"Drive instead of smashing a marginal reply into the tape"
+		)
+		check.call(
+			Shots.automatic(point, body, Vector3.ZERO, 0, 1, 0, c, &"block") == &"smash",
+			"Put away a floated block from either end"
+		)
+		check.call(
+			Shots.automatic(point, body, Vector3.ZERO, 0, 1, 0.5, c) == &"clear",
+			"Recovery prevents the follow-up smash"
+		)
+		check.call(
+			Shots.resolve(&"hit", 0, game.bird - Vector3.UP, feet, c).kind == &"lift",
+			"Low replies still need lift"
+		)
+		game.step(DT, Vector2.ZERO, 0, &"hit")
+		check.call(feet.stroke == &"smash" and game.velocity.y < 0, "Midcourt Hit attacks downward")
+		for tick in 120:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			if game.waiting:
+				break
+		check.call(
+			game.score == [1, 0] and not game.clipped_tape,
+			"Unopposed midcourt putaway clears the tape and lands in"
+		)
 
 
 func _net_kills(check: Callable) -> void:
@@ -153,6 +213,7 @@ func _net_kills(check: Callable) -> void:
 		)
 	# The shuttle rises into reach only after leaving the low kill zone.
 	feet.reset(Vector3(0, 0, 0.8))
+	feet.human_controlled = false
 	feet.preview(Vector2.ZERO, DT)
 	var start := Vector3(0, 1.66, 0.59)
 	var end := Vector3(0, 1.72, 0.63)
@@ -175,7 +236,14 @@ func _net_kills(check: Callable) -> void:
 		game.velocity = Vector3(0, -1, 2)
 		game.step(DT, Vector2.ZERO, 0, &"smash")
 		if contact.y < 1.70 or contact.z > 0.601:
-			check.call(game.strokes == 0, "Low manual kills require both height and proximity")
+			check.call(
+				(
+					game.strokes == 1
+					and game.human_feet.stroke != &"kill"
+					and game.human_feet.quality <= 0.6
+				),
+				"An unavailable kill becomes a pressured return"
+			)
 			continue
 		check.call(
 			game.human_feet.stroke == &"kill" and game.velocity.y < 0, "Manual kill leaves downward"
@@ -340,4 +408,37 @@ func _placement(check: Callable) -> void:
 	check.call(
 		easy.placement_sample(0) == hard.placement_sample(0),
 		"Opponent difficulty never changes human precision"
+	)
+
+
+func _cpu_clear(seed_value: int, level: int, feed := false) -> Match:
+	var game := Match.new(seed_value, null, Match.Board.Format.QUICK, level)
+	game.board.rally_practice = feed
+	game.cpu = Vector3(0, 0, -4)
+	game.bird = game.cpu + Vector3.UP * 2.4
+	game.cpu_feet.prepare(&"clear", 0, game.bird, Vector2.ZERO)
+	game._return_shot(1)
+	return game
+
+
+func _cpu_errors(check: Callable) -> void:
+	var misses := PackedInt32Array([0, 0, 0])
+	var reference := _cpu_clear(11, 1, true).launch_speed
+	for seed_value in 128:
+		for level in 3:
+			var game := _cpu_clear(seed_value, level)
+			if game.launch_speed < reference:
+				misses[level] += 1
+	check.call(
+		misses[0] > misses[1] and misses[1] > misses[2] and misses[0] < 40,
+		"Off-centre CPU clears lose speed more often at lower levels %s" % [misses]
+	)
+	var normal := _cpu_clear(11, 1)
+	check.call(
+		normal.cpu_feet.quality == 1.0 and normal.velocity == _cpu_clear(11, 1).velocity,
+		"Clean CPU placement repeats with the match seed"
+	)
+	check.call(
+		_cpu_clear(11, 0, true).velocity == _cpu_clear(42, 2, true).velocity,
+		"Clean practice feeds stay consistent"
 	)

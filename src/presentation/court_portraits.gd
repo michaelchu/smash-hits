@@ -60,8 +60,8 @@ func configure(ids: PackedInt32Array, division: Roster.Pair) -> void:
 
 
 func draw_card(ui: CanvasItem, i: int, center: Vector2) -> void:
-	# Crop the sides to fit a 68 x 80 card without stretching the model.
+	# Crop the sides to fit a 85 x 100 card without stretching the model.
 	var source := Rect2((2 * i + 1) * TILE - 68, 0, 136, TILE)
 	ui.draw_texture_rect_region(
-		get_texture(), Rect2(center - Vector2(34, 40), Vector2(68, 80)), source
+		get_texture(), Rect2(center - Vector2(42.5, 50), Vector2(85, 100)), source
 	)

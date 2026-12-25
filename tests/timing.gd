@@ -67,14 +67,29 @@ func run(check: Callable, _root: Window) -> bool:
 	low.velocity = Vector3.BACK * 6
 	low.step(DT, Vector2.ZERO, 0, &"smash")
 	check.call(
-		low.receiver == Match.HUMAN and low.feedback == "Too low to smash",
-		"Low smash entering reach reports height, not distance"
+		(
+			low.receiver == Match.CPU
+			and low.human_feet.stroke == &"lift"
+			and low.human_feet.quality <= 0.6
+		),
+		"A reachable low smash becomes a pressured automatic return"
 	)
-	for tick in 12:
-		low.step(DT, Vector2.ZERO, 0, &"")
-	check.call(low.feedback == "Too low to smash", "Low contact feedback lasts more than one tick")
-	low.step(DT, Vector2.ZERO, 0, &"clear")
-	check.call(low.receiver == Match.CPU, "Valid recovery after low smash")
+	for action: StringName in [&"drive", &"slice", &"smash", &"hit"]:
+		var save := Match.new()
+		save.waiting = false
+		save.receiver = Match.HUMAN
+		save.bird = save.human + Vector3.UP * 0.8
+		save.velocity = Vector3.DOWN
+		save.step(DT, Vector2.ZERO, 0, action)
+		var expected := 1.0 if action == &"hit" else 0.6
+		check.call(
+			(
+				save.receiver == Match.CPU
+				and save.human_feet.stroke == &"lift"
+				and is_equal_approx(save.human_feet.quality, expected)
+			),
+			"Low return quality for " + action
+		)
 
 	var short := Match.new()
 	short.config.max_launch_speed = 1.0

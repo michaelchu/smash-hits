@@ -240,7 +240,13 @@ func _launch_serve() -> void:
 
 
 func hit(
-	player: int, x: float, depth: float, duration: float, kind: StringName = &"clear", pace := 1.0
+	player: int,
+	x: float,
+	depth: float,
+	duration: float,
+	kind: StringName = &"clear",
+	pace := 1.0,
+	contact_speed := 1.0
 ) -> void:
 	landing = null
 	serving = kind == &"serve"
@@ -254,7 +260,7 @@ func hit(
 	clipped_tape = false
 	receiver = Seats.opponent_of(Seats.team_of(player))
 	var target := Vector3(x, 0, depth if Seats.team_of(player) == CPU else -depth)
-	velocity = Shots.launch(_flight, bird, target, duration, pace, kind, feet)
+	velocity = Shots.launch(_flight, bird, target, duration, pace, kind, feet) * contact_speed
 	launch_speed = velocity.length()
 	strokes += 1
 	best_rally = maxi(best_rally, strokes)
@@ -294,6 +300,8 @@ func _return_shot(player: int) -> void:
 			x = clampf(human.x, -width, width)
 			if human.z < config.start_depth and bird.y >= config.smash_height:
 				action = &"drop"
+	var pressured := feet.lunging() or config.is_attack(incoming_stroke())
+	var cpu_return := cpu_enabled and not feet.human_controlled and not feed and not practice
 	var shot := Shots.resolve(
 		action,
 		x,
@@ -303,8 +311,19 @@ func _return_shot(player: int) -> void:
 		0.0 if feed else feet.swing_depth,
 		0.0 if feed else feet.charge_ratio,
 		&"" if feet.charge_armed else incoming_stroke(),
-		placement_sample(player)
+		placement_sample(player),
+		lineup.auto_plan(player)
 	)
+	var contact_speed := 1.0
+	if cpu_return and not serving and not pressured:
+		var level := lineup.controllers[player].difficulty
+		# An off-centre hit loses speed at launch. The same flight and
+		# tape rules decide whether the opponent can play the short reply.
+		var contact := absf(lineup.sample(board, strokes, player, &"mishit").x)
+		var threshold := config.cpu_mishit_threshold[level]
+		if contact > threshold:
+			var loss := sqrt(inverse_lerp(threshold, 1.0, contact))
+			contact_speed -= config.cpu_mishit_loss * loss * feet.stats.precision
 	if serving and serve_short and not flicking():
 		service.returned_short(player, feet.position.z, shot.kind)
 	var projected := lineup.target.landing
@@ -316,10 +335,10 @@ func _return_shot(player: int) -> void:
 			in [Rules.Outcome.OUT, Rules.Outcome.SERVICE]
 		)
 	)
-	stats.returned(receiver, feet.lunging() or config.is_attack(incoming_stroke()), played_out)
+	stats.returned(receiver, pressured, played_out)
 	feet.quality = shot.quality
 	feet.backhand = shot.backhand
-	hit(player, shot.target_x, shot.path.x, shot.path.y, shot.kind, shot.pace)
+	hit(player, shot.target_x, shot.path.x, shot.path.y, shot.kind, shot.pace, contact_speed)
 
 
 func _finish(result: Rules.Outcome) -> void:
@@ -580,7 +599,7 @@ func _tick(dt: float, inputs: Array[Command], new_press: bool) -> void:
 				< (
 					config.pickup_min_height
 					if human_feet.pickup
-					else Shots.minimum(swing, config, bird.z)
+					else Shots.contact_minimum(swing, human_feet, config, bird.z)
 				)
 			)
 		)

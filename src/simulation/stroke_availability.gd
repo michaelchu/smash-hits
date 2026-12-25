@@ -73,6 +73,7 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 		velocity = _forecast.end.velocity
 		jump = player.height_after(lead + elapsed)
 	var expected := player.position + player.velocity * (lead + elapsed)
+	var plan := simulation.lineup.auto_plan(side)
 	var request := Shots.automatic(
 		point,
 		expected,
@@ -81,7 +82,9 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 		player.energy,
 		player.recovery,
 		config,
-		simulation.incoming_stroke()
+		simulation.incoming_stroke(),
+		plan,
+		plan.lane(config)
 	)
 	auto_shot = Shots.classify(request, point, jump, config)
 	hit_only = elapsed > config.swing_window - Simulation.MAX_INTERVAL + Simulation.TIME_EPSILON

@@ -5,6 +5,7 @@ extends RefCounted
 enum Kind { SINGLES, DOUBLES, VERSUS }
 
 const Rules := preload("res://src/simulation/rules.gd")
+const Shots := preload("res://src/simulation/shots.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const ReturnInput := preload("res://src/simulation/return_input.gd")
 const ReturnTarget := preload("res://src/simulation/return_target.gd")
@@ -72,6 +73,9 @@ func _init(
 		# attempts more stretched interceptions. Keep the same help for all seats.
 		if _coverage:
 			stats.precision *= config.doubles_error_ratio
+			if Roster.Teams.valid(index) and Roster.slot(ids, id ^ 2) == (index ^ 1):
+				var cohesion := (Roster.Teams.chemistry(index) - 80) / 20.0
+				stats.precision *= 1.0 - config.chemistry_error_range * cohesion
 		var speed := stats.motion.human_speed if controlled else stats.motion.cpu_speed
 		players.append(Footwork.new(config, 1.0 if Seats.team_of(id) == 0 else -1.0, speed, stats))
 		players[id].human_controlled = controlled
@@ -97,6 +101,14 @@ func _init(
 func net_specialist(team: int) -> int:
 	var first := players[team].stats.id
 	var second := players[team + 2].stats.id
+	if Roster.Teams.valid(first) and second == (first ^ 1):
+		var a := Roster.player(first)
+		var b := Roster.player(second)
+		if a.style != b.style:
+			if a.style == Tactics.Style.TECHNICIAN or b.style == Tactics.Style.ATTACKER:
+				return team
+			if b.style == Tactics.Style.TECHNICIAN or a.style == Tactics.Style.ATTACKER:
+				return team + 2
 	if first or second:
 		var edge := Roster.player(first).front_score() - Roster.player(second).front_score()
 		if edge != 0:
@@ -106,6 +118,37 @@ func net_specialist(team: int) -> int:
 	if team == 1:
 		return 1
 	return 0 if pair == Pair.MIXED_WOMAN else ALLY
+
+
+## Only visible positions, motion and previous strokes inform Space.
+func auto_plan(id: int) -> Shots.Plan:
+	var plan := Shots.Plan.new()
+	var own := players[id]
+	plan.previous = own.stroke
+	match Roster.player(own.stats.id).style:
+		Tactics.Style.ATTACKER:
+			plan.style = Shots.Style.ATTACK
+		Tactics.Style.TECHNICIAN:
+			plan.style = Shots.Style.TOUCH
+		Tactics.Style.DEFENDER:
+			plan.style = Shots.Style.SAFE
+		Tactics.Style.COUNTERATTACKER:
+			plan.style = Shots.Style.COUNTER
+	if kind == Kind.DOUBLES:
+		var partner := players[Seats.partner_of(id)]
+		var ready := (
+			partner.recovery <= 0.0
+			and partner.energy >= _config.fatigue_threshold
+			and not partner.diving
+			and not partner.lunging()
+			and not partner.airborne()
+		)
+		plan.rear_support = ready and absf(partner.position.z) >= _config.net_support_depth
+		plan.front_support = ready and absf(partner.position.z) <= _config.net_play_depth
+	var team := Seats.team_of(id)
+	for rival in range(Seats.opponent_of(team), players.size(), 2):
+		plan.observe(players[rival], _config)
+	return plan
 
 
 func _player_seed(id: int) -> int:

@@ -82,9 +82,7 @@ func _height(check: Callable) -> void:
 	game.velocity = Vector3.DOWN
 	var preview := Forecast.new(game.config)
 	game.step(DT, Vector2.ZERO, 0, &"charge_smash")
-	check.call(
-		not preview.predict(game, 0).is_finite(), "A low shuttle cannot advertise a charged smash"
-	)
+	check.call(preview.predict(game, 0).is_finite(), "A low smash previews the emergency return")
 	game.step(DT, Vector2.ZERO, 0, &"charge_clear")
 	check.call(
 		preview.predict(game, 0).is_finite(), "Switching to clear previews the available lift"

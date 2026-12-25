@@ -5,12 +5,10 @@ const Card := preload("res://src/ui/room_card.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Training := preload("res://src/progression/training.gd")
 const Frame := preload("res://src/presentation/match_frame.gd")
-const Tactics := preload("res://src/controllers/tactics.gd")
 const METRIC := preload("res://src/simulation/match_stats.gd").Metric
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 
 var frame: Frame
-var venue := "COURT 01"
 var opponent := "CPU"
 var replay_progress := -1.0
 var slow := false
@@ -44,7 +42,6 @@ func _draw() -> void:
 	if replay_progress >= 0.0:
 		if review_point.is_finite():
 			_marker()
-		_shot()
 		_replay()
 		if not frame.live and not frame.hint.is_empty():
 			var width := measure(frame.hint, 18, bold) + 40
@@ -64,8 +61,6 @@ func _draw() -> void:
 		_four_overlay(panel_y)
 	if frame.game_over:
 		_result()
-	elif frame.drill < 0 or frame.live:
-		_shot()
 	if stalled:
 		block(size.x * 0.5 - 134, 360, 268, 60, PANEL)
 		center(
@@ -340,79 +335,6 @@ func _pair_score(team: int, x: float, y: float) -> void:
 		block(x, y + 30, 60, 3, LINE)
 		block(x, y + 30, pose.energy * 60, 3, tint)
 		x += 70
-
-
-func _division_name() -> String:
-	if frame.mixed:
-		return "MIXED DOUBLES"
-	if frame.division == Roster.Pair.OPEN:
-		return "OPEN DOUBLES"
-	return Roster.LINEUPS[frame.division].to_upper()
-
-
-func _shot() -> void:
-	var x := size.x - 256
-	if frame.ready:
-		block(x, 24, 232, 118, PANEL)
-		wordmark(x + 16, 52, 21)
-		if frame.local_second >= 0:
-			label(_division_name(), x + 18, 82, 15, SOFT, bold)
-			label(
-				"TOGETHER" if frame.local_second == 2 else "VERSUS", x + 18, 116, 18, PAPER, italic
-			)
-			return
-		if frame.network_seat >= 0:
-			label(_division_name(), x + 18, 82, 15, SOFT, bold)
-			label(
-				(Card.PLAYERS[frame.server_id] + " serves").to_upper(),
-				x + 18,
-				116,
-				18,
-				Card.COLORS[frame.server_id],
-				italic
-			)
-			return
-		if frame.versus:
-			var mode := (
-				"TWO KEYBOARDS"
-				if frame.dual
-				else "SHARED KEYBOARD" if frame.network_side == -1 else "NETWORK"
-			)
-			label(mode, x + 18, 82, 15, SOFT, bold)
-			label("PLAYER 1   /   PLAYER 2", x + 18, 116, 16, PAPER, italic)
-			return
-		label(Tactics.STYLES[frame.style], x + 18, 78, 15, PAPER)
-		label(Tactics.LEVELS[frame.difficulty], x + 18, 102, 15, PAPER)
-		if frame.mixed:
-			label(
-				"MIXED    /    PLAYER %d" % (3 if frame.human_blue else 1),
-				x + 18,
-				126,
-				13,
-				SOFT,
-				bold
-			)
-		else:
-			var mode := _division_name() if frame.doubles else venue + "      /      SINGLES"
-			label(mode, x + 18, 126, 13, SOFT, bold)
-		return
-	if frame.strokes == 0:
-		return
-	var player := frame.receiver == 1
-	var pose := frame.hitter_pose()
-	var color := MINT if player else GOLD
-	block(x, 24, 232, 82, PANEL)
-	block(x, 24, 232, 3, color)
-	var kind := String(pose.stroke).replace("_", " ").to_upper()
-	label(kind, x + 16, 53, 14 if measure(kind, 16, bold) > 120 else 16, color, bold)
-	label("RALLY  %02d" % frame.strokes, x + 144, 52, 13, SOFT, bold)
-	label("%d" % frame.speed, x + 15, 93, 33, PAPER, italic)
-	label("km/h", x + 86, 91, 16, SOFT)
-	if frame.strokes > 1:
-		var quality := (
-			"CLEAN" if pose.quality >= 0.88 else ("RUSHED" if pose.quality < 0.68 else "SOLID")
-		)
-		label(quality, x + 144, 89, 14, PAPER, bold)
 
 
 func _hint() -> void:

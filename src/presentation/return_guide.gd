@@ -45,9 +45,9 @@ static func cue_color(frame: Frame, state: Phase) -> Color:
 		return Art.MINT
 	if state == Phase.SWING:
 		match frame.auto_shot:
-			&"smash", &"jump_smash", &"kill", &"drive":
+			&"smash", &"jump_smash", &"kill", &"drive", &"half_smash", &"attack_clear":
 				return Color("63fa97")
-			&"net", &"drop":
+			&"net", &"drop", &"fast_drop", &"slice":
 				return Color("ffe166")
 			&"lift", &"clear", &"block":
 				return Color("ff984f")

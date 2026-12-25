@@ -374,14 +374,20 @@ func _doubles(check: Callable, root: Window, dual: bool, together: bool) -> void
 			app._choose(&"local_lineup", 1)
 	app._choose(&"first_keys", 1)
 	app._choose(&"second_keys", 1)
-	app._choose(&"swap_keys", 1)
+	app.menu.handle(_key(KEY_X))
 	check.call(
-		app.menu.rows[3].value == "Teo Park" and app.menu.rows[4].value == "Rin Vale",
+		(
+			app.menu.cards.roles[0].to_upper().ends_with("KEYBOARD 2" if dual else "ARROWS")
+			and app.menu.cards.ids[0] == 1
+		),
 		"Swap keyboards preserves distinct player choices"
 	)
 	var second := 2 if together else 1
 	check.call(
-		app.menu.cards.roles[second] == "Player 2" and app.menu.cards.ids[second] == 2,
+		(
+			app.menu.cards.roles[second].to_upper().ends_with("KEYBOARD 1" if dual else "WASD")
+			and app.menu.cards.ids[second] == 2
+		),
 		"Court places Player 2 on the correct team"
 	)
 	if dual:

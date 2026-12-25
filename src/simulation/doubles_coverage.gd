@@ -122,7 +122,7 @@ func can_intercept(feet: Footwork, bird: Vector3, velocity: Vector3) -> bool:
 	while time < Flight.MAX_SHOT_SECONDS and _path.position.y > 0 and feet.swing_active_at(time):
 		var relative := _path.position - Vector3.UP * feet.height_after(time)
 		if (
-			relative.y >= Shots.minimum(feet.swing, _config, relative.z)
+			relative.y >= Shots.contact_minimum(feet.swing, feet, _config, relative.z)
 			and Movement.reachable(feet.position + feet.velocity * time, relative, _config)
 		):
 			forecast = _path.position

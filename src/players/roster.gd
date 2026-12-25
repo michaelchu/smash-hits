@@ -4,6 +4,8 @@ extends RefCounted
 # near-side roles in single-player doubles only.
 enum Pair { MEN, MIXED_MAN, WOMEN, OPEN, MIXED_WOMAN }
 const Profile := preload("res://src/players/player_profile.gd")
+const World := preload("res://src/players/international.gd")
+const Teams := preload("res://src/players/partnerships.gd")
 const CLASSIC := 0
 # Settings and the network carry a seat choice in one byte. An unflagged
 # profile uses its original hand (team side for Default).
@@ -30,15 +32,27 @@ static func valid(choice: int) -> bool:
 
 
 static func identity(choice: int) -> int:
+	if World.valid(choice) or Teams.valid(choice):
+		return choice
 	return choice & ID_MASK if valid(choice) else CLASSIC
 
 
 static func player(choice: int) -> Profile:
-	return ALL[identity(choice)]
+	if Teams.valid(choice):
+		return Teams.player(choice)
+	return World.players[World.index(choice)] if World.valid(choice) else ALL[identity(choice)]
 
 
 static func slot(ids: PackedInt32Array, index: int) -> int:
-	return ids[index] if index >= 0 and index < ids.size() and valid(ids[index]) else CLASSIC
+	return (
+		ids[index]
+		if (
+			index >= 0
+			and index < ids.size()
+			and (valid(ids[index]) or World.valid(ids[index]) or Teams.valid(ids[index]))
+		)
+		else CLASSIC
+	)
 
 
 static func left(choice: int, seat := 0) -> bool:

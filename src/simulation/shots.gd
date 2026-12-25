@@ -1,10 +1,45 @@
 extends RefCounted
 
+enum Style { BALANCED, ATTACK, TOUCH, SAFE, COUNTER }
+
 ## Convert a shot choice to target depth (metres) and airtime (seconds).
 ## These profile adjustments end at launch. Flight never steers to the target.
 const Flight := preload("res://src/simulation/flight.gd")
 const Footwork := preload("res://src/simulation/footwork.gd")
 const Config := preload("res://src/simulation/config.gd")
+
+
+## Snapshot shared by the live selector and previews. Both opponents must
+## leave a lane exposed before a doubles player steers into it.
+class Plan:
+	var style := Style.BALANCED
+	var previous: StringName = &""
+	var rear_support := false
+	var front_support := false
+	var guarded := false
+	var deep := true
+	var forward := true
+	var rushing := true
+	var recovering := true
+	var left_gap := INF
+	var right_gap := INF
+
+	func observe(rival: Footwork, config: Config) -> void:
+		var next := rival.position + rival.velocity * config.auto_read_time
+		var depth := absf(rival.position.z)
+		var speed := signf(rival.position.z) * rival.velocity.z
+		guarded = guarded or depth <= config.net_guard_depth
+		deep = deep and (absf(next.z) >= config.auto_deep or speed > config.auto_rush_speed)
+		forward = forward and absf(next.z) <= config.net_play_depth
+		rushing = rushing and speed < -config.auto_rush_speed
+		recovering = recovering and (rival.recovery > 0 or rival.lunging() or rival.diving)
+		left_gap = minf(left_gap, absf(next.x + config.auto_lane))
+		right_gap = minf(right_gap, absf(next.x - config.auto_lane))
+
+	func lane(config: Config) -> float:
+		if not is_finite(left_gap) or absf(left_gap - right_gap) < config.auto_open_gap:
+			return 0.0
+		return config.auto_lane if right_gap > left_gap else -config.auto_lane
 
 
 class Result:
@@ -121,7 +156,7 @@ static func jump_launch(
 	return fast.rotated(axis, low)
 
 
-static func _clears_tape(point: Vector3, initial: Vector3, flight: Flight) -> bool:
+static func _clears_tape(point: Vector3, initial: Vector3, flight: Flight, margin := -1.0) -> bool:
 	var path := Flight.State.new()
 	path.reset(point, initial)
 	var config := flight.config
@@ -131,7 +166,8 @@ static func _clears_tape(point: Vector3, initial: Vector3, flight: Flight) -> bo
 		flight.advance(path, step)
 		if point.z * path.position.z <= 0.0:
 			var cross := before.lerp(path.position, before.z / (before.z - path.position.z))
-			return cross.y > config.tape_height(cross.x) + config.smash_margin * 0.5
+			var clearance := config.smash_margin * 0.5 if margin < 0 else margin
+			return cross.y > config.tape_height(cross.x) + clearance
 		if path.position.y <= config.net_height:
 			break
 	return false
@@ -150,6 +186,110 @@ static func minimum(action: StringName, config: Config, z := INF) -> float:
 	return config.min_contact
 
 
+## Humans can salvage a low manual stroke within ordinary racket reach.
+static func contact_minimum(action: StringName, feet: Footwork, config: Config, z: float) -> float:
+	if feet.human_controlled and action in [&"smash", &"drive", &"slice"]:
+		return config.min_contact
+	return minimum(action, config, z)
+
+
+## Test the proposed attack through the same drag solver as live play.
+static func _safe_kill(point: Vector3, x: float, config: Config) -> bool:
+	var path := smash(x, point, config, &"kill")
+	var target := Vector3(x, 0, -signf(point.z) * path.x)
+	var flight := Flight.new(config)
+	var initial := flight.launch(point, target, path.y).limit_length(config.max_launch_speed)
+	return _clears_tape(point, initial, flight, config.auto_kill_margin)
+
+
+static func _forecourt(
+	plan: Plan,
+	point: Vector3,
+	stretch: float,
+	balanced: bool,
+	forward: bool,
+	config: Config,
+	aim: float
+) -> StringName:
+	var style := plan.style if plan else Style.BALANCED
+	var guarded := plan != null and plan.guarded
+	var setup := style == Style.ATTACK or (plan != null and plan.rear_support)
+	var height := config.net_touch_height
+	var reach := config.net_touch_reach
+	if style == Style.TOUCH or setup:
+		height = config.net_technique_height if style == Style.TOUCH else config.net_setup_height
+		reach = config.net_setup_reach
+	elif style == Style.SAFE:
+		height = config.hip_height
+		reach = config.attack_reach_ratio
+	if not balanced and style != Style.SAFE:
+		reach = maxf(reach, config.net_run_reach)
+	var high := point.y >= config.lift_height
+	# Swept contact on a forward lunge occurs at the reach boundary.
+	# Only play a touch there if the shuttle is still high and in front.
+	if forward and style != Style.SAFE and point.y >= config.drive_height:
+		reach = 1.0
+	if stretch > reach + 0.000001:
+		return &"clear"
+	if balanced and point.y >= config.attack_height(point.z) and _safe_kill(point, aim, config):
+		return &"smash"
+	if (
+		high
+		or (
+			style == Style.COUNTER
+			and point.y >= config.net_counter_height
+			and stretch <= config.attack_reach_ratio
+		)
+	):
+		return &"drive"
+	if guarded or absf(point.z) < config.net_standoff or point.y < height:
+		return &"clear"
+	return &"drop"
+
+
+## Select legal overhead variations from the same profiles used by the CPU.
+static func _build_attack(
+	plan: Plan, point: Vector3, overhead: float, config: Config
+) -> StringName:
+	var finish := point.y >= overhead
+	var half := point.y >= config.half_smash_height and absf(point.z) <= config.auto_half_depth
+	var soft := plan.previous in [&"drop", &"slice", &"fast_drop", &"net"]
+	var choice := &"smash" if finish else &"drive"
+	if plan.front_support and (finish or half):
+		# A downward attack gives the front partner a chance at the block.
+		choice = (
+			&"half_smash" if half and (not finish or config.is_smash(plan.previous)) else &"smash"
+		)
+	elif plan.recovering and finish:
+		choice = &"smash"
+	elif not finish and (plan.forward or (plan.rushing and (soft or plan.style == Style.ATTACK))):
+		choice = &"attack_clear"
+	elif plan.rushing and not finish:
+		# A rival still moving through midcourt can intercept a flat clear.
+		choice = &"half_smash" if half else &"drive"
+	elif plan.deep and not soft:
+		match plan.style:
+			Style.TOUCH:
+				choice = &"slice"
+			Style.COUNTER, Style.ATTACK:
+				choice = &"fast_drop"
+			_:
+				choice = &"drop"
+	elif not finish or not soft:
+		match plan.style:
+			Style.TOUCH:
+				choice = &"drive" if soft else (&"slice" if finish else &"fast_drop")
+			Style.SAFE:
+				choice = &"clear" if not finish else &"drop"
+			Style.ATTACK:
+				if not finish:
+					choice = &"half_smash" if half else &"drive"
+			Style.COUNTER:
+				if half:
+					choice = &"half_smash"
+	return choice
+
+
 ## Return a request, just like a manual button. Resolve variants (lift,
 ## kill, net, jump smash) only after checking the actual contact.
 static func automatic(
@@ -160,39 +300,75 @@ static func automatic(
 	energy: float,
 	recovery: float,
 	config: Config,
-	incoming: StringName = &""
+	incoming: StringName = &"",
+	plan: Plan = null,
+	aim := 0.0
 ) -> StringName:
 	# A quick defensive tap absorbs a downward attack. A flat drive
 	# still leaves the receiver free to counter-drive from a good stance.
 	if config.is_smash(incoming) and point.y < config.smash_height:
 		return &"block"
 	var offset := Vector2(point.x - body.x, point.z - body.z)
+	var depth := absf(point.z)
+	var reach := config.reach * config.attack_reach_ratio
+	var balanced := (
+		velocity.length() <= config.human_speed * config.attack_speed_ratio
+		and recovery <= 0.0
+		and energy >= config.fatigue_threshold
+	)
+	var controlled := (
+		velocity.length() <= config.human_speed * config.net_run_ratio
+		and energy >= config.net_run_energy
+		and recovery <= config.net_run_recovery
+		and absf(velocity.x) <= config.human_speed * config.attack_speed_ratio
+		and velocity.z * signf(point.z) <= 0.0
+	)
+	if jump == 0.0 and depth <= config.net_play_depth and (balanced or controlled):
+		var forward := (
+			controlled
+			and offset.y * signf(point.z) < 0.0
+			and velocity.z * signf(point.z) < 0.0
+			and absf(offset.x) <= reach
+		)
+		return _forecourt(
+			plan, point, offset.length() / config.reach, balanced, forward, config, aim
+		)
+	var putaway := false
+	# A short reply in front allows a compact downward swing. Keep the
+	# normal lateral limit and require more height farther from the net.
 	if (
-		offset.length() > config.reach * config.attack_reach_ratio
-		or velocity.length() > config.human_speed * config.attack_speed_ratio
-		or recovery > 0.0
-		or energy < config.fatigue_threshold
+		jump == 0.0
+		and depth > config.net_play_depth
+		and depth <= config.putaway_depth
+		and depth <= absf(body.z)
 	):
+		var distance := inverse_lerp(config.net_play_depth, config.putaway_depth, depth)
+		var height := lerpf(config.putaway_height.x, config.putaway_height.y, distance)
+		putaway = (
+			point.y >= height
+			and absf(offset.x) <= reach
+			and offset.length() <= config.reach * config.putaway_reach_ratio
+		)
+	if not balanced or (offset.length() > reach and not putaway):
 		return &"clear"
 
 	# Deeper smashes need a higher interception to get over the tape.
-	var depth := absf(point.z)
 	var overhead := config.attack_height(point.z) + jump
 	if not config.in_kill_zone(point.z):
 		overhead = maxf(
 			overhead, lerpf(config.smash_height, config.max_contact, depth / config.half_length)
 		)
-	if point.y >= overhead:
-		return &"smash"
-	if point.y >= maxf(config.drive_height + jump, config.lift_height):
-		return &"drive"
 	if (
-		depth <= config.net_play_depth
-		and depth >= config.net_standoff
-		and point.y >= config.hip_height + jump
+		not putaway
+		and plan != null
+		and jump == 0
+		and depth > config.net_play_depth
+		and point.y >= config.slice_height
 	):
-		return &"drop"
-	return &"clear"
+		return _build_attack(plan, point, overhead, config)
+	if putaway or point.y >= overhead:
+		return &"smash"
+	return &"drive" if point.y >= maxf(config.drive_height + jump, config.lift_height) else &"clear"
 
 
 static func classify(
@@ -274,10 +450,24 @@ static func resolve(
 	depth_aim: float = 0.0,
 	charge := 0.0,
 	incoming: StringName = &"",
-	variation := Vector2.ZERO
+	variation := Vector2.ZERO,
+	plan: Plan = null
 ) -> Result:
-	var auto_hit := action == &"hit"
+	var required := minimum(action, config, point.z)
+	var emergency := (
+		contact_minimum(action, feet, config, point.z) < required
+		and point.y - feet.jump_height < required - 0.000001
+	)
+	var auto_hit := action == &"hit" or emergency
 	if auto_hit:
+		if (
+			plan != null
+			and is_zero_approx(x)
+			and not feet.diving
+			and feet.jump_height == 0.0
+			and not emergency
+		):
+			x = plan.lane(config)
 		action = automatic(
 			point,
 			feet.position,
@@ -286,7 +476,9 @@ static func resolve(
 			feet.energy,
 			feet.recovery,
 			config,
-			incoming
+			incoming,
+			plan,
+			x
 		)
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)
@@ -313,6 +505,15 @@ static func resolve(
 		+ 0.14 * feet.recovery
 		+ config.fatigue_penalty * tired
 	)
+	if auto_hit and result.kind == &"net":
+		penalty += (
+			config.net_run_penalty
+			* smoothstep(
+				config.human_speed * config.attack_speed_ratio,
+				config.human_speed * config.net_run_ratio,
+				feet.velocity.length()
+			)
+		)
 	penalty += config.smash_plant_penalty * smoothstep(2.0, 6.5, feet.plant_speed)
 	# Preparation improves precision on a balanced return. A late or
 	# stretched rescue still carries its physical penalty.
@@ -334,6 +535,9 @@ static func resolve(
 	if feet.diving:
 		penalty += config.fatigue_penalty
 	result.quality = clampf(1.0 - penalty, 0.15, 1.0)
+	if emergency:
+		result.quality *= 1.0 - config.emergency_penalty
+		penalty = 1.0 - result.quality
 	result.backhand = offset.x * signf(point.z) * (-1 if feet.stats.left else 1) < -0.25
 	var drift := clampf(feet.velocity.x / 6.0 + offset.x / config.reach, -1, 1)
 	result.target_x += (
