@@ -1,6 +1,6 @@
 # Court 01
 
-The original arena has six banked rows of spectators. In play, end walls with doors and exit signs screen the stands behind the baselines. A dark backdrop behind the highest part of the shuttle's arc keeps a white clear readable. The umpire sits on the left beside a shuttle cart. Team benches and the broadcast camera sit on the right. The near seating curves around both corners below the game camera. A gap in the ribbon boards on each side gives the officials access to the floor.
+The original arena has six banked rows of spectators. The original player entrance and end stands are visible from the court. A dark backdrop behind the highest part of the shuttle's arc keeps a white clear readable. The umpire sits on the left beside a shuttle cart. Team benches and the broadcast camera sit on the right. The near seating curves around both corners below the game camera. A gap in the ribbon boards on each side gives the officials access to the floor.
 
 ## Runtime
 
@@ -32,6 +32,6 @@ F6 cycles the local match view through Court 01, Harbor Open (blue) and Summit M
 
 [Hall](../src/presentation/hall.gd) builds the new rooms from Godot primitives and labels. The neighboring courts duplicate only the mat, painted lines and net. The service guide, training targets, simulation and replay camera stay on the center court.
 
-Harbor Open and Summit Masters use blue and red wall panels, paired exit doors and continuous ribbon boards across the far end at Z = −9.71 m. The umpire, line judges and team benches remain courtside. Academy doors open onto clear floor space between benches. The benches stay empty during practice.
+Harbor Open and Summit Masters use blue and red wall panels and continuous ribbon boards across the far end at Z = −9.71 m. Harbor has widely spaced double doors, Summit has four single doors and the academy has two offset exits. The umpire, line judges and team benches remain courtside. Academy doors open onto clear floor space between benches. The benches stay empty during practice.
 
-The original geometry and colours come from arena.py and hall.py. Rebuild club.glb, courtside.glb, harbor.glb and summit.glb with `blender --background --factory-startup --python-exit-code 1 --python tools/blender/hall.py` (tested with Blender 4.3.2). Each multi-court hall shares one rubber material across its three mats. Two shadow-casting spotlights cover the center court. The side courts receive low fill light, with more fill in the academy. Side stripes respond to light while center markings stay readable.
+The original geometry and colours come from arena.py and hall.py. Rebuild courtside.glb, harbor.glb and summit.glb with `blender --background --factory-startup --python-exit-code 1 --python tools/blender/hall.py` (tested with Blender 4.3.2). Each multi-court hall shares one rubber material across its three mats. A shadow-casting directional light covers the players, mats and deck. The floor shader uses distance from the centerline in world space to fade that light smoothly across material boundaries. The surrounding fixtures receive fill light on layer 2, with more fill in the academy. Side stripes respond to light while center markings stay readable.

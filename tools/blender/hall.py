@@ -77,7 +77,7 @@ a.face = original_face
 art = "Backdrop"
 
 
-def end_wall(name, accent, panel, depth):
+def end_wall(name, accent, panel, depth, door_bays, double):
     for end in (-1, 1):
         wall = a.Frame((0, 0, end * depth), 0 if end < 0 else pi)
         wall.block(art, "050b15", (0, 2.55, 0), (38, 5.15, 0.16))
@@ -89,10 +89,11 @@ def end_wall(name, accent, panel, depth):
             wall.block(art, "afcfe4", (x, 3.43, 0.11), (3.4, 0.04, 0.07))
             if bay == 0:
                 continue
-            if abs(bay) in (1, 3):
-                # Recessed double doors with vision panels, push bars and exit lights.
-                wall.block(art, "02060d", (x, 1.22, 0.22), (2.18, 2.44, 0.12))
-                for side in (-1, 1):
+            if abs(bay) in door_bays:
+                # Recessed doors with vision panels, push bars and exit lights.
+                width = 2.18 if double else 1.18
+                wall.block(art, "02060d", (x, 1.22, 0.22), (width, 2.44, 0.12))
+                for side in ((-1, 1) if double else (0,)):
                     door = wall.offset(x + side * 0.5, 0, 0.3)
                     door.block(art, "142438", (0, 1.17, 0), (0.98, 2.34, 0.08))
                     door.block(art, "030a12", (0, 1.72, 0.06), (0.43, 0.76, 0.04))
@@ -109,11 +110,9 @@ def end_wall(name, accent, panel, depth):
                 wall.block(art, accent, (side * (2.4+i*0.14), 1.98, 0.39),
                            (0.05, 2.44-i*0.28, 0.05))
         a.emblem(wall, art, 0, 2.77, 0.39, 0.61, a.WHITE, a.GOLD)
-    if name != "club":
-        ribbon(accent)
+    ribbon(accent)
     export(name)
 
 
-end_wall("harbor", "0978ce", "02316d", 11.3)
-end_wall("summit", "c70a1c", "820716", 11.3)
-end_wall("club", "07a996", "063b43", 10.28)
+end_wall("harbor", "0978ce", "02316d", 11.3, (2,), double=True)
+end_wall("summit", "c70a1c", "820716", 11.3, (1, 3), double=False)

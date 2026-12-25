@@ -76,16 +76,24 @@ func run(check: Callable, root: Window) -> bool:
 	_tap(court, KEY_F6)
 	check.call(not arena.visible and world._hall != null, "F6 opens Harbor")
 	var hall: Node3D = world._hall
-	for lamp: SpotLight3D in hall.find_children("*", "SpotLight3D", false, false):
-		check.call(lamp.shadow_enabled, "Court spotlights cast shadows")
+	var lights := hall.find_children("*", "DirectionalLight3D", false, false)
+	check.call(lights.size() == 1 and lights[0].shadow_enabled, "Even court lighting casts shadows")
+	check.call(
+		hall.find_children("*", "SpotLight3D", true, false).is_empty(),
+		"No circular spotlight on the mat"
+	)
 	for mat: MeshInstance3D in hall.find_children("PlayingMat", "MeshInstance3D", true, false):
 		check.call(
 			mat.material_override == world._rubber, "Side courts share the center mat material"
 		)
-	check.call(
-		hall.find_children("*", "SpotLight3D", false, false).size() == 2,
-		"Both ends have spotlights"
-	)
+		check.call(
+			(mat.layers & lights[0].light_cull_mask) != 0, "Overhead light fades onto side courts"
+		)
+	for material in [world._rubber, world._floor_material]:
+		check.call(
+			material.get_shader_parameter("overhead_direction") == lights[0].global_basis.z,
+			"Floor and mat share the same light falloff"
+		)
 	check.call(hall.find_child("courtside", true, false) != null, "Tournament officials loaded")
 	check.call(hall.find_child("harbor", true, false) != null, "Harbor skyline loaded")
 	court.restart()

@@ -18,6 +18,7 @@ var _surface := Node3D.new()
 var _deck: MeshInstance3D
 var _arena: Node3D
 var _hall: Hall
+var _floor_material := ShaderMaterial.new()
 var _rubber := ShaderMaterial.new()
 var _venue := Hall.Venue.COURT_01
 var _match_venue := Hall.Venue.COURT_01
@@ -42,17 +43,20 @@ func _show(id: Hall.Venue) -> void:
 	if id == _venue:
 		return
 	_venue = id
-	fill_changed.emit([1.35, 0.18, 0.13, 0.42][id])
+	fill_changed.emit([1.35, 0.18, 0.13, 0.33][id])
 	if _hall:
 		_hall.free()
 	if _arena:
 		_arena.visible = id == Hall.Venue.COURT_01
-	_deck.material_override.albedo_color = Color(Hall.DECK[id])
+	_floor_material.set_shader_parameter("tint", Color(Hall.DECK[id]))
+	var direction := Vector3.ZERO
 	_rubber.set_shader_parameter("tint", Color(Hall.MAT[id]) if id else null)
 	if id:
 		_hall = Hall.new()
 		add_child(_hall)
-		_hall.build(id, _surface)
+		direction = _hall.build(id, _surface)
+	for material in [_rubber, _floor_material]:
+		material.set_shader_parameter("overhead_direction", direction)
 
 
 func setup(config: Config) -> void:
@@ -69,9 +73,6 @@ func setup(config: Config) -> void:
 					var paint := original.duplicate() as StandardMaterial3D
 					paint.vertex_color_use_as_albedo = true
 					piece.set_surface_override_material(slot, paint)
-		var walls := Hall.new()
-		_arena.add_child(walls)
-		walls.end_walls(Hall.Venue.COURT_01)
 	var width: float = config.doubles_half_width * 2.0
 	var length: float = config.half_length * 2.0
 	var center_length: float = config.half_length - config.short_service
@@ -83,6 +84,10 @@ func setup(config: Config) -> void:
 	mat.name = "PlayingMat"
 	_rubber.shader = preload("res://src/presentation/rubber.gdshader")
 	mat.material_override = _rubber
+	_floor_material.shader = _rubber.shader
+	_floor_material.set_shader_parameter("deck", true)
+	_floor_material.set_shader_parameter("tint", Color(Hall.DECK[0]))
+	_deck.material_override = _floor_material
 	_service_box = Art.shape(
 		self, Vector3.ZERO, Vector3(config.half_width, 0.001, center_length), Art.MINT
 	)
