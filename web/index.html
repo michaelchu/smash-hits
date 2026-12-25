@@ -15,6 +15,10 @@
     }
   </script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <script defer src="install.js"></script>
+  <script defer src="touch.js"></script>
   <script defer src="game.config.js"></script>
   <script defer src="game.js"></script>
   <script defer src="loader.js"></script>
@@ -24,6 +28,7 @@
     <header>
       <h1><img src="icon.svg" width="38" height="38" alt="">Smash&nbsp;<span>Hits</span></h1>
       <nav aria-label="Game tools">
+        <button id="install" hidden>Install game</button>
         <button id="help" aria-haspopup="dialog" aria-controls="controls">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="1.5" y="5" width="21" height="14" rx="2"/>
@@ -69,12 +74,38 @@
         </div>
         <noscript>Enable JavaScript and reload to play.</noscript>
       </div>
+      <div id="pad" aria-label="Touch controls">
+        <div id="stick" role="group" aria-label="Drag to move or aim"><i></i></div>
+        <div id="actions">
+          <button data-key="Enter">Select</button>
+          <button data-key="KeyP">Back</button>
+        </div>
+        <div id="shots">
+          <button data-key="KeyJ">Clear</button>
+          <button data-key="KeyK">Drop</button>
+          <button data-key="KeyI">Drive</button>
+          <button data-key="KeyO">Slice</button>
+          <button data-key="KeyL">Smash</button>
+          <button data-key="Space">Hit</button>
+        </div>
+        <div id="match-tools">
+          <button data-key="KeyP">Pause</button>
+          <button data-key="KeyR">Restart</button>
+          <button data-key="KeyT">Replay</button>
+        </div>
+      </div>
+      <aside id="offer" hidden>
+        <strong>Play like an app</strong>
+        <span>Launch Smash Hits in its own window.</span>
+        <button id="accept">Install game</button>
+        <button id="later">Maybe later</button>
+      </aside>
       <button id="shrink" aria-label="Exit expanded view" title="Exit expanded view" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg>
       </button>
     </section>
 
-    <p class="touch">Connect a keyboard to play. Rotate your device for a wider view.</p>
+    <p class="touch">Drag the pad to navigate or move. Tap Select to confirm. Rotate for a wider court.</p>
     <dialog id="controls" aria-labelledby="controls-title">
       <div class="toolbar">
         <h2 id="controls-title">Controls</h2>
@@ -84,6 +115,7 @@
           </button>
         </form>
       </div>
+      <p class="touch">Tap Select four times for singles. Tap Hit to serve or hold for a high serve. Drop serves short. Hold a shot, drag to aim, then release.</p>
       <p class="quick-start">For singles, press <kbd>Enter</kbd> four times from the main menu.</p>
       <div class="bindings">
         <section>

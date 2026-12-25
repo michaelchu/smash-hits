@@ -57,6 +57,8 @@ func _ready() -> void:
 	_home()
 	if OS.has_feature("web"):
 		var browser := JavaScriptBridge.get_interface("window")
+		menu.visibility_changed.connect(func() -> void: browser.SMASH_MENU = menu.visible)
+		browser.SMASH_MENU = menu.visible
 		if browser.SMASH_INVITE:
 			lobby.join_invite(String(browser.SMASH_INVITE))
 
@@ -434,6 +436,8 @@ func _show_tour() -> void:
 
 
 func _finish(winner: int) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.get_interface("window").SMASH_FINISHED = true
 	if mode == &"tour":
 		_tour.finish(winner)
 

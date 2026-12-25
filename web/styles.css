@@ -244,3 +244,93 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   header { height: 52px; }
   .touch { display: none; }
 }
+
+#install, #accept { color: var(--mint); }
+#install.highlight, #pad button[data-pointer], #pad [data-key="Space"], #actions button:first-child {
+  background: var(--mint);
+  color: var(--navy);
+  border-radius: 12px;
+}
+#offer {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 96%;
+  background: var(--navy);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 6px 12px;
+  gap: 0 10px;
+  font-size: .85rem;
+  box-shadow: 0 8px 24px #0006;
+}
+#offer span { color: var(--muted); }
+#pad, #pad.playing #actions, #pad:not(.playing) :is(#shots, #match-tools) { display: none; }
+@media (max-width: 490px) {
+  h1 img, #help svg { display: none; }
+  nav, nav button { gap: 0; }
+  nav button { padding: 4px; font-size: .75rem; }
+}
+@media (any-pointer: coarse) {
+  #cover[hidden] ~ #pad {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #pad > div {
+    position: absolute;
+    pointer-events: auto;
+    touch-action: none;
+    bottom: 10px;
+    display: grid;
+    gap: 5px;
+  }
+  #stick {
+    left: 10px;
+    width: clamp(112px, 30vmin, 160px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #071929a6;
+    border: 2px solid #ffffff80;
+    place-items: center;
+  }
+  #stick::before { content: "▲"; position: absolute; top: 1%; font-size: 12px; }
+  #stick i { width: 50%; aspect-ratio: 1; border-radius: 50%; background: var(--mint); }
+  #actions, #shots { right: 10px; grid-template-columns: repeat(2, 1fr); }
+  #pad #match-tools { top: 3px; bottom: auto; left: 50%; transform: translateX(-50%); grid-auto-flow: column; }
+  #pad button {
+    background: #071929d9;
+    border: 1px solid #b1c8d899;
+    border-radius: 12px;
+    justify-content: center;
+    padding: 6px 9px;
+    font-size: .8rem;
+  }
+  #pad button[data-pointer] { background: #ffc05d; }
+}
+@media (any-pointer: coarse) and (orientation: portrait) {
+  #stage:has(#cover[hidden]) { aspect-ratio: auto; height: calc(59.375vw + 216px); }
+  #stage:has(#cover[hidden]) canvas { top: 0; height: 59.375vw; }
+  #stage:is(:fullscreen, .expanded):has(#cover[hidden]) { height: 100dvh; }
+  #stage:is(:fullscreen, .expanded):has(#cover[hidden]) canvas { height: 62.5vw; }
+  #pad #match-tools { top: auto; bottom: 162px; }
+}
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  main { width: 96vw; }
+  #stage:not(:fullscreen, .expanded) {
+    aspect-ratio: auto;
+    height: min(60vw, 100svh - 52px);
+  }
+  #stage:not(:fullscreen, .expanded) :is(canvas, #cover) {
+    width: min(96vw, (100svh - 52px) * 1.6);
+  }
+  dialog .touch { display: block; }
+}

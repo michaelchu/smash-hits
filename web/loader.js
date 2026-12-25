@@ -95,6 +95,7 @@
       if (stopped) return;
       running = true;
       cover.hidden = true;
+      window.dispatchEvent(new Event("court-ready"));
       canvas.tabIndex = 0;
       focusCourt();
     } catch (error) {

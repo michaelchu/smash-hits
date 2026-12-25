@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export just the runtime project and assemble the static browser game."""
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,13 +41,25 @@ def assemble(raw, site):
         (site / (key + ".gz")).write_bytes(gzip.compress(data, compresslevel=7, mtime=0))
     for name in ("game.audio.worklet.js", "game.audio.position.worklet.js"):
         shutil.copyfile(raw / name, site / name)
-    for name in ("index.html", "styles.css", "loader.js"):
+    for name in ("index.html", "styles.css", "loader.js", "touch.js", "install.js",
+                 "manifest.webmanifest", "icon-192.png", "icon-512.png"):
         shutil.copyfile(ROOT / "web" / name, site / name)
     shutil.copyfile(ROOT / "docs/screenshots/replay.png", site / "poster.png")
     shutil.copyfile(ROOT / "assets/icon.svg", site / "icon.svg")
     for item in site.iterdir():
         if item.stat().st_size == 0:
             raise SystemExit(f"Invalid static asset size for {item.name}")
+
+    assets = sorted(p for p in site.iterdir() if p.suffix != ".gz")
+    worker = (ROOT / "web/sw.js").read_text()
+    revision = hashlib.sha256(worker.encode())
+    for asset in assets:
+        revision.update(asset.name.encode())
+        revision.update(asset.read_bytes())
+    paths = ["/" + asset.name for asset in assets]
+    (site / "sw.js").write_text(
+        f'const REVISION = "{revision.hexdigest()}";\nconst ASSETS = {json.dumps(paths)};\n' + worker
+    )
 
 
 def main():

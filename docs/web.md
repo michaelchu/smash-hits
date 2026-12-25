@@ -1,12 +1,20 @@
 # Play Smash Hits in a browser
 
-Use a current desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
+Use a current mobile or desktop browser with WebGL 2 and WebAssembly. Click **Play now**, press **Enter** four times to start singles, then press **Space** to serve. Hold a shot key to aim with WASD and release to hit. Use **P** to pause or go back, **R** to restart and **T** to enter or leave replay. In replay, P freezes playback. In online play, P opens the disconnect menu while play continues. Restart and replay are disabled online.
 
 Private invite links use `/join/ABCDEF`. The relay reserves each active code across both modes and returns its mode through `/invites/ABCDEF`. The code is part of the HTTP request path, so share it privately. Legacy fragment links still work. Invalid or expired room URLs show an invite warning with a link back to the game. Both formats skip the intro and Play now button. The browser shows joining progress while the game loads, then connects to the singles match or doubles lobby automatically.
 
-Singles, all four doubles divisions, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. This release needs a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
+Singles, all four doubles divisions, training, player profiles, World Tour, [private singles](network.md#online-singles), [online doubles](network.md#online-doubles) and two players sharing a keyboard run in the browser. Shared-keyboard multiplayer still requires a keyboard. Internet matchmaking and LAN hosting are unavailable in the browser. The native LAN implementation still works on Mac.
 
 Settings and Tour results belong to the current browser and site address. Check **Settings** for the storage status. Private browsing, storage restrictions, changing domains or clearing site data can affect access to saved progress.
+
+## Touch and installation
+
+Drag the left pad to navigate, move or aim. Tap Select four times for singles. Tap Hit for a flick serve, hold for a high serve or use Drop for a short serve. Hold a shot with one thumb and aim with the other. The web launcher maps these gestures to physical keys and switches layouts when Godot shows or hides the menu.
+
+Installation is optional. After a completed match or on a return visit, supported browsers offer Install game. On iPhone or iPad use Safari’s Share menu and choose Add to Home Screen. Maybe later hides the suggestion for seven days.
+
+Serve over HTTPS or localhost. After the game starts, the service worker caches the static build for offline local play. Wait for installation of the worker to finish before disconnecting. Storage eviction can require another online launch. Room lookups and multiplayer always require a connection. Close all game tabs and windows to activate a waiting update. The launcher owns the manifest and worker, so keep Godot’s generated PWA disabled.
 
 ## Build and serve
 
