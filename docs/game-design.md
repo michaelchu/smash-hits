@@ -61,7 +61,7 @@ The same aiming controls apply to the shot selected by Space. Poor contact can s
 
 ## Timing a Hit
 
-Open **How to play** from the title or pause menu for the keyboard layouts and replay controls. The court shows available shots and timing cues without a shortcut strip.
+Open **How to play** from the title or pause menu for **Controls**, **Shots & timing** and **Replay**. Use the arrow keys or tap a tab. Press **C** on Controls to switch between standard and shared layouts. The court shows available shots and timing cues without a shortcut strip.
 
 **Inside the circle**, tap Space or a manual shot, or release a charge. A forward Hit lunges immediately for a low net shot one step beyond reach. Otherwise, a solid mint ring confirms the queue. Stay inside and the swing waits for the first reachable contact at a legal height for that shot. An early clear lands shorter, an early smash loses pace and a rushed soft shot sits up. Aim for the normal swing cue for best quality. The same assistance applies with the guide hidden. Leaving the circle restores the original deadline, counted from when you queued.
 
@@ -91,7 +91,7 @@ Take a short step toward centre after serving so you can cover a fast drive or s
 - When the ring lights up, a tap can connect. Green predicts an attack, yellow a soft net shot and orange a defensive reply. The colour can change as you move.
 - You can intercept outside the ring. Quick taps still allow aim changes until contact.
 
-Choose **Settings → Return guide** from the main menu or pause menu. The game saves your choice on this Mac. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
+Choose **Settings → Return guide** from the main menu or pause menu. The settings screen shows where the game saves your choice. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
 
 ## Longer sessions and two-player play
 

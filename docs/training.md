@@ -1,6 +1,6 @@
 # Practice court
 
-Choose a drill and press **Space** to start eight feeds. Each feed starts automatically after the previous result. Press **R** to reset. After the set, press **Space** to repeat or **Esc** to return to the drill list.
+Highlight a drill to preview its alternating targets and controls. Press **Tab** to reach player and speed settings, then **Tab** to return. Choose **Save player** to keep a change or **Cancel** to discard it. Press **Enter** on a drill to enter the court and **Space** to start eight feeds. Each feed starts automatically after the previous result. Press **R** to reset. After the set, press **Space** to repeat or **Esc** to return to the drill list.
 
 For more time, select **Practice speed** before picking a drill. Use the arrow keys to cycle between full speed, 75% and 50%. The whole drill slows down, including the rest between feeds. Try half speed for smashes, then speed up after you can land a few. This setting stays in the practice menu for the session. Regular matches always run at full speed.
 

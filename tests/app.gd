@@ -76,12 +76,12 @@ func run(check: Callable, root: Window) -> bool:
 		_press(KEY_UP)
 	_press(KEY_ENTER)
 	check.call(app.menu.page == &"settings", "Open settings during a rally")
-	_press(KEY_DOWN)
-	_press(KEY_ENTER)
 	for i in 3:
 		_press(KEY_DOWN)
 		for step in i + 1:
 			_press(KEY_LEFT)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
 	_press(KEY_ESCAPE)
 	_press(KEY_ENTER)
 	_press(KEY_H)
@@ -110,11 +110,12 @@ func run(check: Callable, root: Window) -> bool:
 	app._input(click)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
-	_press(KEY_UP)
-	_press(KEY_UP)
+	_press(KEY_TAB)
+	check.call(app.menu.rows[app.menu.selected].id == &"players", "Tab jumps to drill setup")
+	_press(KEY_DOWN)
 	_press(KEY_LEFT)
-	_press(KEY_DOWN)
-	_press(KEY_DOWN)
+	_press(KEY_TAB)
+	check.call(app.menu.selected == 0, "Tab returns to the highlighted drill")
 	_press(KEY_ENTER)
 	check.call(
 		app.mode == &"training" and court.training != null and court.view.target.visible,
@@ -413,6 +414,7 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	check.call(
 		(
 			app.menu.page == &"help"
+			and app.menu.guide.shared
 			and Game.Menu.Help.shot_keys(&"drop") == ["K", "G", "K"]
 			and Game.Menu.Help.shot_keys(&"serve") == ["Space", "Space", "Enter"]
 		),
@@ -433,6 +435,13 @@ func _shared_controls(app: Game, check: Callable) -> void:
 	check.call(app.menu.page == &"local", "Help returns to the keyboard setup")
 	app._home()
 	app._choose(&"help", 1)
+	_press(KEY_RIGHT)
+	check.call(
+		app.menu.guide.tab == 1 and not app.menu.guide.shared,
+		"Home help defaults to standard and navigates to shots"
+	)
+	_press(KEY_RIGHT)
+	check.call(app.menu.guide.tab == 2, "Replay shortcuts have a dedicated tab")
 	check.call(app.menu.heading == "How to play", "Returning home restores standard help")
 
 

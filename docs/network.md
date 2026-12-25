@@ -44,7 +44,7 @@ The [Go relay](../tools/relay/doubles.go) accepts up to 64 doubles rooms. Setup 
 
 Choose **Quick Match → Local multiplayer**. Select **Doubles together** for two humans on the near team against two CPUs. Select **Doubles versus** for a human and CPU on each side. Player 1 starts near and serves first. The HUD marks both humans as P1 and P2.
 
-Edit any [court card](players.md) or use the arrows on a keyboard row to choose a human athlete. Local picks save separately for singles and each doubles division. Together and Versus share those picks, keeping Player 2 on the correct team. **Swap controls** exchanges the two keyboard assignments for the session. When pairing separate keyboards, press Space on Keyboard 1 first, then Keyboard 2. Check both assignments before starting.
+Edit a [court card](players.md) to choose an athlete. Each human card shows its keyboard assignment. With the settings list focused, press **X** or click **Swap controls** to exchange assignments. Local picks save separately for singles and each doubles division. Together and Versus share those picks, keeping Player 2 on the correct team. **Swap controls** exchanges the two keyboard assignments for the session. When pairing separate keyboards, press Space on Keyboard 1 first, then Keyboard 2. Check both assignments before starting.
 
 Directions follow the screen. When playing together both players aim deep toward the top. Against each other, the far player aims deep toward the bottom. Only the designated player can serve or return service. CPU servers start automatically. After service either partner may return the shuttle. Pause for replay or restart.
 

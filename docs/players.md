@@ -1,12 +1,12 @@
 # Player profiles
 
-In singles, doubles, Free Rally and local multiplayer, use the **On court** cards to choose athletes for both teams. Click a card to inspect its ratings and use its arrows to change players. The mint highlight marks your selection. The **Division** setting filters eligible athletes. A named athlete may appear only once per court.
+In singles, doubles, Free Rally and local multiplayer, use the **Lineup** cards to choose athletes for both teams. Click a card to inspect its ratings and use its arrows to change players. The mint highlight marks your selection. The **Division** setting filters eligible athletes. A named athlete may appear only once per court.
 
 Press **Tab** to switch between settings and cards. Use the arrow keys to move around the court. Press **Enter** to edit, **Left** or **Right** to cycle athletes and **Enter** again to finish. Changes save automatically. **Esc** leaves editing or returns focus to settings without undoing your choices.
 
 ### Racket hand
 
-Select a card and press **H**, or click its **L** or **R** label. Each slot remembers the chosen hand. Selecting a different athlete starts with that athlete’s natural hand. Default normally plays right-handed on the near team and left-handed on the far team. Changing hands preserves the athlete’s appearance and ratings. It changes the serve position, stroke side, footwork and racket animation.
+Select a card and press **H**, or click **Left-handed** or **Right-handed**. Each slot remembers the chosen hand. Selecting a different athlete starts with that athlete’s natural hand. Default normally plays right-handed on the near team and left-handed on the far team. Changing hands preserves the athlete’s appearance and ratings. It changes the serve position, stroke side, footwork and racket animation.
 
 Use **Racket hand** in Training player profiles, online setup and the doubles room. World Tour athletes use their natural racket hand. In online doubles, each human controls their own choice.
 

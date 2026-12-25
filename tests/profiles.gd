@@ -359,7 +359,7 @@ func _menu(check: Callable, root: Window) -> void:
 	var click := InputEventMouseButton.new()
 	click.pressed = true
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = app.menu.cards.bounds(1).get_center() + Vector2(102, 0)
+	click.position = app.menu.cards.bounds(1).end - Vector2(14, 52)
 	app.menu.handle(click)
 	_keys(app, [KEY_ESCAPE, KEY_ESCAPE])
 	check.call(app.menu.cards.seat == -1 and app.menu.page == &"singles", "Return to settings")

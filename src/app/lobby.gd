@@ -52,7 +52,7 @@ func show(focus := 0) -> void:
 		Menu.Entry.new(&"online_doubles", "Doubles", "2–4 players")
 	]
 	if not menu.browser:
-		items.append(Menu.Entry.new(&"lan", "LAN", "Singles"))
+		items.append(Menu.Entry.new(&"lan", "Local network singles", "LAN"))
 	items.append(Menu.Entry.new(&"back", "Back"))
 	menu.show_page(
 		&"multiplayer",
@@ -82,7 +82,7 @@ func show_singles(page: StringName, focus := 0) -> void:
 		Menu.Entry.new(
 			&"online_hand",
 			"Racket hand",
-			Selection.Roster.hand_name(athlete) if athlete else "By side",
+			Selection.Roster.hand_name(athlete) if athlete else "Auto · Near R / Far L",
 			"Default uses right on the near side and left on the far side.",
 			true
 		)
@@ -415,23 +415,6 @@ func _keyboard(index: int, dual := false) -> void:
 	]
 	if local_mode != LocalMode.SINGLES:
 		items.insert(1, Pages.lineup_entry(&"local_lineup", division))
-	var ids := local_profiles
-	for device in 2:
-		var player := device ^ int(swapped)
-		var input := "Keyboard %d" % (device + 1) if dual else ("WASD" if device == 0 else "Arrows")
-		var name := Selection.Roster.player(ids[player]).title
-		var title := "%s   /   Player %d" % [input, player + 1]
-		var hint := "Choose the athlete for Player %d." % (player + 1)
-		items.append(
-			Menu.Entry.new(
-				&"first_keys" if device == 0 else &"second_keys", title, name, hint, true
-			)
-		)
-	items.append(
-		Menu.Entry.new(
-			&"swap_keys", "Swap controls", "", "Switch the two players without changing teams."
-		)
-	)
 	if not menu.browser and OS.has_feature("macos"):
 		items.append(
 			Menu.Entry.new(
@@ -457,7 +440,17 @@ func _keyboard(index: int, dual := false) -> void:
 	if local_mode != LocalMode.SINGLES:
 		labels.insert(1 if menu.partners else 2, "CPU")
 		labels.append("CPU")
+	for seat in labels.size():
+		if labels[seat] == "CPU":
+			continue
+		var player := local_index(seat)
+		var device := player ^ int(swapped)
+		var keys := "Keyboard %d" % (device + 1) if dual else ("WASD" if device == 0 else "Arrows")
+		labels[seat] = "P%d   ·   %s" % [player + 1, keys]
 	menu.show_cards(court_roster(), labels, local_pair())
+	menu.cards.local = true
+	menu.cards.rules = Pages.FORMAT_TIPS[format]
+	menu.cards.opposition = MODE_TIPS[local_mode]
 
 
 func _host(index: int) -> void:
@@ -469,7 +462,15 @@ func _host(index: int) -> void:
 			"Use a trusted private network. One guest can join.",
 			[
 				Menu.Entry.new(
-					&"bind", "Address", address, "127.0.0.1 connects two games on this Mac.", true
+					&"bind",
+					"Address",
+					address,
+					(
+						"This device only. Choose a LAN address for a guest."
+						if address == Session.LOCAL
+						else "Share this address with the guest on your network."
+					),
+					true
 				),
 				Menu.Entry.new(
 					&"pair_format", "Format", Pages.FORMATS[format], Pages.FORMAT_TIPS[format], true
