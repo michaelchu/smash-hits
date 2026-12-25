@@ -8,6 +8,7 @@
   const mobile = matchMedia("(pointer: coarse)");
   let promptEvent;
   let installed = navigator.standalone || standalone.matches;
+  let menuReady = false;
   let finished = false;
   let returning = false;
   let snoozed = false;
@@ -26,7 +27,12 @@
     install.hidden = !available || !(mobile.matches || returning || finished);
     install.textContent = ios ? "Add to Home Screen" : "Install game";
     install.classList.toggle("highlight", (mobile.matches || returning) && !snoozed);
-    offer.hidden = !available || !finished || snoozed;
+    const onMobile = mobile.matches || ios;
+    offer.hidden = !available || snoozed || !(onMobile ? menuReady : finished);
+    if (!offer.hidden && onMobile && !document.querySelector("#accept").hidden) {
+      offer.querySelector("span").textContent = "One tap to play full screen.";
+      document.querySelector("#accept").textContent = "Add to Home Screen";
+    }
   }
   function later() {
     snoozed = true;
@@ -62,14 +68,16 @@
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     promptEvent = event;
-    installed = standalone.matches;
+    installed = navigator.standalone || standalone.matches;
     render();
   });
   window.addEventListener("appinstalled", markInstalled);
   if (installed && (standalone.matches || navigator.standalone)) markInstalled();
-  canvas.addEventListener("keydown", () => {
+  function dismissOffer() {
     if (!offer.hidden) later();
-  });
+  }
+  canvas.addEventListener("keydown", dismissOffer);
+  canvas.addEventListener("pointerdown", dismissOffer);
   install.onclick = requestInstall;
   document.querySelector("#accept").onclick = requestInstall;
   document.querySelector("#later").onclick = later;
@@ -79,6 +87,7 @@
     render();
   }});
   window.addEventListener("court-ready", () => {
+    menuReady = !document.documentElement.classList.contains("invited");
     save("played", 1);
     render();
     if ("serviceWorker" in navigator) {
