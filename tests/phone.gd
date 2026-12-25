@@ -10,7 +10,6 @@ const PAGES := [
 	"play",
 	"play solo singles",
 	"play solo doubles",
-	"play locals",
 	"play multiplayer online_singles",
 	"practice training",
 	"settings",
@@ -30,6 +29,7 @@ func run(check: Callable, root: Window) -> bool:
 	app.menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	for screen: Vector2 in SCREENS:
 		_pages(check, app, screen)
+	_content(check, app)
 	_cards(check, app)
 	_draw_footer(check, app)
 	app.use_phone_layout(false)
@@ -49,6 +49,24 @@ func _budget(check: Callable) -> void:
 		absf(drawn.x * drawn.y - Display.COURT_PIXELS) < 10.0,
 		"A sharp canvas keeps the court's pixel budget"
 	)
+
+
+# A phone has no keyboard for a second player, and shows fewer, taller rows.
+func _content(check: Callable, app: Game) -> void:
+	var menu := app.menu
+	for phone in [false, true]:
+		app.use_phone_layout(phone)
+		_open(app, "play")
+		var ids := menu.rows.map(func(row: Game.Menu.Entry) -> StringName: return row.id)
+		check.call(ids.has(&"locals") != phone, "Phones hide local multiplayer")
+		_open(app, "play multiplayer")
+		app._choose(&"back", 0)
+		check.call(menu.rows[menu.selected].id == &"multiplayer", "Back returns to the same row")
+		_open(app, "tour new slot_0 division_0 all_countries")
+		var entries := menu.rows.filter(
+			func(row: Game.Menu.Entry) -> bool: return String(row.id).begins_with("entry_")
+		)
+		check.call(entries.size() == (4 if phone else 5), "Phones list fewer players per page")
 
 
 func _open(app: Game, path: String) -> void:

@@ -8,6 +8,7 @@ const LABELS := ["R64", "R32", "R16", "QF", "SF", "F"]
 const FOOT := [
 	"↑    Match    ↓", "←    Round    →", "Tab  Player", "Enter  Profile", "M  My path", "Esc  Back"
 ]
+const PHONE_FOOT := ["↑    Match    ↓", "←    Round    →", "Player", "Profile", "My path", "Back"]
 const FOOTER := 53.0
 # Phones drop the logo line and give its height to the footer buttons.
 const PHONE_LIFT := 44.0
@@ -208,9 +209,9 @@ func draw(m: Canvas) -> void:
 		_column(m, r)
 	m.block(0, m.size.y - footer, m.size.x, footer, m.INK)
 	for j in FOOT.size():
-		var hint: String = FOOT[j]
+		var hint: String = PHONE_FOOT[j] if phone else FOOT[j]
 		if j == 4 and last_stage < 0:
-			hint = "M  Reset view"
+			hint = "Reset view" if phone else "M  Reset view"
 		if j == 3 and _profile() == &"":
 			hint = "Awaiting players"
 		m.center(

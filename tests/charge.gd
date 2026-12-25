@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Feet := preload("res://src/simulation/footwork.gd")
 const Court := preload("res://src/app/match_controller.gd")
 const Game := preload("res://src/simulation/match.gd")
 const Keys := preload("res://tests/scene.gd")
@@ -451,34 +452,34 @@ func _swipe(check: Callable) -> void:
 	var start := feet.position
 	game.step(DT, Vector2.LEFT, 0, &"serve", false, false, 0.0)
 	for tick in 26:
-		game.step(DT, Vector2.LEFT, 0.5, &"hold", false, false, 0.75)
+		game.step(DT, Vector2.LEFT, 0.5, &"hold", false, false, 1)
 	check.call(
 		(
 			feet.charging
 			and feet.swing == &""
 			and feet.position.x < start.x
 			and feet.swing_aim == 0.5
-			and feet.swing_depth == 0.75
+			and feet.intent == Feet.Intent.CLEAR
 		),
-		"Move left while charging Auto Hit and aiming deep right"
+		"Move left while charging a clear and aiming right"
 	)
-	game.step(DT, Vector2.RIGHT, -0.6, &"release", false, false, -0.5)
+	game.step(DT, Vector2.RIGHT, -0.6, &"release", false, false, -1)
 	check.call(
 		(
 			not feet.charging
 			and feet.charge_armed
 			and feet.swing == &"hit"
 			and feet.swing_aim == -0.6
-			and feet.swing_depth == -0.5
+			and feet.intent == Feet.Intent.DROP
 		),
 		"Touch release commits the final swipe direction"
 	)
 	game = Game.new()
 	game.step(DT, Vector2.ZERO, 0, &"serve", false, false, 0)
 	game.step(DT, Vector2.DOWN, 0.4, &"hold", false, false, 1)
-	game.step(DT, Vector2.DOWN, -0.5, &"release", false, false, -0.75)
+	game.step(DT, Vector2.DOWN, -0.5, &"release", false, false, 1)
 	check.call(
-		game.serve_aim == -0.5 and game.serve_depth == -0.75,
+		game.serve_aim == -0.5 and game.serve_depth == 1.0,
 		"Serve accepts a final aim change on release"
 	)
 	game.reset_point()
@@ -487,4 +488,7 @@ func _swipe(check: Callable) -> void:
 	check.call(game.waiting and game.strokes == 0, "Cancelled touch cannot launch a serve")
 	feet = game.human_feet
 	feet.begin_charge(Vector2.ZERO, &"hit", game.bird, &"smash", true)
-	check.call(feet.charging and feet.swing == &"", "Even a fast return waits for finger up")
+	check.call(
+		not feet.charging and feet.swing == &"hit",
+		"Defending a smash starts on press, so holding cannot delay it"
+	)

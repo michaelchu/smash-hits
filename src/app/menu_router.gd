@@ -84,7 +84,11 @@ func _back() -> bool:
 		&"home":
 			return true
 		&"solo", &"locals", &"multiplayer":
-			Pages.branch(menu, &"play", [&"solo", &"locals", &"multiplayer"].find(menu.page))
+			var from := menu.page
+			Pages.branch(menu, &"play")
+			for i in menu.rows.size():
+				if menu.rows[i].id == from:
+					menu.selected = i
 		&"training", &"free":
 			Pages.branch(menu, &"practice", int(menu.page == &"training"))
 		&"local", &"dual":

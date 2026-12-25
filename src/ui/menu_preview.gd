@@ -14,6 +14,13 @@ const GOALS := [
 const KEYS := [
 	"J   /   Clear", "K   /   Drop", "L   /   Smash", "J   /   Clear", "A or D  +  Space"
 ]
+const TOUCH := [
+	"Swipe up   /   Clear",
+	"Swipe down   /   Drop",
+	"Hold   /   Smash",
+	"Swipe up   /   Clear",
+	"MOVE  +  tap HIT"
+]
 
 
 # Project court metres from the near baseline, with positive depth toward the viewer.
@@ -123,7 +130,7 @@ static func _targets(c: Canvas, drill: int) -> void:
 	c.center("YOU", origin.x, origin.y + 30, 14, Canvas.MINT, c.bold)
 
 
-static func training(c: Canvas, drill: int, tip: String) -> void:
+static func training(c: Canvas, drill: int, tip: String, touch := false) -> void:
 	_court(c)
 	c.label(
 		"DRILL %d OF 5    /    %d FEEDS" % [drill + 1, Training.TOTAL],
@@ -136,7 +143,7 @@ static func training(c: Canvas, drill: int, tip: String) -> void:
 	c.label(GOALS[drill], 657, 219, 30, Canvas.PAPER, c.bold)
 	var dive := drill == Training.Drill.DIVE
 	_targets(c, drill)
-	c.label(KEYS[drill], 657, 568, 21, Canvas.MINT, c.bold)
+	c.label(TOUCH[drill] if touch else KEYS[drill], 657, 568, 21, Canvas.MINT, c.bold)
 	c.label(tip, 657, 606, 18, Canvas.PAPER)
 	c.label(
 		"One point per diving save" if dive else "One point per target hit",

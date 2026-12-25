@@ -19,6 +19,7 @@ var roles := PackedStringArray()
 var portraits: Portraits
 var seat := -1
 var editing := false
+var touch := false
 
 
 func bounds(index: int) -> Rect2:
@@ -94,9 +95,9 @@ func draw(ui: Canvas, action: StringName, title: String, value: String, tip: Str
 	ui.block(650, 92, 574, 4, Canvas.MINT)
 	ui.label("Lineup", 676, 139, 28, Canvas.PAPER, ui.bold)
 	var hint := (
-		"Select a player   /   Tab"
+		("Tap a player to change" if touch else "Select a player   /   Tab")
 		if seat < 0
-		else ("Changing player" if editing else "Enter to edit")
+		else ("Changing player" if editing else ("Tap to edit" if touch else "Enter to edit"))
 	)
 	ui.label(hint, 1198 - ui.measure(hint, 16), 137, 16, Canvas.SOFT)
 	var split := local and roles[1].begins_with("P2")

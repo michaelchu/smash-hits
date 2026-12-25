@@ -11,6 +11,7 @@ const PHONE_ZOOM := 1.4
 const PHONE_RESULT_ZOOM := 1.25
 # Keep the last row above the enlarged prompt.
 const PHONE_RESULT_LIFT := 65.0
+const PHONE_TEXT := 22.0
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 
 var frame: Frame
@@ -26,7 +27,11 @@ var stalled := false
 var local_at := PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 var you_at := Vector2.ZERO
 var call_at := Vector2.ZERO
-var phone := false
+var touch := false
+var phone := false:
+	set(value):
+		phone = value
+		legible = PHONE_TEXT if phone else 0.0
 var _zoom := 1.0
 var _area := Vector2.ZERO
 
@@ -223,7 +228,10 @@ func _drill() -> void:
 		center(frame.summary, x, 401, 19, PAPER)
 		if replay_progress < 0:
 			block(x - 245, 425, 490, 1, LINE)
-			center("Space to continue     •     Esc to go back", x, 461, 19, MINT, bold)
+			var prompt := (
+				"Tap HIT to try again" if touch else "Space to continue     •     Esc to go back"
+			)
+			center(prompt, x, 461, 19, MINT, bold)
 
 
 func _meter() -> void:

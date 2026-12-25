@@ -83,6 +83,7 @@ func _fit_display() -> void:
 
 func use_phone_layout(phone: bool) -> void:
 	menu.phone = phone
+	_tour.use_phone_layout(phone)
 	court.view.use_phone_layout(phone)
 
 
@@ -427,7 +428,9 @@ func _choose(id: StringName, direction: int) -> void:
 				Simulation.Lineup.Pair.OPEN,
 				options.lineup(&"training")
 			)
-			_launch(game, &"training", Training.new(game, menu.selected, _practice_speed))
+			var drill := Training.new(game, menu.selected, _practice_speed)
+			drill.touch = menu.touch
+			_launch(game, &"training", drill)
 		&"tour":
 			_tour.open(career_path)
 		&"retry":

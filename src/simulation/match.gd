@@ -474,10 +474,10 @@ func _step(dt: float, inputs: Array[Command]) -> void:
 			# A cancelled touch is not a serve release.
 			reset_point()
 			return
-		var previous := serve_flick
+		var previous := serve_short
 		var held := _windup.sample(button, server, dt)
-		if previous != serve_flick:
-			bird = service_point(config.low_serve_offset if serve_flick else config.serve_offset)
+		if previous != serve_short:
+			bird = service_point(config.low_serve_offset if serve_short else config.serve_offset)
 		if held:
 			if not is_finite(button.swipe_depth):
 				lineup.players[server_id].serve_direction = button.movement.sign()

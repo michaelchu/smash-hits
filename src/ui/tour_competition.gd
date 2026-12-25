@@ -251,11 +251,12 @@ class MatchCard:
 			var y := 385 + 76 * i
 			var id := players[i]
 			var player := Catalog.name_of(id)
+			var role := "YOU" if i == 0 else "OPPONENT"
 			canvas.label(
-				"YOU" if i == 0 else "OPPONENT",
+				role,
 				637,
 				y - 3,
-				15,
+				fit(canvas, role, 98, 15, canvas.bold),
 				Canvas.MINT if i == 0 else Canvas.SOFT,
 				canvas.bold
 			)

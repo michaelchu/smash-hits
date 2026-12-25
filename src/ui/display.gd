@@ -10,5 +10,13 @@ static func court_scale(pixels: Vector2) -> float:
 	return clampf(sqrt(COURT_PIXELS / maxf(1.0, pixels.x * pixels.y)), 0.1, 1.0)
 
 
+## No keyboard to describe, so name the on-screen controls instead.
+static func is_touch() -> bool:
+	return (
+		OS.has_feature("web")
+		and bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches", true))
+	)
+
+
 static func is_phone() -> bool:
 	return OS.has_feature("web") and bool(JavaScriptBridge.eval(PHONE, true))

@@ -603,6 +603,10 @@ func _storage(action: StringName) -> void:
 	_dashboard()
 
 
+func use_phone_layout(phone: bool) -> void:
+	_catalog.phone = phone
+
+
 func input(event: InputEvent) -> bool:
 	if not _catalog.searching or not event is InputEventKey or not event.pressed:
 		return false
@@ -681,7 +685,7 @@ func _action(action: StringName, step: int) -> void:
 			_catalog.reset(Catalog.discipline(career.athlete) if career else 0)
 			if action != &"database":
 				var position := career.race_rank if action == &"race" else career.rank
-				_catalog.page = floori(float(position - 1) / Catalog.LIMIT)
+				_catalog.page = floori(float(position - 1) / _catalog.limit)
 			_push(action)
 		&"cabinet":
 			_trophy_page = 0

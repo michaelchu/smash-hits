@@ -16,6 +16,8 @@ const WIDTH := 468.0
 const FIRST := 218.0
 const ROW := 58.0
 const PHONE_FOOTER := 92.0
+# About 11 CSS pixels on a 390 pixel tall phone.
+const PHONE_TEXT := 22.0
 
 
 class Entry:
@@ -47,6 +49,7 @@ var touch := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
 var phone := false:
 	set(value):
 		phone = value
+		legible = PHONE_TEXT if phone else 0.0
 		queue_redraw()
 var athlete_id := 0
 var swapped_keys := false
@@ -270,6 +273,7 @@ func handle(event: InputEvent) -> void:
 
 func _dispatch(event: InputEvent) -> void:
 	guide.phone = phone
+	guide.touch = touch
 	if visible and page == &"help" and guide.handle(event):
 		queue_redraw()
 		return
@@ -418,12 +422,16 @@ func _draw() -> void:
 	if rows.is_empty():
 		return
 	if page == &"help":
+		guide.touch = touch
 		guide.draw(self, browser)
 		return
 	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)
 	if draw_view:
 		draw_view.phone = phone
+		# The draw packs names into fixed boxes, so keep its own text sizes.
+		legible = 0.0
 		draw_view.draw(self)
+		legible = PHONE_TEXT if phone else 0.0
 		return
 	var layout := _phone_layout() if phone else null
 	if layout:
@@ -457,9 +465,10 @@ func _phone_heading(layout: PhoneLayout) -> void:
 func _draw_side() -> void:
 	if not cards.ids.is_empty():
 		var row := rows[selected]
+		cards.touch = touch
 		cards.draw(self, row.id, row.title, row.value, row.hint)
 	if page == &"training":
-		Preview.training(self, drill_focus, rows[drill_focus].hint)
+		Preview.training(self, drill_focus, rows[drill_focus].hint, touch)
 	if page == &"locals":
 		Preview.local(self, mini(selected, 2))
 	if tour_panel:
@@ -472,7 +481,14 @@ func _draw_column() -> void:
 	if page in [&"players", &"international", &"partnerships"]:
 		_ratings()
 	if page == &"training":
-		label("DRILL SETUP    /    TAB", LEFT + 18, _top(5) - 10, 15, MINT, bold)
+		label(
+			"DRILL SETUP" if touch else "DRILL SETUP    /    TAB",
+			LEFT + 18,
+			_top(5) - 10,
+			15,
+			MINT,
+			bold
+		)
 	if page == &"settings":
 		label("GAMEPLAY", LEFT + 18, _top(4) - 12, 15, MINT, bold)
 	if page == &"pairing" and paired_count >= 0:

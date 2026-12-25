@@ -14,6 +14,8 @@ const WHITE := Color.WHITE
 var regular: Font = ThemeDB.fallback_font
 var bold := FontVariation.new()
 var italic := FontVariation.new()
+# Smallest size for text after the layout transform. Zero leaves sizes alone.
+var legible := 0.0
 var _layout := Transform2D.IDENTITY
 
 
@@ -42,6 +44,16 @@ func end_place() -> void:
 	draw_set_transform_matrix(_layout)
 
 
+## Raise small text toward the legible size. The limit keeps it inside
+## spaces laid out for the original size.
+func _readable(px: int) -> int:
+	const LIMIT := 1.35
+	if legible <= 0.0:
+		return px
+	var wanted := ceili(legible / _layout.get_scale().x)
+	return clampi(wanted, px, roundi(px * LIMIT))
+
+
 func label(
 	s: String,
 	x: float,
@@ -53,6 +65,7 @@ func label(
 	width := -1.0
 ) -> void:
 	# Rasterize enlarged text at its final size. Zero keeps the viewport default.
+	px = _readable(px)
 	var zoom := _layout.get_scale().x
 	var detail := 0.0 if is_equal_approx(zoom, 1.0) else zoom * get_viewport().get_oversampling()
 	draw_string(
@@ -71,6 +84,7 @@ func label(
 
 
 func measure(s: String, px: int, font: Font = null) -> float:
+	px = _readable(px)
 	return (font if font else regular).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 

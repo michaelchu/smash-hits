@@ -48,12 +48,13 @@ func sample(button: Command, server: int, dt: float) -> bool:
 		_time_serve(button, dt)
 		if is_finite(button.swipe_depth):
 			serve_aim = button.aim
-			serve_depth = button.depth_aim(server)
+			serve_depth = maxf(0.0, button.swipe_depth)
 	if button and button.action == &"hold":
 		serve_input = ServeInput.AIMING
 		serve_remaining = _serve_duration()
-		serve_aim = button.aim
-		serve_depth = button.depth_aim(server)
+		if not is_finite(button.swipe_depth):
+			serve_aim = button.aim
+			serve_depth = button.depth_aim(server)
 		return true
 	serve_input = ServeInput.LOCKED
 	return false
@@ -78,15 +79,18 @@ func serve_progress() -> float:
 
 
 func _time_serve(button: Command, dt: float) -> void:
-	if serve_short and not serve_flick:
+	var touch := is_finite(button.swipe_depth)
+	if serve_short and not serve_flick and not touch:
 		return
 	if serve_input == ServeInput.PRESSED:
 		serve_hold = _serve_duration() - serve_remaining
 	if button.action == &"hold":
 		serve_hold = minf(serve_hold + dt, config.high_serve_hold)
-	var flick := serve_hold + TIME_EPSILON < config.high_serve_hold
-	if flick != serve_flick:
-		serve_short = flick
+	# Swiping down turns any touch serve into a short one, and back again.
+	var low := touch and button.swipe_depth < 0.0
+	var flick := not low and serve_hold + TIME_EPSILON < config.high_serve_hold
+	if flick != serve_flick or (low or flick) != serve_short:
+		serve_short = low or flick
 		serve_flick = flick
 		serve_remaining = _serve_duration()
 
