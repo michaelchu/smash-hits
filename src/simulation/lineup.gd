@@ -120,33 +120,34 @@ func net_specialist(team: int) -> int:
 	return 0 if pair == Pair.MIXED_WOMAN else ALLY
 
 
-## Read the same court positions for the guide, charge preview and actual contact.
-func net_plan(id: int) -> Shots.NetPlan:
-	var team := Seats.team_of(id)
-	for rival in range(Seats.opponent_of(team), players.size(), 2):
-		if absf(players[rival].position.z) <= _config.net_guard_depth:
-			return Shots.NetPlan.GUARDED
-	var style := Roster.player(players[id].stats.id).style
-	if style == Tactics.Style.TECHNICIAN:
-		return Shots.NetPlan.TOUCH
+## Only visible positions, motion and previous strokes inform Space.
+func auto_plan(id: int) -> Shots.Plan:
+	var plan := Shots.Plan.new()
+	var own := players[id]
+	plan.previous = own.stroke
+	match Roster.player(own.stats.id).style:
+		Tactics.Style.ATTACKER:
+			plan.style = Shots.Style.ATTACK
+		Tactics.Style.TECHNICIAN:
+			plan.style = Shots.Style.TOUCH
+		Tactics.Style.DEFENDER:
+			plan.style = Shots.Style.SAFE
+		Tactics.Style.COUNTERATTACKER:
+			plan.style = Shots.Style.COUNTER
 	if kind == Kind.DOUBLES:
 		var partner := players[Seats.partner_of(id)]
-		if (
-			absf(partner.position.z) >= _config.net_support_depth
-			and partner.recovery <= 0.0
+		var ready := (
+			partner.recovery <= 0.0
 			and partner.energy >= _config.fatigue_threshold
 			and not partner.diving
 			and not partner.lunging()
-		):
-			return Shots.NetPlan.SETUP
-	var plan := Shots.NetPlan.BALANCED
-	match style:
-		Tactics.Style.ATTACKER:
-			plan = Shots.NetPlan.SETUP
-		Tactics.Style.DEFENDER:
-			plan = Shots.NetPlan.SAFE
-		Tactics.Style.COUNTERATTACKER:
-			plan = Shots.NetPlan.COUNTER
+			and not partner.airborne()
+		)
+		plan.rear_support = ready and absf(partner.position.z) >= _config.net_support_depth
+		plan.front_support = ready and absf(partner.position.z) <= _config.net_play_depth
+	var team := Seats.team_of(id)
+	for rival in range(Seats.opponent_of(team), players.size(), 2):
+		plan.observe(players[rival], _config)
 	return plan
 
 

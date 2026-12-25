@@ -66,7 +66,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 		actual.charge_ratio,
 		&"",
 		game.placement_sample(side),
-		game.lineup.net_plan(side)
+		game.lineup.auto_plan(side)
 	)
 	feet.quality = shot.quality
 	return _landing(point, feet, shot)
@@ -97,7 +97,7 @@ func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringN
 			0,
 			incoming,
 			Vector2.ZERO,
-			game.lineup.net_plan(side)
+			game.lineup.auto_plan(side)
 		)
 		. kind
 	)

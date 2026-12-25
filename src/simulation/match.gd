@@ -312,7 +312,7 @@ func _return_shot(player: int) -> void:
 		0.0 if feed else feet.charge_ratio,
 		&"" if feet.charge_armed else incoming_stroke(),
 		placement_sample(player),
-		lineup.net_plan(player)
+		lineup.auto_plan(player)
 	)
 	var contact_speed := 1.0
 	if cpu_return and not serving and not pressured:

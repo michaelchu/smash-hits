@@ -115,10 +115,22 @@ func _automatic(check: Callable, game: Match) -> void:
 	check.call(
 		Shots.resolve(&"hit", 0, touch + Vector3.UP, feet, c).kind == &"kill", "High forecourt kill"
 	)
+	var standing := Shots.resolve(&"hit", 0, touch, feet, c)
 	feet.velocity = Vector3.FORWARD * c.human_speed
+	var running_touch := Shots.resolve(&"hit", 0, touch, feet, c)
 	check.call(
-		Shots.resolve(&"hit", 0, touch, feet, c).kind == &"lift", "Rushing to a drop selects a lift"
+		(
+			running_touch.kind == &"net"
+			and running_touch.quality < standing.quality
+			and running_touch.path.x > standing.path.x
+		),
+		"A controlled run plays a looser net shot"
 	)
+	feet.velocity = Vector3.RIGHT * c.human_speed
+	check.call(
+		Shots.resolve(&"hit", 0, touch, feet, c).kind == &"lift", "A sideways scramble still lifts"
+	)
+	feet.velocity = Vector3.FORWARD * c.human_speed
 	game.bird = Vector3(0, c.min_contact, c.net_standoff)
 	var lift := Shots.resolve(&"hit", c.aim_width, game.bird, feet, c)
 	check.call(lift.kind == &"lift" and lift.path.x < c.lift.x, "Tight late lift sacrifices depth")

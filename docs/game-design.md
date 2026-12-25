@@ -15,7 +15,7 @@ Before the first serve of a singles friendly, C cycles through [five opponent st
 
 | Input | Action | Useful contact |
 | --- | --- | --- |
-| Space | Hit | Choose a return at contact based on height, position, speed, recovery and energy. |
+| Space | Hit | Choose a return at contact based on balance, height, player style and court coverage. |
 | J | Clear or lift | A lower contact below 1.55 m produces a lift. |
 | K | Drop or net shot | In the front 2 m, a contact below 1.95 m plays a soft net reply. |
 | L | Smash or kill | Attack from 1.95 m, or from 1.70 m within 60 cm of the net. A grounded attack in the front 2 m becomes a kill. |
@@ -71,17 +71,21 @@ Open **How to play** from the title or pause menu for **Controls**, **Shots & ti
 
 **Setting up a smash with Space.** On a balanced low forecourt return, Default plays a net shot from 82 cm high. Attackers try to draw a lift from 72 cm and technicians can brush a reply from 60 cm. Defenders prefer to lift when stretched or below hip height. Counterattackers can drive a comfortable ball from 1.48 m. A rival guarding the first 1.35 m makes Space lift a low ball over them. In doubles, a ready partner at least 3.25 m back encourages a net setup. K still requests a soft reply and J a lift.
 
+**Running net shots.** A controlled forward approach can play a softer return even during a lunge if the shuttle is still at least 1.15 m high and in front. A running touch tends to sit up and land deeper. A sideways scramble, severe fatigue or very late contact still favors a lift. Catching the shuttle higher can open a drive without requiring a shorter reach.
+
 **Already near the net?** Press Space for Hit or J for a clear or lift. When a short serve, low drop, net shot, block or slice has crossed into your forecourt, both keys swing on press. There's no need to wait for release or hold W. From a stop, your player can take one step toward a shuttle just out of reach. You still need to press before it falls below 10 cm. Use K for a deliberate touch with the usual release controls.
 
 **Approaching from farther back** — Hold W toward the shuttle, adding A or D for a diagonal. Tap Space for an automatic return, J to lift a low shuttle or K for a net reply. Once a soft shot or low forecourt return (including a short serve) crosses the net, pressing Space while running toward it outside the circle commits the run immediately. For an earlier tap or a manual pickup, release within 140 ms. The player continues toward the shuttle for up to 600 ms and lunges when close enough. You can change your aim after tapping. The guide lights up when it predicts a reachable pickup. A late start can still cost the point.
 
-**Net kill** — Take a loose reply early with L or a balanced Space hit. The short wrist snap aims down just over the tape. At the bottom of the 1.70–1.95 m window, the shot can catch the net. Use K for a safer soft reply.
+**Net kill** — Take a loose reply early with L or a balanced Space hit. The short wrist snap aims down just over the tape. Space checks the proposed downward flight against the tape and uses a drive if the margin is too small. A manual L can still clip the tape at the bottom of the 1.70–1.95 m window. Aim, timing and placement errors can change the final flight. Use K for a softer reply.
 
 **Defending the line** — Press Space against a smash, half smash, jump smash or kill. Defense starts immediately and lasts up to 310 ms outside the circle. Holding Space can’t charge this reply. For a wide shot, move toward the line and keep A or D pressed as you defend. Against drives, release Space within 90 ms to keep the lunge available. A drive return can connect up to 235 ms after release, or 310 ms with a lunge. Orange on the return guide means a defensive reply is ready.
 
 Against a smash or kill below overhead height, a tap plays a short block. A rushed block travels higher and deeper, giving the attacker another chance. Against a drive, a balanced player can counter-drive. Defensive blocks, clears and lifts from these taps aim a little inside the line to allow for drift. Tap J for a deliberate clear or lift. Charging still plants your feet and uses the usual shot selection.
 
-Arrive early and brake to open up an attack. A balanced high contact produces a smash or forecourt kill. At shoulder height you can drive. At the net, a lower controlled touch plays a soft reply. A stretched, rushed or tired player clears or lifts. A very low lift close to the tape sacrifices depth to get over the net.
+**Building an attack.** Leave lateral aim neutral on a grounded Space return to target an open lane. Steer left or right to take control. Space reads opponents’ movement and recovery. It can draw a retreating opponent forward with a drop, drive at a player rushing through midcourt, or send an attacking clear behind an opponent closing the net. A high interception can finish against a recovering opponent. A previous soft shot makes another soft setup less likely.
+
+Attackers use half smashes and fast drops to maintain pressure. Technicians mix slices and fast drops. Defenders favor clears and drops. Counterattackers use drives and half smashes. In doubles, Space checks both opponents before aiming away from them. With a ready partner in front, a rear player can vary a full smash with a half smash so the partner can intercept a block. A partner at the back encourages a net setup. A very low lift close to the tape sacrifices depth to get over the net.
 
 ## A rally to try
 
@@ -92,7 +96,7 @@ Clear deep to the right and get behind the return. Move forward for the short re
 Take a short step toward centre after serving so you can cover a fast drive or smash on either side. The return guide uses the incoming flight to suggest where to put your feet.
 
 - Move into the ring and start braking. The arcs fill as the shuttle approaches.
-- When the ring lights up, a tap can connect. Green predicts an attack, yellow a soft net shot and orange a defensive reply. The colour can change as you move.
+- When the ring lights up, a tap can connect. Green predicts an attack, yellow a soft shot and orange a defensive reply. The colour can change as you move.
 - You can intercept outside the ring. Quick taps still allow aim changes until contact.
 
 Choose **Settings → Return guide** from the main menu or pause menu. The settings screen shows where the game saves your choice. In doubles, leave a serve for your partner when the prompt says **Partner receives**. Use [Training](training.md) to learn high contacts at half speed and [Instant replay](replay.md) to review arm position and line calls.
