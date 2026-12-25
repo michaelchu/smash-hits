@@ -5,6 +5,7 @@ extends RefCounted
 enum Kind { SINGLES, DOUBLES, VERSUS }
 
 const Rules := preload("res://src/simulation/rules.gd")
+const Shots := preload("res://src/simulation/shots.gd")
 const Seats := preload("res://src/simulation/seats.gd")
 const ReturnInput := preload("res://src/simulation/return_input.gd")
 const ReturnTarget := preload("res://src/simulation/return_target.gd")
@@ -117,6 +118,36 @@ func net_specialist(team: int) -> int:
 	if team == 1:
 		return 1
 	return 0 if pair == Pair.MIXED_WOMAN else ALLY
+
+
+## Read the same court positions for the guide, charge preview and actual contact.
+func net_plan(id: int) -> Shots.NetPlan:
+	var team := Seats.team_of(id)
+	for rival in range(Seats.opponent_of(team), players.size(), 2):
+		if absf(players[rival].position.z) <= _config.net_guard_depth:
+			return Shots.NetPlan.GUARDED
+	var style := Roster.player(players[id].stats.id).style
+	if style == Tactics.Style.TECHNICIAN:
+		return Shots.NetPlan.TOUCH
+	if kind == Kind.DOUBLES:
+		var partner := players[Seats.partner_of(id)]
+		if (
+			absf(partner.position.z) >= _config.net_support_depth
+			and partner.recovery <= 0.0
+			and partner.energy >= _config.fatigue_threshold
+			and not partner.diving
+			and not partner.lunging()
+		):
+			return Shots.NetPlan.SETUP
+	var plan := Shots.NetPlan.BALANCED
+	match style:
+		Tactics.Style.ATTACKER:
+			plan = Shots.NetPlan.SETUP
+		Tactics.Style.DEFENDER:
+			plan = Shots.NetPlan.SAFE
+		Tactics.Style.COUNTERATTACKER:
+			plan = Shots.NetPlan.COUNTER
+	return plan
 
 
 func _player_seed(id: int) -> int:

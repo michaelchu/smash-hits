@@ -81,7 +81,8 @@ func evaluate(simulation: Simulation, side: int, lead: float) -> void:
 		player.energy,
 		player.recovery,
 		config,
-		simulation.incoming_stroke()
+		simulation.incoming_stroke(),
+		simulation.lineup.net_plan(side)
 	)
 	auto_shot = Shots.classify(request, point, jump, config)
 	hit_only = elapsed > config.swing_window - Simulation.MAX_INTERVAL + Simulation.TIME_EPSILON

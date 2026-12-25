@@ -1,5 +1,7 @@
 extends RefCounted
 
+enum NetPlan { BALANCED, SETUP, TOUCH, SAFE, COUNTER, GUARDED }
+
 ## Convert a shot choice to target depth (metres) and airtime (seconds).
 ## These profile adjustments end at launch. Flight never steers to the target.
 const Flight := preload("res://src/simulation/flight.gd")
@@ -157,6 +159,27 @@ static func contact_minimum(action: StringName, feet: Footwork, config: Config, 
 	return minimum(action, config, z)
 
 
+## Only for low, grounded forecourt returns. A clear here becomes a lift.
+static func _forecourt(plan: NetPlan, point: Vector3, stretch: float, config: Config) -> StringName:
+	if absf(point.z) < config.net_standoff or plan == NetPlan.GUARDED:
+		return &"clear"
+	var height := config.net_touch_height
+	var reach := config.net_touch_reach
+	match plan:
+		NetPlan.SAFE:
+			height = config.hip_height
+			reach = config.attack_reach_ratio
+		NetPlan.SETUP, NetPlan.TOUCH:
+			height = (
+				config.net_technique_height if plan == NetPlan.TOUCH else config.net_setup_height
+			)
+			reach = config.net_setup_reach
+		NetPlan.COUNTER:
+			if point.y >= config.net_counter_height and stretch <= config.attack_reach_ratio:
+				return &"drive"
+	return &"drop" if point.y >= height and stretch <= reach else &"clear"
+
+
 ## Return a request, just like a manual button. Resolve variants (lift,
 ## kill, net, jump smash) only after checking the actual contact.
 static func automatic(
@@ -167,7 +190,8 @@ static func automatic(
 	energy: float,
 	recovery: float,
 	config: Config,
-	incoming: StringName = &""
+	incoming: StringName = &"",
+	net_plan := NetPlan.BALANCED
 ) -> StringName:
 	# A quick defensive tap absorbs a downward attack. A flat drive
 	# still leaves the receiver free to counter-drive from a good stance.
@@ -176,6 +200,13 @@ static func automatic(
 	var offset := Vector2(point.x - body.x, point.z - body.z)
 	var depth := absf(point.z)
 	var reach := config.reach * config.attack_reach_ratio
+	var balanced := (
+		velocity.length() <= config.human_speed * config.attack_speed_ratio
+		and recovery <= 0.0
+		and energy >= config.fatigue_threshold
+	)
+	if balanced and jump == 0.0 and depth <= config.net_play_depth and point.y < config.lift_height:
+		return _forecourt(net_plan, point, offset.length() / config.reach, config)
 	var putaway := false
 	# A short reply in front allows a compact downward swing. Keep the
 	# normal lateral limit and require more height farther from the net.
@@ -192,12 +223,7 @@ static func automatic(
 			and absf(offset.x) <= reach
 			and offset.length() <= config.reach * config.putaway_reach_ratio
 		)
-	if (
-		velocity.length() > config.human_speed * config.attack_speed_ratio
-		or recovery > 0.0
-		or energy < config.fatigue_threshold
-		or (offset.length() > reach and not putaway)
-	):
+	if not balanced or (offset.length() > reach and not putaway):
 		return &"clear"
 
 	# Deeper smashes need a higher interception to get over the tape.
@@ -210,12 +236,6 @@ static func automatic(
 		return &"smash"
 	if point.y >= maxf(config.drive_height + jump, config.lift_height):
 		return &"drive"
-	if (
-		depth <= config.net_play_depth
-		and depth >= config.net_standoff
-		and point.y >= config.hip_height + jump
-	):
-		return &"drop"
 	return &"clear"
 
 
@@ -298,7 +318,8 @@ static func resolve(
 	depth_aim: float = 0.0,
 	charge := 0.0,
 	incoming: StringName = &"",
-	variation := Vector2.ZERO
+	variation := Vector2.ZERO,
+	net_plan := NetPlan.BALANCED
 ) -> Result:
 	var required := minimum(action, config, point.z)
 	var emergency := (
@@ -315,7 +336,8 @@ static func resolve(
 			feet.energy,
 			feet.recovery,
 			config,
-			incoming
+			incoming,
+			net_plan
 		)
 	var result := Result.new()
 	result.kind = classify(action, point, feet.jump_height, config)

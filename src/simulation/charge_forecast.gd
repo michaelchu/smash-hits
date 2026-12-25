@@ -65,7 +65,8 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 		actual.swing_depth,
 		actual.charge_ratio,
 		&"",
-		game.placement_sample(side)
+		game.placement_sample(side),
+		game.lineup.net_plan(side)
 	)
 	feet.quality = shot.quality
 	return _landing(point, feet, shot)
@@ -84,7 +85,22 @@ func pickup(game: Game, side: int, point: Vector3, velocity: Vector3) -> StringN
 	var contact := _contact(point, velocity, feet, &"hit", incoming)
 	if not contact.is_finite():
 		return &""
-	return Shots.resolve(&"hit", 0, contact, feet, feet.stats.motion).kind
+	return (
+		Shots
+		. resolve(
+			&"hit",
+			0,
+			contact,
+			feet,
+			feet.stats.motion,
+			0,
+			0,
+			incoming,
+			Vector2.ZERO,
+			game.lineup.net_plan(side)
+		)
+		. kind
+	)
 
 
 func _contact(

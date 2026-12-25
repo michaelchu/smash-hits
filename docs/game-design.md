@@ -69,6 +69,8 @@ Open **How to play** from the title or pause menu for the keyboard layouts and r
 
 **Outside the circle**, a quick Space release can be up to 150 ms early for a high shuttle and 175 ms for a lower one. Against a drop, slice, block or net shot you get 250 ms. Steer toward a low shuttle just out of reach to lunge. An ordinary lunge extends the window to 275 ms from release. Ordinary manual taps keep their 125 ms window, with J and K carried through a lunge.
 
+**Setting up a smash with Space.** On a balanced low forecourt return, Default plays a net shot from 82 cm high. Attackers try to draw a lift from 72 cm and technicians can brush a reply from 60 cm. Defenders prefer to lift when stretched or below hip height. Counterattackers can drive a comfortable ball from 1.48 m. A rival guarding the first 1.35 m makes Space lift a low ball over them. In doubles, a ready partner at least 3.25 m back encourages a net setup. K still requests a soft reply and J a lift.
+
 **Already near the net?** Press Space for Hit or J for a clear or lift. When a short serve, low drop, net shot, block or slice has crossed into your forecourt, both keys swing on press. There's no need to wait for release or hold W. From a stop, your player can take one step toward a shuttle just out of reach. You still need to press before it falls below 10 cm. Use K for a deliberate touch with the usual release controls.
 
 **Approaching from farther back** — Hold W toward the shuttle, adding A or D for a diagonal. Tap Space for an automatic return, J to lift a low shuttle or K for a net reply. Once a soft shot or low forecourt return (including a short serve) crosses the net, pressing Space while running toward it outside the circle commits the run immediately. For an earlier tap or a manual pickup, release within 140 ms. The player continues toward the shuttle for up to 600 ms and lunges when close enough. You can change your aim after tapping. The guide lights up when it predicts a reachable pickup. A late start can still cost the point.
@@ -105,9 +107,9 @@ Movement and contact depend on metres and seconds. Reach is a swept geometric mo
 
 ## Placement errors
 
-Rally shots can drift wide or long. A rushed, tired, late or stretched contact increases the spread around the intended shot. Accuracy ratings affect both axes. Clean contact retains the intended placement. The charge preview uses the same match-seeded sample as the return. Serves and training drills retain their original placement so repeated technique exercises give consistent feedback.
+Rally shots can drift wide or long. A rushed, tired, late or stretched contact increases the spread around the intended shot. Accuracy ratings affect both axes. Clean human contact retains the intended placement. The charge preview uses the same match-seeded sample as the return. Serves and training drills retain their original placement so repeated technique exercises give consistent feedback.
 
-Aiming through the middle gives more margin than full lateral or depth input. Fast attacks amplify placement errors. Reflex blocks and assisted pickups reduce them. The CPU uses the same contact model, with more spread on Easy and less on Hard. Opponent difficulty never changes your own accuracy.
+Aiming through the middle gives more margin than full lateral or depth input. Fast attacks amplify placement errors. Reflex blocks and assisted pickups reduce them. CPU players can also catch a routine rally shot off-centre. This reduces launch speed, so the reply may sit up, fall short or hit the net. More accurate players lose less speed. Serves, serve returns, practice feeds and pressured contacts are exempt from this extra error. Opponent difficulty never changes your own accuracy.
 
 ## Match totals
 

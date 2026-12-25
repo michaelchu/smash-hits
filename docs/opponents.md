@@ -130,6 +130,10 @@ The figures below record the original Phase 5 baseline, before the singles plann
 
 All 60 pairs agreed. On Normal, 48% of Attacker returns were smashes or kills. Defender sent 68% high clears or lifts, Technician played 43% drops, slices or net touches, and Counterattacker hit 44% drives. These counts exclude serves. The normal All-rounder split its returns between 41% high, 21% soft, 22% attacking and 17% flat shots, rounded independently.
 
+## Unforced errors
+
+On a routine rally return, a CPU player can catch the shuttle off-centre. This applies to both teams, including a CPU partner. Serve returns, practice feeds, lunges and replies to attacking strokes keep their existing handling. The simulation samples each eligible stroke independently using the match seed, score, stroke number and seat. The absolute difference between two uniform draws exceeds the configured threshold with probability (1 − threshold)². That gives about 13% on Easy, 8% on Normal and 4% on Hard. These are chances of losing some speed, not chances of losing a point. The amount depends on the draw and the player's accuracy. The landing and net rules still decide the point.
+
 ## Line and placement calibration
 
 Run `godot --headless --script tools/line_report.gd` from the repository root. Append `-- --doubles Normal` to isolate a tier. For a before-and-after comparison, copy this report into a checkout of the older revision. Each row uses six seeds across five CPU styles in Quick 11 games. The near side uses the rally report's scripted player in singles and the doubles report's pair player with a CPU partner in doubles.

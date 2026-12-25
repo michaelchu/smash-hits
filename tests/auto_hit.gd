@@ -7,6 +7,7 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, root: Window) -> bool:
+	_forecourt(check)
 	_windows(check)
 	_defense(check)
 	_reflex(check)
@@ -503,3 +504,62 @@ func _standing(check: Callable, court: Court) -> void:
 			"A stopped receiver takes a step to intercept a reachable drop"
 		)
 	keys._tap(court, KEY_R)
+
+
+func _forecourt(check: Callable) -> void:
+	for profile: int in [0, 1, 3, 4, 5]:
+		var game := Game.new(
+			11,
+			null,
+			Game.Board.Format.QUICK,
+			1,
+			0,
+			Game.Kind.SINGLES,
+			Game.Lineup.Pair.OPEN,
+			PackedInt32Array([profile, 0])
+		)
+		game.cpu_enabled = false
+		game.waiting = false
+		game.receiver = 0
+		game.cpu = Vector3(0, 0, -4)
+		game.human = Vector3(0, 0, 1.6)
+		var heights := {0: 0.86, 1: 0.86, 3: 0.66, 4: 0.76, 5: 1.51}
+		var expected: StringName = {0: &"net", 1: &"lift", 3: &"net", 4: &"net", 5: &"drive"}[profile]
+		game.bird = Vector3(0, heights[profile], 1)
+		game.velocity = Vector3.DOWN
+		var forecast := preload("res://src/simulation/charge_forecast.gd").new(game.config)
+		var guide := preload("res://src/simulation/stroke_availability.gd").new(game, forecast)
+		guide.evaluate(game, 0, 0)
+		check.call(guide.auto_shot == expected, "Forecourt suggestion for profile %d" % profile)
+		game.step(DT, Vector2.ZERO, 0, &"hit")
+		check.call(game.human_feet.stroke == expected, "Forecourt choice for profile %d" % profile)
+		for tick in 180:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			if game.bird.z < 0 or game.waiting:
+				break
+		check.call(
+			game.bird.z < 0 and not game.clipped_tape,
+			"Forecourt reply clears tape for profile %d" % profile
+		)
+	for seat in 4:
+		for scenario in 3:
+			var game := Game.new(11, null, Game.Board.Format.QUICK, 1, 0, Game.Kind.DOUBLES)
+			var side := 1 - 2 * (seat % 2)
+			game.waiting = false
+			game.receiver = seat % 2
+			var players := game.lineup.players
+			players[seat].position = Vector3(0, 0, side * 1.6)
+			players[seat ^ 2].position = Vector3(1, 0, side * (2.5 if scenario == 0 else 4.5))
+			players[seat ^ 1].position = Vector3(-1, 0, -side * 4)
+			players[seat ^ 3].position = Vector3(1, 0, -side * (1 if scenario == 2 else 4))
+			game.bird = Vector3(0, 0.76, side)
+			game.velocity = Vector3.DOWN
+			var inputs: Array[Game.Command] = []
+			for id in 4:
+				inputs.append(Game.Command.new())
+			inputs[seat].action = &"hit"
+			game.step_four(DT, inputs)
+			check.call(
+				players[seat].stroke == (&"net" if scenario == 1 else &"lift"),
+				"Partner cover and net guard for seat %d scenario %d" % [seat, scenario]
+			)

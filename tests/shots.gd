@@ -10,6 +10,7 @@ func run(check: Callable, _root: Window) -> bool:
 	_net_kills(check)
 	_midcourt(check)
 	_placement(check)
+	_cpu_errors(check)
 	var game := Match.new()
 	var c := game.config
 	var high := game.human + Vector3.UP * 2.5
@@ -395,4 +396,37 @@ func _placement(check: Callable) -> void:
 	check.call(
 		easy.placement_sample(0) == hard.placement_sample(0),
 		"Opponent difficulty never changes human precision"
+	)
+
+
+func _cpu_clear(seed_value: int, level: int, feed := false) -> Match:
+	var game := Match.new(seed_value, null, Match.Board.Format.QUICK, level)
+	game.board.rally_practice = feed
+	game.cpu = Vector3(0, 0, -4)
+	game.bird = game.cpu + Vector3.UP * 2.4
+	game.cpu_feet.prepare(&"clear", 0, game.bird, Vector2.ZERO)
+	game._return_shot(1)
+	return game
+
+
+func _cpu_errors(check: Callable) -> void:
+	var misses := PackedInt32Array([0, 0, 0])
+	var reference := _cpu_clear(11, 1, true).launch_speed
+	for seed_value in 128:
+		for level in 3:
+			var game := _cpu_clear(seed_value, level)
+			if game.launch_speed < reference:
+				misses[level] += 1
+	check.call(
+		misses[0] > misses[1] and misses[1] > misses[2] and misses[0] < 40,
+		"Off-centre CPU clears lose speed more often at lower levels %s" % [misses]
+	)
+	var normal := _cpu_clear(11, 1)
+	check.call(
+		normal.cpu_feet.quality == 1.0 and normal.velocity == _cpu_clear(11, 1).velocity,
+		"Clean CPU placement repeats with the match seed"
+	)
+	check.call(
+		_cpu_clear(11, 0, true).velocity == _cpu_clear(42, 2, true).velocity,
+		"Clean practice feeds stay consistent"
 	)

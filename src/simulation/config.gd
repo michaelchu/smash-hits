@@ -144,6 +144,14 @@ const INTERVAL := 1.0 / RATE
 
 @export_group("Contact")
 @export var attack_reach_ratio := 0.65
+@export var net_touch_height := 0.82
+@export var net_setup_height := 0.72
+@export var net_technique_height := 0.60
+@export var net_counter_height := 1.48
+@export var net_touch_reach := 0.82
+@export var net_setup_reach := 0.92
+@export var net_guard_depth := 1.35
+@export var net_support_depth := 3.25
 @export var putaway_depth := 3.5
 @export var putaway_reach_ratio := 0.85
 @export var putaway_height := Vector2(2.06, 2.30)
@@ -161,6 +169,8 @@ const INTERVAL := 1.0 / RATE
 @export var safe_spread_ratio := 0.38
 @export var rescue_spread_ratio := 0.32
 @export var attack_spread_ratio := 1.12
+@export var cpu_mishit_threshold := Vector3(0.64, 0.71, 0.79)
+@export var cpu_mishit_loss := 0.65
 @export var cpu_spread_ratio := Vector3(1.06, 1.0, 0.94)
 
 ## Each pair is depth (m) and time (s). Drops use a floor-level reference
