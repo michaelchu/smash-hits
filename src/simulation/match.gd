@@ -402,12 +402,19 @@ func _after_point(dt: float) -> void:
 
 
 func step(
-	dt: float, movement: Vector2, aim: float, action: StringName, sprint := false, fine := false
+	dt: float,
+	movement: Vector2,
+	aim: float,
+	action: StringName,
+	sprint := false,
+	fine := false,
+	swipe_depth := INF
 ) -> void:
 	if action == &"restart":
 		restart()
 		return
 	_single.movement = movement
+	_single.swipe_depth = swipe_depth
 	_single.aim = aim
 	_single.action = action
 	_single.sprint = sprint and not fine
@@ -449,12 +456,17 @@ func _step(dt: float, inputs: Array[Command]) -> void:
 	# target even if the player lets go of the direction and shot together.
 	if serve_input != ServeInput.LOCKED:
 		var button := inputs[server_id] if server_id < inputs.size() else null
+		if button and is_finite(button.swipe_depth) and button.action == &"":
+			# A cancelled touch is not a serve release.
+			reset_point()
+			return
 		var previous := serve_flick
 		var held := _windup.sample(button, server, dt)
 		if previous != serve_flick:
 			bird = service_point(config.low_serve_offset if serve_flick else config.serve_offset)
 		if held:
-			lineup.players[server_id].serve_direction = button.movement.sign()
+			if not is_finite(button.swipe_depth):
+				lineup.players[server_id].serve_direction = button.movement.sign()
 			return
 	# Releasing an aim key during the windup frees it for a fresh step.
 	if serve_remaining > 0.0 and server_id < inputs.size() and inputs[server_id]:

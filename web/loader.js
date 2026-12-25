@@ -8,11 +8,22 @@
   const play = byId("play");
   const cover = byId("cover");
   const controls = byId("controls");
-  const fullscreen = byId("fullscreen");
   const progress = byId("progress");
-  const shrink = byId("shrink");
   let running = false;
   let stopped = false;
+
+  // Godot reads the backing size on each frame with canvasResizePolicy 0.
+  // Preserve the original pixel budget while matching the available rectangle.
+  function resizeCourt() {
+    const {width, height} = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const scale = Math.min(Math.sqrt(1280 * 800 / (width * height)), 2048 / Math.max(width, height));
+    const w = Math.round(width * scale);
+    const h = Math.round(height * scale);
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+  }
+  new ResizeObserver(resizeCourt).observe(canvas);
 
   function focusCourt() {
     if (controls.open) return;
@@ -57,6 +68,10 @@
   }
 
   async function start() {
+    // Native fullscreen needs the Play gesture. Invite links start automatically.
+    if (invited) expandWindow(true);
+    else enterFullscreen();
+    byId("intro").hidden = true;
     play.disabled = true;
     play.hidden = true;
     if (!invited) byId("state").textContent = "Loading game…";
@@ -84,6 +99,7 @@
         stop("Browser support needed", "Try a recent desktop browser with " + missing.join(", ") + " enabled.");
         return;
       }
+      resizeCourt();
       const engine = new Engine(window.SMASH_CONFIG);
       await engine.startGame({
         canvas,
@@ -129,11 +145,10 @@
   // Embedded players and some mobile browsers disallow native fullscreen.
   function expandWindow(enable) {
     stage.classList.toggle("expanded", enable);
-    shrink.hidden = !enable;
     focusCourt();
   }
 
-  fullscreen.addEventListener("click", async () => {
+  async function enterFullscreen() {
     try {
       if (document.fullscreenEnabled && stage.requestFullscreen) {
         await stage.requestFullscreen();
@@ -143,10 +158,9 @@
       // A surrounding iframe may still reject a supported fullscreen request.
     }
     expandWindow(true);
-  });
-  shrink.addEventListener("click", () => expandWindow(false));
+  }
   document.addEventListener("keydown", (event) => {
-    if (!shrink.hidden && event.key === "Escape") {
+    if (stage.classList.contains("expanded") && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       expandWindow(false);

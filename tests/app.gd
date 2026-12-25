@@ -6,6 +6,7 @@ const DT := 1.0 / 120.0
 
 
 func run(check: Callable, root: Window) -> bool:
+	_touch_pages(check, root)
 	var temp := DirAccess.create_temp("smash-app")
 	if not temp:
 		return false
@@ -57,6 +58,15 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_ENTER)
 	check.call(
 		court.is_physics_processing() and not app.menu.visible, "Resume returns to the rally"
+	)
+	_press(KEY_ESCAPE)
+	var tap := InputEventScreenTouch.new()
+	tap.position = Vector2(app.menu.LEFT + 50, app.menu.FIRST + 25)
+	tap.pressed = true
+	app._input(tap)
+	check.call(
+		court.is_physics_processing() and not app.menu.visible,
+		"Tapping Resume returns to the rally"
 	)
 	_press(KEY_M)
 	_press(KEY_H)
@@ -719,3 +729,32 @@ func _private_rooms(app: Game, check: Callable) -> void:
 		"Room errors reach players"
 	)
 	_press(KEY_ENTER)
+
+
+func _touch_pages(check: Callable, root: Window) -> void:
+	var app := Scene.instantiate() as Game
+	app.settings_path = ""
+	app.career_path = ""
+	root.add_child(app)
+	var tap := InputEventScreenTouch.new()
+	tap.index = 7
+	tap.pressed = true
+	tap.position = Vector2(160, Game.Menu.FIRST + Game.Menu.ROW * 3 + 20)
+	app._input(tap)
+	check.call(app.menu.page == &"settings", "Touch opens settings with a nonzero finger ID")
+	var sound := app.options.sound
+	tap.position = Vector2(160, Game.Menu.FIRST + 20)
+	app._input(tap)
+	tap.pressed = false
+	app._input(tap)
+	check.call(app.options.sound != sound, "A tap changes a setting exactly once")
+	app._home()
+	tap.pressed = true
+	for page: StringName in [&"play", &"solo", &"singles"]:
+		app._input(tap)
+		check.call(app.menu.page == page, "Tap opens " + String(page))
+	var player := app.menu.cards.ids[0]
+	tap.position = app.menu.cards._hand_rect(0).get_center()
+	app._input(tap)
+	check.call(app.menu.cards.ids[0] != player, "Tap changes the hand on a player card")
+	app.free()

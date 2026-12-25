@@ -49,18 +49,26 @@ static func encode(command: Command, index: int, actions := ACTIONS) -> PackedBy
 	bytes.encode_s16(12, roundi(clampf(command.aim, -1, 1) * SCALE))
 	bytes[14] = action
 	bytes[15] = 2 if command.fine else int(command.sprint)
+	# Low two bits are movement mode. Zero in the upper six bits means
+	# keyboard aim, 1..63 encode short to deep with 32 exactly neutral.
+	if is_finite(command.swipe_depth):
+		bytes[15] |= (32 + roundi(clampf(command.swipe_depth, -1, 1) * 31)) << 2
 	return bytes
 
 
 static func decode(bytes: PackedByteArray, actions := ACTIONS) -> Command:
 	var move := Vector2(bytes.decode_s16(8), bytes.decode_s16(10)) / SCALE
-	return Command.new(
+	var command := Command.new(
 		move,
 		float(bytes.decode_s16(12)) / SCALE,
 		actions[bytes[14]],
-		bytes[15] == 1,
-		bytes[15] == 2
+		(bytes[15] & 3) == 1,
+		(bytes[15] & 3) == 2
 	)
+	var depth := bytes[15] >> 2
+	if depth:
+		command.swipe_depth = (depth - 32) / 31.0
+	return command
 
 
 static func valid(
@@ -73,7 +81,7 @@ static func valid(
 		or bytes[3] != INPUT
 	):
 		return false
-	if bytes.decode_u32(4) != index or bytes[14] >= actions.size() or bytes[15] > 2:
+	if bytes.decode_u32(4) != index or bytes[14] >= actions.size() or (bytes[15] & 3) == 3:
 		return false
 	var x := bytes.decode_s16(8)
 	var y := bytes.decode_s16(10)

@@ -5,6 +5,11 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = matchMedia("(display-mode: standalone)");
+  const mobile = matchMedia("(any-pointer: coarse) and (max-width: 1024px), (any-pointer: coarse) and (max-height: 540px)");
+  const recommendation = document.querySelector("#mobile-install");
+  const saveGame = document.querySelector("#save-game");
+  const steps = document.querySelector("#save-steps");
+  const play = document.querySelector("#play");
   let promptEvent;
   let installed = navigator.standalone || standalone.matches;
   let finished = false;
@@ -21,8 +26,13 @@
   } catch {}
 
   function render() {
+    const suggest = mobile.matches && !installed && !snoozed && !play.hidden &&
+      !document.documentElement.classList.contains("invited");
+    recommendation.hidden = !suggest;
+    play.querySelector("span").textContent = suggest ? "Play in browser" : "Play now";
+    if (promptEvent) saveGame.textContent = "Install game";
     const available = !installed && (ios || promptEvent);
-    install.hidden = !available || !(returning || finished);
+    install.hidden = suggest || !available || !(returning || finished);
     install.classList.toggle("highlight", returning && !snoozed);
     offer.hidden = !available || !finished || snoozed;
   }
@@ -54,6 +64,14 @@
       offer.hidden = false;
     }
   }
+  mobile.addEventListener("change", render);
+  saveGame.onclick = () => {
+    if (promptEvent) return requestInstall();
+    steps.textContent = ios
+      ? "In Safari, tap Share ↑, choose Add to Home Screen, then tap Add. Open Smash Hits from its icon."
+      : "In Chrome, open the ⋮ menu, choose Add to Home screen, then Install. Open Smash Hits from its icon.";
+    steps.hidden = false;
+  };
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     promptEvent = event;
@@ -75,9 +93,13 @@
   }});
   window.addEventListener("court-ready", () => {
     save("played", 1);
+    render();
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(error => console.warn("Offline cache unavailable", error));
     }
   });
   render();
+  if (recommendation.hidden && !document.documentElement.classList.contains("invited")) {
+    play.focus({preventScroll: true});
+  }
 })();

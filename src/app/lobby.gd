@@ -190,6 +190,16 @@ func choose(action: StringName, direction: int) -> void:
 		&"code":
 			if direction != 0:
 				_open_room(false)
+			elif menu.touch and OS.has_feature("web"):
+				var browser := JavaScriptBridge.get_interface("window")
+				var entered: Variant = browser.prompt("Enter the six-character room code", code)
+				if entered is String:
+					var value := String(entered).strip_edges().to_upper()
+					if value.is_empty() or Session.valid_code(value):
+						code = value
+						_join_room()
+					else:
+						_join_room("Use six letters or digits except I, O, 1 and 0.")
 		&"open_room", &"enter_room":
 			_open_room(action == &"open_room")
 		&"host":

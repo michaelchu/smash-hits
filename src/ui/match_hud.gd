@@ -32,12 +32,14 @@ func sync(current: Frame) -> void:
 func _draw() -> void:
 	if not frame:
 		return
+	var panel_y := 152.0
 	if frame.drill >= 0:
 		_drill()
+		panel_y = 136.0
 	elif frame.rally_practice:
 		_practice()
 	else:
-		_score()
+		panel_y = _score() + 8.0
 	if replay_progress >= 0.0:
 		if review_point.is_finite():
 			_marker()
@@ -49,7 +51,7 @@ func _draw() -> void:
 			center(frame.hint, size.x * 0.5, 54, 18, MINT, bold)
 		return
 	if not frame.game_over and frame.summary.is_empty():
-		_stamina()
+		panel_y = _stamina(panel_y)
 	if frame.local_second >= 0 and not frame.game_over:
 		for i in 2:
 			var seat := 0 if i == 0 else frame.local_second
@@ -58,7 +60,7 @@ func _draw() -> void:
 			block(at.x - 17, at.y - 12, 34, 22, PANEL)
 			center("P%d" % (i + 1), at.x, at.y + 5, 14, tint, bold)
 	if frame.network_seat >= 0:
-		_four_overlay()
+		_four_overlay(panel_y)
 	if frame.game_over:
 		_result()
 	elif frame.drill < 0 or frame.live:
@@ -85,17 +87,19 @@ func _draw() -> void:
 		_hint()
 
 
-func _stamina() -> void:
+func _stamina(y: float) -> float:
 	if frame.local_second >= 0 or (frame.versus and frame.network_side < 0):
-		_energy_bar(24, 0, "P1  STAMINA")
-		_energy_bar(size.x - 276, maxi(1, frame.local_second), "P2  STAMINA")
+		_energy_bar(y, 0, "P1  STAMINA")
+		y += 74
+		_energy_bar(y, maxi(1, frame.local_second), "P2  STAMINA")
 	else:
 		var seat := frame.network_seat if frame.network_seat >= 0 else maxi(0, frame.network_side)
-		_energy_bar(24, seat, "STAMINA")
+		_energy_bar(y, seat, "STAMINA")
+	return y + 74
 
 
-func _energy_bar(x: float, seat: int, title: String) -> void:
-	var y := size.y - 90
+func _energy_bar(y: float, seat: int, title: String) -> void:
+	var x := 24.0
 	var energy := frame.energy(seat)
 	var tired := energy < frame.fatigue_threshold
 	var tint := Color("ff8975") if tired else MINT
@@ -112,13 +116,13 @@ func _energy_bar(x: float, seat: int, title: String) -> void:
 	block(mark - 1, y + 36, 2, 16, PAPER)
 
 
-func _four_overlay() -> void:
+func _four_overlay(y: float) -> void:
 	var seat := frame.network_seat
 	var tint: Color = Card.COLORS[seat]
-	block(24, 176, 252, 32, PANEL)
-	label("YOU   /   " + Card.PLAYERS[seat].to_upper(), 38, 197, 14, tint, bold)
+	block(24, y, 252, 32, PANEL)
+	label("YOU   /   " + Card.PLAYERS[seat].to_upper(), 38, y + 21, 14, tint, bold)
 	var width := measure(frame.quality, 14, bold)
-	label(frame.quality, 262 - width, 197, 14, SOFT, bold)
+	label(frame.quality, 262 - width, y + 21, 14, SOFT, bold)
 	if frame.game_over:
 		return
 	var triangle := PackedVector2Array(
@@ -257,7 +261,7 @@ func _practice() -> void:
 	center(str(frame.best_rally), 213, 119, 32, MINT, bold)
 
 
-func _score() -> void:
+func _score() -> float:
 	var x := 24.0
 	var y := 24.0
 	block(x, y, 252, 120, PANEL)
@@ -312,6 +316,8 @@ func _score() -> void:
 				text = "MATCH POINT"
 		block(x, y + 120, 252, 26, MINT)
 		center(text, x + 126, y + 139, 13, INK, bold)
+		return y + 146
+	return y + 120
 
 
 func _pair_score(team: int, x: float, y: float) -> void:

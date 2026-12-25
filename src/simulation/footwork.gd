@@ -335,7 +335,11 @@ func _plant_smash(action: StringName) -> void:
 
 
 func begin_charge(
-	move: Vector2, shot: StringName, bird := Vector3.ZERO, incoming: StringName = &""
+	move: Vector2,
+	shot: StringName,
+	bird := Vector3.ZERO,
+	incoming: StringName = &"",
+	wait_for_release := false
 ) -> void:
 	if diving or lunging() or charging:
 		return
@@ -347,13 +351,13 @@ func begin_charge(
 		and not in_circle
 		and _can_pickup(move, shot, bird, incoming)
 	)
-	if forward_hit or _quick_net(shot, bird, incoming):
+	if not wait_for_release and (forward_hit or _quick_net(shot, bird, incoming)):
 		prepare(shot, 0.0, bird, move, incoming)
 		return
 	if swing != &"":
 		return
 	# A smash can cross the entire racket during a normal key press.
-	if human_controlled and shot == &"hit" and _config.is_smash(incoming):
+	if not wait_for_release and human_controlled and shot == &"hit" and _config.is_smash(incoming):
 		prepare(shot, 0.0, bird, move, incoming)
 		return
 	_pickup_press = _can_pickup(move, shot, bird, incoming)

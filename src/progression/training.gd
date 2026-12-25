@@ -98,7 +98,13 @@ func _feed() -> void:
 
 
 func step(
-	dt: float, movement: Vector2, aim: float, action: StringName, sprint := false, fine := false
+	dt: float,
+	movement: Vector2,
+	aim: float,
+	action: StringName,
+	sprint := false,
+	fine := false,
+	swipe_depth := INF
 ) -> void:
 	if action == &"restart":
 		restart()
@@ -122,6 +128,7 @@ func step(
 		if drill != Drill.DIVE:
 			_note = _miss_hint()
 	_input.movement = movement
+	_input.swipe_depth = swipe_depth
 	# In Dives the prompted side selects the rescue. Holding that key
 	# through contact should not also steer the block past the sideline.
 	_input.aim = 0.0 if drill == Drill.DIVE and aim * target.x > 0.0 else aim

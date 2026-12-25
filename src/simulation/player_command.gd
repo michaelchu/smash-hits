@@ -14,6 +14,8 @@ const CHARGES := {
 
 var movement: Vector2
 var aim: float
+# Positive is deep from either end. INF retains keyboard steering from movement.
+var swipe_depth := INF
 var action: StringName
 var sprint: bool
 var fine: bool
@@ -30,6 +32,8 @@ func _init(
 
 
 func depth_aim(team: int) -> float:
+	if is_finite(swipe_depth):
+		return clampf(swipe_depth, -1.0, 1.0)
 	return signf(movement.y) * (-1 if team == 0 else 1)
 
 

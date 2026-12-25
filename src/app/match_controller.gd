@@ -210,9 +210,9 @@ func _physics_process(delta: float) -> void:
 	var fine := controls.fine_position()
 	var sprint := not fine and Human.auto_sprint(simulation.human_feet, move)
 	if training:
-		training.step(delta, move, controls.aim(), action, sprint, fine)
+		training.step(delta, move, controls.aim(), action, sprint, fine, controls.swipe_depth())
 	elif not (competition and previous != -1 and simulation.pause == 0):
-		simulation.step(delta, move, controls.aim(), action, sprint, fine)
+		simulation.step(delta, move, controls.aim(), action, sprint, fine, controls.swipe_depth())
 	_present(delta)
 	if previous < 0 and simulation.board.winner >= 0:
 		match_finished.emit(simulation.board.winner)
@@ -287,6 +287,7 @@ func _paired_tick(dt: float) -> void:
 
 func _present(delta: float) -> void:
 	frame = _builder.capture(replay, training, link, competition, view.guide.enabled)
+	controls.show_charge(frame.charge if frame.charging else 0.0)
 	_capture_tactics()
 	view.sync(frame, delta)
 	sound.sync(frame, delta)

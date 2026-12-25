@@ -70,7 +70,13 @@ func advance(seconds: float, command: Command) -> float:
 		var resting := _game.waiting
 		last_position = _game.human
 		_game.step(
-			interval, command.movement, command.aim, command.action, command.sprint, command.fine
+			interval,
+			command.movement,
+			command.aim,
+			command.action,
+			command.sprint,
+			command.fine,
+			command.swipe_depth
 		)
 		if _game.human_feet.diving and _game.human_feet.stroke == &"block":
 			diving_hit = true

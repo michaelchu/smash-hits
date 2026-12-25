@@ -36,7 +36,7 @@ func invite(request string) string {
 func TestDoublesRuleset(t *testing.T) {
 	h := newDoubles()
 	for _, request := range []string{"CREATE 0", "JOIN ABCDEF 0", "RESUME ABCDEF token 1 0"} {
-		for _, suffix := range []string{"", " 30", " 32", " 33", " 999999"} {
+		for _, suffix := range []string{"", " 30", " 32", " 33", " 34", " 999999"} {
 			p := &visitor{player: newPlayer()}
 			if reason := h.enter(p, request+suffix); reason != "Incompatible doubles ruleset" || p.court != nil {
 				t.Fatalf("accepted or misclassified incompatible request %q: %s", request+suffix, reason)
@@ -204,12 +204,17 @@ func TestFourStreamsAndRematch(t *testing.T) {
 	startDoubles(t, clients)
 	for j := 0; j < 4; j++ {
 		for i := 0; i < 3; i++ {
-			send(t, clients[j], sample(uint32(i), byte(13+j), 77))
+			input := sample(uint32(i), byte(13+j), 77)
+			input.data[15] = byte((1 + 31*i) << 2)
+			send(t, clients[j], input)
 		}
 	}
 	for i := 0; i < 3; i++ {
 		b := checkBundle(t, clients, uint32(i), 15)
 		for j := 0; j < 4; j++ {
+			if b[5+j*commandSize+15] != byte((1+31*i)<<2) {
+				t.Fatal("lost independent depth aim")
+			}
 			if b[5+j*commandSize+14] != byte(13+j) {
 				t.Fatal("incorrect player input order")
 			}

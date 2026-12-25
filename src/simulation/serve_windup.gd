@@ -46,6 +46,9 @@ func cpu_ready(dt: float) -> bool:
 func sample(button: Command, server: int, dt: float) -> bool:
 	if button and button.action in [&"hold", &"release"]:
 		_time_serve(button, dt)
+		if is_finite(button.swipe_depth):
+			serve_aim = button.aim
+			serve_depth = button.depth_aim(server)
 	if button and button.action == &"hold":
 		serve_input = ServeInput.AIMING
 		serve_remaining = _serve_duration()

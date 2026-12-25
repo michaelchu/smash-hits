@@ -49,7 +49,7 @@ static func _group(c: Canvas, y: float, title: String, rows: Array) -> void:
 
 
 static func draw(c: Canvas, browser: bool, swapped: bool, partners: bool) -> void:
-	c.block(0, 0, 1280, 800, Canvas.INK)
+	c.block(0, 0, c.size.x, c.size.y, Canvas.INK)
 	c.wordmark(54, 50, 19)
 	c.label("How to play", 54, 105, 42, Canvas.PAPER, c.italic)
 	c.label("RETURN RING", 473, 89, 14, Canvas.SOFT, c.bold)

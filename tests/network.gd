@@ -154,6 +154,20 @@ func _records(check: Callable) -> void:
 		),
 		"Fine positioning keeps both aim axes online"
 	)
+	for depth: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		step.swipe_depth = depth
+		wire = Lockstep.Codec.encode(step, 0)
+		decoded = Lockstep.Codec.decode(wire)
+		check.call(
+			(
+				Lockstep.Codec.valid(wire, 0)
+				and decoded.fine
+				and decoded.movement == Vector2.UP
+				and absf(decoded.depth_aim(1) - depth) < 0.017
+				and decoded.depth_aim(0) == decoded.depth_aim(1)
+			),
+			"Swipe depth travels independently of movement and court side"
+		)
 	wire[15] = 3
 	check.call(not Lockstep.Codec.valid(wire, 0), "Reject conflicting movement modes")
 	for mode in Board.Format.size():

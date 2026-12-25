@@ -10,9 +10,11 @@ Settings and Tour results belong to the current browser and site address. Check 
 
 ## Touch and installation
 
-Drag the left pad to navigate, move or aim. Tap Select four times for singles. Tap Hit for a flick serve, hold for a high serve or use Drop for a short serve. Hold a shot with one thumb and aim with the other. The web launcher maps these gestures to physical keys and switches layouts when Godot shows or hides the menu.
+Tap menu rows, arrows and player cards directly. For singles tap Play, Single player, Singles and Start match. The two circular controls appear only on court. Tap the top-right ☰ button to access Pause / menu, Restart and Replay. Opening the options keeps the rally running. Choose Pause / menu → Main menu to return to the title screen. Online, choose Disconnect to leave the room. Stamina sits below the scoreboard and any game-point banner.
 
-Installation is optional. After a completed match or on a return visit, supported browsers offer Install game. On iPhone or iPad use Safari’s Share menu and choose Add to Home Screen. Maybe later hides the suggestion for seven days.
+Use **Move** with the left thumb. Tap **Hit** for a quick automatic shot, or hold it to charge. The clockwise ring starts mint, turns yellow at 40%, orange at 70% and red at 95%. It pulses at full power and flashes on release. Reduced motion keeps the color cues without the pulse or flash. Drag from the point where you pressed to aim left, right, deep (up), short (down) or diagonally. Move back to the starting point to center the shot. You can move the player independently during a rally. Lift the right thumb to commit the shot. Auto Hit chooses the stroke at contact, including a smash when the shuttle is attackable. Tap for a flick serve or hold for a high serve.
+
+On mobile, the launcher recommends adding the game to the Home Screen before play. Play in browser stays available as a fallback. Installed apps and direct invitations skip the recommendation. On desktop, supported browsers offer Install game after a completed match or on a return visit. On iPhone or iPad use Safari’s Share menu and choose Add to Home Screen. Maybe later hides the suggestion for seven days.
 
 Serve over HTTPS or localhost. After the game starts, the service worker caches the static build for offline local play. Wait for installation of the worker to finish before disconnecting. Storage eviction can require another online launch. Room lookups and multiplayer always require a connection. Close all game tabs and windows to activate a waiting update. The launcher owns the manifest and worker, so keep Godot’s generated PWA disabled.
 
@@ -27,7 +29,7 @@ python3 -m http.server 8173 --bind 127.0.0.1 --directory build/web
 
 Open [the local game](http://127.0.0.1:8173/). Opening the HTML file directly will fail. The builder imports a temporary project containing only runtime files, runs the Web release preset and generates license notices. It writes the static site to `build/web/`. The folder is ignored by Git. The launcher sources in `web/` depend on generated files and cannot serve the game on their own.
 
-The browser renders a 1280 × 800 canvas with a responsive 16:10 frame. The build uses Godot's Compatibility renderer without threads. SharedArrayBuffer and cross-origin isolation are unnecessary. The build keeps Godot's original engine and game pack alongside gzip copies. On Fly.io, [Caddy](../tools/web/Caddyfile) serves the compressed versions to compatible browsers. The simple Python server uses the originals.
+Play now requests fullscreen. Automatic invite launches and browsers that block fullscreen use the available browser window. Use Escape to exit on a keyboard or the browser’s own fullscreen gesture on supported devices. The court adapts to the browser window and rotation. The web renderer targets about one megapixel. Wide screens show more on the sides, tall screens show more above and below, and portrait touch controls reserve space beneath the canvas. The build uses Godot's Compatibility renderer without threads. SharedArrayBuffer and cross-origin isolation are unnecessary. The build keeps Godot's original engine and game pack alongside gzip copies. On Fly.io, [Caddy](../tools/web/Caddyfile) serves the compressed versions to compatible browsers. The simple Python server uses the originals.
 
 ## Local online playtest
 

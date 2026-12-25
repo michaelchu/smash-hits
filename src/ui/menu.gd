@@ -33,6 +33,7 @@ class Entry:
 
 var room: RoomCard
 var browser := OS.has_feature("web")
+var touch := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
 var athlete_id := 0
 var swapped_keys := false
 var partners := false
@@ -153,6 +154,21 @@ func cancel_requested(event: InputEvent) -> bool:
 
 
 func handle(event: InputEvent) -> void:
+	# Use the same hit regions for taps, cards and clicks. Web mouse emulation
+	# is disabled so one tap cannot activate a row on the next page too.
+	if event is InputEventScreenTouch:
+		if not event.pressed or event.canceled:
+			return
+		touch = true
+		var click := InputEventMouseButton.new()
+		click.position = event.position
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		event = click
+	_handle_menu_input(event)
+
+
+func _handle_menu_input(event: InputEvent) -> void:
 	if not visible or rows.is_empty() or (not cards.ids.is_empty() and _card_input(event)):
 		return
 	if event is InputEventMouse:
@@ -262,6 +278,16 @@ func _draw() -> void:
 		label(tip, LEFT + 2, bottom, 16, MINT)
 	draw_set_transform(Vector2.ZERO)
 	block(0, size.y - 57, size.x, 57, PANEL)
+	if touch:
+		var hint := "Tap a menu item to select it"
+		if not cards.ids.is_empty():
+			hint = "Tap the arrows on a card to change player or tap the hand to switch sides"
+		elif page == &"join_room":
+			hint = "Tap Room code to enter your code, then tap Connect"
+		elif rows[selected].adjustable:
+			hint = "Tap the arrows to change the setting"
+		label(hint, LEFT, size.y - 22, 18, PAPER, bold)
+		return
 	if cards.seat >= 0:
 		var action := "Left/Right    Change player" if cards.editing else "Arrows    Choose card"
 		label(action, LEFT, size.y - 22, 16, PAPER, bold)

@@ -387,6 +387,7 @@ func prepare(
 		command.sprint = sample.sprint
 		command.fine = sample.fine
 		command.aim = sample.aim
+		command.swipe_depth = sample.swipe_depth
 		command.action = sample.action if new_press else &""
 		if Seats.team_of(id) == team:
 			ReturnInput.prepare(players[id], command, team, target, bird, incoming, dt, new_press)

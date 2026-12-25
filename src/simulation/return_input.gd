@@ -17,9 +17,20 @@ static func prepare(
 	dt: float,
 	new_press: bool
 ) -> void:
+	# A swipe can change on the release sample itself. Snapshot it before
+	# release_charge commits the shot and keep the other thumb free to move.
+	var independent := is_finite(command.swipe_depth)
+	if independent and feet.charging:
+		feet.swing_aim = command.aim
+		feet.swing_depth = command.depth_aim(team)
 	_control(feet, command, bird, incoming, new_press)
 	_time_jump(feet, target, dt)
-	_aim(feet, command, team)
+	if independent:
+		if feet.charging or command.action == &"release":
+			feet.swing_aim = command.aim
+			feet.swing_depth = command.depth_aim(team)
+	else:
+		_aim(feet, command, team)
 
 
 static func _control(
@@ -33,7 +44,13 @@ static func _control(
 		feet.cancel_swing()
 	match command.action:
 		var action when Command.CHARGES.has(action):
-			feet.begin_charge(command.movement, Command.CHARGES[action], bird, incoming)
+			feet.begin_charge(
+				command.movement,
+				Command.CHARGES[action],
+				bird,
+				incoming,
+				is_finite(command.swipe_depth)
+			)
 		&"release":
 			feet.release_charge(bird, incoming)
 			if feet.charge_armed:

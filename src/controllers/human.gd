@@ -55,15 +55,34 @@ class Buttons:
 
 
 var _buttons := Buttons.new()
+var _gesture: JavaScriptObject
+var _target := Vector2.INF
+
+
+func swipe_depth() -> float:
+	return _target.y
+
+
+func show_charge(amount: float) -> void:
+	if _gesture:
+		_gesture.power = amount
 
 
 func clear() -> void:
 	_buttons.clear()
+	_gesture = null
+	_target = Vector2.INF
 
 
 func capture(event: InputEvent) -> void:
 	for action: StringName in ACTIONS:
 		if event.is_action_pressed(action):
+			_target = Vector2.INF
+			_gesture = null
+			if action == &"serve" and OS.has_feature("web"):
+				var browser := JavaScriptBridge.get_interface("window")
+				_gesture = browser.SMASH_HIT
+				browser.SMASH_HIT = null
 			_buttons.capture(action, true)
 			return
 		if event.is_action_released(action):
@@ -72,7 +91,16 @@ func capture(event: InputEvent) -> void:
 
 
 func take_action() -> StringName:
-	return _buttons.take_action()
+	var action := _buttons.take_action()
+	if _gesture:
+		_target = Vector2(_gesture.x, _gesture.depth).limit_length()
+		if _gesture.cancelled:
+			_buttons.clear()
+			_gesture = null
+			return &""
+		if action == &"release":
+			_gesture = null
+	return action
 
 
 func movement() -> Vector2:
@@ -80,6 +108,8 @@ func movement() -> Vector2:
 
 
 func aim() -> float:
+	if _target.is_finite():
+		return _target.x
 	return Input.get_axis(&"move_left", &"move_right")
 
 
@@ -91,7 +121,9 @@ func command() -> Command:
 	var action := take_action()
 	if action in [&"format", &"restart", &"style", &"level"]:
 		action = &""
-	return Command.new(movement(), aim(), action, false, fine_position())
+	var sample := Command.new(movement(), aim(), action, false, fine_position())
+	sample.swipe_depth = swipe_depth()
+	return sample
 
 
 ## Use speed along the requested direction so a tap or a reversal starts at normal pace.

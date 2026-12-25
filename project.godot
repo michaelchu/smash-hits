@@ -13,6 +13,10 @@ window/size/viewport_height=800
 window/size/window_width_override=1920
 window/size/window_height_override=1200
 window/stretch/mode="canvas_items"
+window/stretch/aspect.web="expand"
+[input_devices]
+pointing/emulate_mouse_from_touch.web=false
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
