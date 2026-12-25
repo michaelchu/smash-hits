@@ -12,6 +12,8 @@ A 3D badminton game for singles and doubles. Play against the computer, invite f
 
 Step onto Court 01 and experience the speed, precision, and intensity of badminton. Master delicate net shots, unleash powerful jump smashes, and dive across the court to keep the rally alive.
 
+Press **F6** during a match to cycle through Court 01, Harbor Open and Summit Masters. Free rallies and drills take place in Smash Academy.
+
 Every shot is a decision. Draw your opponent forward with a deceptive drop, push them into the backcourt with a deep clear, or wait for the perfect opportunity to attack.
 
 Whether you're picking up a racket for the first time or chasing a World Tour championship, Smash Hits offers a court for every skill level.

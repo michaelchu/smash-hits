@@ -73,6 +73,42 @@ func run(check: Callable, root: Window) -> bool:
 		),
 		"Even serve highlights diagonal court"
 	)
+	_tap(court, KEY_F6)
+	check.call(not arena.visible and world._hall != null, "F6 opens Harbor")
+	var hall: Node3D = world._hall
+	for lamp: SpotLight3D in hall.find_children("*", "SpotLight3D", false, false):
+		check.call(lamp.shadow_enabled, "Court spotlights cast shadows")
+	for mat: MeshInstance3D in hall.find_children("PlayingMat", "MeshInstance3D", true, false):
+		check.call(
+			mat.material_override == world._rubber, "Side courts share the center mat material"
+		)
+	check.call(
+		hall.find_children("*", "SpotLight3D", false, false).size() == 2,
+		"Both ends have spotlights"
+	)
+	check.call(hall.find_child("courtside", true, false) != null, "Tournament officials loaded")
+	check.call(hall.find_child("harbor", true, false) != null, "Harbor skyline loaded")
+	court.restart()
+	check.call(world._venue == 1, "Restart keeps Harbor")
+	court.simulation.board.rally_practice = true
+	court.restart()
+	_tap(court, KEY_F6)
+	check.call(world._venue == 3, "Free practice stays in Academy")
+	check.call(
+		(
+			world._hall.find_child("courtside", true, false) == null
+			and world._hall.find_child("trainees", true, false) == null
+		),
+		"Academy has no spectators"
+	)
+	court.simulation.board.rally_practice = false
+	court.restart()
+	_tap(court, KEY_F6)
+	check.call(world._venue == 2, "Summit follows Harbor after practice")
+	check.call(world._hall.find_child("summit", true, false) != null, "Summit upper deck loaded")
+	_tap(court, KEY_F6)
+	check.call(arena.visible and not world._hall, "Court 01 restored")
+	check.call(is_equal_approx(court.view.light.light_energy, 1.35), "Court 01 lighting restored")
 	var camera := root.get_camera_3d()
 	var size := root.get_visible_rect().size
 	var prediction := Vector3.ZERO
@@ -83,12 +119,24 @@ func run(check: Callable, root: Window) -> bool:
 		)
 	_tap(court, KEY_H)
 	check.call(court.view.guide.enabled, "H leaves the return guide enabled")
-	var high_clear := camera.unproject_position(Vector3(0, 6.35, -4.5))
-	var foot := camera.unproject_position(Vector3(0, 0, 7.3))
-	check.call(
-		high_clear.y > size.y * 0.08 and foot.y < size.y * 0.88,
-		"Clear apex and feet stay outside the scoreboard and prompt areas"
-	)
+	check.call(is_equal_approx(camera.fov, 45.288), "End camera starts at C")
+	var probe := Court.MatchView.Frame.new()
+	probe.bird = Vector3(0, 6.35, -4.5)
+	court.view.camera.follow(probe, DT)
+	var high_clear := camera.unproject_position(probe.bird)
+	check.call(high_clear.y > size.y * 0.05 and camera.fov > 45.288, "High clear stays in view")
+	var peak_fov := camera.fov
+	var low := Court.MatchView.Frame.new()
+	court.view.camera.follow(low, DT)
+	check.call(camera.fov < peak_fov and camera.fov > 45.288, "Zoom eases back after a clear")
+	court.view.camera.follow(probe, 0.0, true)
+	check.call(is_equal_approx(camera.fov, peak_fov), "Replay recovers the recorded zoom")
+	probe.human = Vector3(0, 0, 7.3)
+	probe.bird = Vector3(0, 1, 0)
+	court.view.camera.follow(probe, DT)
+	var foot := camera.unproject_position(probe.human)
+	check.call(foot.y < size.y * 0.92, "Deep recovery stays in view")
+	court.view.camera.follow(court.frame, 0.0)
 	_keys([KEY_SPACE], true)
 	court._physics_process(DT)
 	_keys([KEY_SPACE], false)
@@ -126,6 +174,8 @@ func run(check: Callable, root: Window) -> bool:
 	var contacts := 0
 	var max_error := 0.0
 	var last_contact := Vector3.INF
+	var previous_fov := camera.fov
+	var fastest_zoom := 0.0
 	var roll := PalmRoll.new()
 	for tick in 1040 + SERVE_TICKS:
 		if RALLY.has(tick):
@@ -135,6 +185,8 @@ func run(check: Callable, root: Window) -> bool:
 		var actors: Court.MatchView.Actors = court.view._actors
 		var before := [actors._human.kit.palms[1].basis, actors._cpu.kit.palms[0].basis]
 		court._physics_process(DT)
+		fastest_zoom = maxf(fastest_zoom, absf(camera.fov - previous_fov) / DT)
+		previous_fov = camera.fov
 		roll.sample(check, court, before)
 		if court.frame.strokes > contacts:
 			contacts = court.frame.strokes
@@ -181,6 +233,9 @@ func run(check: Callable, root: Window) -> bool:
 				not court.simulation.waiting and court.simulation.receiver == 1,
 				"Player returns shuttle at tick %d" % tick
 			)
+	check.call(
+		fastest_zoom > 0 and fastest_zoom < 25.0, "Rally zoom stays below 25 degrees per second"
+	)
 	check.call(
 		contacts == 7 and max_error < 0.003, "All seven racket centres come within 3 mm of contact"
 	)
@@ -252,6 +307,7 @@ func _angles(check: Callable, court: Court) -> void:
 			replay.position = index
 			if i == camera.Angle.TRACKING:
 				camera.track(replay.focus())
+			camera.follow(replay.current(), 0.0, true)
 			var pixel := camera.unproject_position(replay.current().display_bird())
 			if replay.contact_frame() and i == camera.Angle.END:
 				court._show_replay(replay.current())

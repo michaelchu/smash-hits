@@ -29,6 +29,7 @@ var _restore_after_draw: Frame
 
 func setup(config: Config) -> void:
 	RenderingServer.set_default_clear_color(Art.INK)
+	camera.flight = MatchCamera.Flight.new(config)
 	add_child(camera)
 	add_child(light)
 	light.rotation_degrees = Vector3(-62, -25, 0)
@@ -37,6 +38,7 @@ func setup(config: Config) -> void:
 	light.shadow_opacity = 0.48
 	light.directional_shadow_max_distance = 29.0
 	light.shadow_blur = 1.4
+	_court.fill_changed.connect(func(energy: float) -> void: light.light_energy = energy)
 	add_child(_court)
 	_court.setup(config)
 	add_child(_actors)
@@ -120,6 +122,7 @@ func sync(frame: Frame, delta: float, restore := false) -> void:
 		if frame.doubles:
 			_actors._ally.sync(frame.ally, bird, frame.velocity, delta, frame.ally_pose)
 			_actors._rival.sync(frame.rival, bird, frame.velocity, delta, frame.rival_pose)
+	camera.follow(frame, delta, restore)
 	target.visible = frame.drill >= 0 and frame.radius > 0 and frame.summary.is_empty()
 	if target.visible:
 		target.position = frame.target + Vector3.UP * 0.017

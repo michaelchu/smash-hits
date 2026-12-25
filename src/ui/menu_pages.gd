@@ -177,7 +177,7 @@ static func setup(
 	menu.show_cards(roster, labels, options.pairing if doubles else Menu.Roster.Pair.OPEN)
 
 
-static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
+static func pause(menu: Menu, replay: bool, allow_restart: bool, venue: String) -> void:
 	var items: Array[Menu.Entry] = [Menu.Entry.new(&"resume", "Resume")]
 	if replay:
 		items.append(Menu.Entry.new(&"replay", "Instant replay"))
@@ -186,7 +186,7 @@ static func pause(menu: Menu, replay: bool, allow_restart: bool) -> void:
 	items.append(Menu.Entry.new(&"settings", "Settings"))
 	items.append(Menu.Entry.new(&"help", "How to play"))
 	items.append(Menu.Entry.new(&"home", "Main menu"))
-	menu.show_page(&"pause", "Paused", "COURT 01", items)
+	menu.show_page(&"pause", "Paused", venue, items)
 
 
 static func settings(menu: Menu, options: Options, selection: int) -> void:

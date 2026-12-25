@@ -1,35 +1,88 @@
 extends Node3D
 
+signal fill_changed(energy: float)
+
 const Config := preload("res://src/simulation/config.gd")
 const Board := preload("res://src/simulation/scoreboard.gd")
 const Models := preload("res://src/presentation/models.gd")
 const Art := preload("res://src/presentation/primitives.gd")
 
+const Hall := preload("res://src/presentation/hall.gd")
 const MAT_SIZE := Vector2(9.2, 16.4)
 const ARENA := "res://assets/models/arena.glb"
+var venue_name: String:
+	get:
+		return ["COURT 01", "HARBOR", "SUMMIT", "ACADEMY"][_venue]
+
+var _surface := Node3D.new()
+var _deck: MeshInstance3D
+var _arena: Node3D
+var _hall: Hall
+var _rubber := ShaderMaterial.new()
+var _venue := Hall.Venue.COURT_01
+var _match_venue := Hall.Venue.COURT_01
+
 var _service_box: MeshInstance3D
 var _target: Vector2
 var _pair_target: Vector2
 var _short_line: float
 
 
+func practice_mode(active: bool) -> void:
+	_show(Hall.Venue.ACADEMY if active else _match_venue)
+
+
+func cycle() -> void:
+	if _venue != Hall.Venue.ACADEMY:
+		_match_venue = ((_match_venue + 1) % Hall.Venue.ACADEMY) as Hall.Venue
+		_show(_match_venue)
+
+
+func _show(id: Hall.Venue) -> void:
+	if id == _venue:
+		return
+	_venue = id
+	fill_changed.emit([1.35, 0.18, 0.13, 0.42][id])
+	if _hall:
+		_hall.free()
+	if _arena:
+		_arena.visible = id == Hall.Venue.COURT_01
+	_deck.material_override.albedo_color = Color(Hall.DECK[id])
+	_rubber.set_shader_parameter("tint", Color(Hall.MAT[id]) if id else null)
+	if id:
+		_hall = Hall.new()
+		add_child(_hall)
+		_hall.build(id, _surface)
+
+
 func setup(config: Config) -> void:
-	var arena := Models.instantiate(ARENA)
-	if arena:
-		arena.name = "Court01"
-		add_child(arena)
+	add_child(_surface)
+	_arena = Models.instantiate(ARENA)
+	if _arena:
+		_arena.name = "Court01"
+		add_child(_arena)
+		# Some importers skip the vertex colours on the lit fittings.
+		for piece: MeshInstance3D in _arena.find_children("*", "MeshInstance3D", true, false):
+			for slot in piece.mesh.get_surface_count():
+				var original := piece.get_active_material(slot) as StandardMaterial3D
+				if original and not original.vertex_color_use_as_albedo:
+					var paint := original.duplicate() as StandardMaterial3D
+					paint.vertex_color_use_as_albedo = true
+					piece.set_surface_override_material(slot, paint)
+		var walls := Hall.new()
+		_arena.add_child(walls)
+		walls.end_walls(Hall.Venue.COURT_01)
 	var width: float = config.doubles_half_width * 2.0
 	var length: float = config.half_length * 2.0
 	var center_length: float = config.half_length - config.short_service
 	var center_z: float = config.short_service + center_length / 2.0
-	Art.shape(self, Vector3.DOWN * 0.11, Vector3(38, 0.18, 34), Color("142d4a"))
+	_deck = Art.shape(self, Vector3.DOWN * 0.11, Vector3(38, 0.18, 34), Color("142d4a"))
 	var mat := Art.shape(
-		self, Vector3.DOWN * 0.01, Vector3(MAT_SIZE.x, 0.02, MAT_SIZE.y), Color("107c74")
+		_surface, Vector3.DOWN * 0.01, Vector3(MAT_SIZE.x, 0.02, MAT_SIZE.y), Color("107c74")
 	)
 	mat.name = "PlayingMat"
-	var rubber := ShaderMaterial.new()
-	rubber.shader = preload("res://src/presentation/rubber.gdshader")
-	mat.material_override = rubber
+	_rubber.shader = preload("res://src/presentation/rubber.gdshader")
+	mat.material_override = _rubber
 	_service_box = Art.shape(
 		self, Vector3.ZERO, Vector3(config.half_width, 0.001, center_length), Art.MINT
 	)
@@ -50,7 +103,7 @@ func setup(config: Config) -> void:
 	for side: int in [-1, 1]:
 		for x: float in [config.half_width, config.doubles_half_width]:
 			Art.shape(
-				self,
+				_surface,
 				Vector3((x - half) * side, 0.002, 0),
 				Vector3(stripe, 0.002, length),
 				Color.WHITE
@@ -58,9 +111,11 @@ func setup(config: Config) -> void:
 		for z: float in [
 			config.short_service + half, config.long_service - half, config.half_length - half
 		]:
-			Art.shape(self, Vector3(0, 0.002, z * side), Vector3(width, 0.002, stripe), Color.WHITE)
+			Art.shape(
+				_surface, Vector3(0, 0.002, z * side), Vector3(width, 0.002, stripe), Color.WHITE
+			)
 		var midline := Vector3(0, 0.002, center_z * side)
-		Art.shape(self, midline, Vector3(stripe, 0.002, center_length), Color.WHITE)
+		Art.shape(_surface, midline, Vector3(stripe, 0.002, center_length), Color.WHITE)
 	_net(config)
 
 
@@ -79,16 +134,16 @@ func _net(config: Config) -> void:
 	var height := config.tape_height(width)
 	for side: int in [-1, 1]:
 		var post := Vector3(side * width, height / 2.0, 0)
-		Art.shape(self, post, Vector3(0.065, height, 0.065), Art.GOLD)
+		Art.shape(_surface, post, Vector3(0.065, height, 0.065), Art.GOLD)
 		var base := Vector3(side * (width + 0.14), 0.04, 0)
-		Art.shape(self, base, Vector3(0.38, 0.08, 0.26), Art.INK)
-		Art.shape(self, base + Vector3.UP * 0.045, Vector3(0.28, 0.025, 0.19), Art.GOLD)
-		Art.shape(self, post + Vector3.UP * (height * 0.5), Vector3(0.09, 0.055, 0.09), Art.INK)
+		Art.shape(_surface, base, Vector3(0.38, 0.08, 0.26), Art.INK)
+		Art.shape(_surface, base + Vector3.UP * 0.045, Vector3(0.28, 0.025, 0.19), Art.GOLD)
+		Art.shape(_surface, post + Vector3.UP * (height * 0.5), Vector3(0.09, 0.055, 0.09), Art.INK)
 
 	var mesh := ImmediateMesh.new()
 	var net := MeshInstance3D.new()
 	net.mesh = mesh
-	add_child(net)
+	_surface.add_child(net)
 	# Both the top binding and the mesh follow the collision height.
 	var columns := maxi(1, roundi(width * 2.0 / 0.1))
 	var wire := StandardMaterial3D.new()

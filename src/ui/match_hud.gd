@@ -10,6 +10,7 @@ const METRIC := preload("res://src/simulation/match_stats.gd").Metric
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 
 var frame: Frame
+var venue := "COURT 01"
 var opponent := "CPU"
 var replay_progress := -1.0
 var slow := false
@@ -392,7 +393,7 @@ func _shot() -> void:
 				bold
 			)
 		else:
-			var mode := _division_name() if frame.doubles else "COURT 01      /      SINGLES"
+			var mode := _division_name() if frame.doubles else venue + "      /      SINGLES"
 			label(mode, x + 18, 126, 13, SOFT, bold)
 		return
 	if frame.strokes == 0:

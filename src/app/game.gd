@@ -175,7 +175,7 @@ func _pause() -> void:
 		)
 		return
 	_playing(false)
-	Pages.pause(menu, court.replay.count >= 2, mode != &"tour")
+	Pages.pause(menu, court.replay.count >= 2, mode != &"tour", court.view._court.venue_name)
 
 
 func _resume() -> void:
