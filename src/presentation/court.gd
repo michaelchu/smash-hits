@@ -10,6 +10,7 @@ const Art := preload("res://src/presentation/primitives.gd")
 const Hall := preload("res://src/presentation/hall.gd")
 const MAT_SIZE := Vector2(9.2, 16.4)
 const ARENA := "res://assets/models/arena.glb"
+var match_venue := Hall.Venue.COURT_01
 var venue_name: String:
 	get:
 		return ["COURT 01", "HARBOR", "SUMMIT", "ACADEMY"][_venue]
@@ -21,7 +22,6 @@ var _hall: Hall
 var _floor_material := ShaderMaterial.new()
 var _rubber := ShaderMaterial.new()
 var _venue := Hall.Venue.COURT_01
-var _match_venue := Hall.Venue.COURT_01
 
 var _service_box: MeshInstance3D
 var _target: Vector2
@@ -30,13 +30,13 @@ var _short_line: float
 
 
 func practice_mode(active: bool) -> void:
-	_show(Hall.Venue.ACADEMY if active else _match_venue)
+	_show(Hall.Venue.ACADEMY if active else match_venue)
 
 
 func cycle() -> void:
 	if _venue != Hall.Venue.ACADEMY:
-		_match_venue = ((_match_venue + 1) % Hall.Venue.ACADEMY) as Hall.Venue
-		_show(_match_venue)
+		match_venue = ((match_venue + 1) % Hall.Venue.ACADEMY) as Hall.Venue
+		_show(match_venue)
 
 
 func _show(id: Hall.Venue) -> void:

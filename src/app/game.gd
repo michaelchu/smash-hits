@@ -331,7 +331,11 @@ func _choose(id: StringName, direction: int) -> void:
 			_resume()
 		&"singles", &"doubles":
 			_free = menu.page == &"free"
+			menu.venue = court.view._court.match_venue
 			_setup(id, 0)
+		&"venue":
+			menu.venue = posmod(menu.venue + direction, Menu.VENUES.size())
+			_setup(menu.page, menu.selected)
 		&"format", &"style", &"difficulty", &"lineup", &"play_as_woman":
 			options.change(id, direction)
 			_setup(menu.page, menu.selected)
@@ -353,6 +357,8 @@ func _choose(id: StringName, direction: int) -> void:
 				options.lineup(menu.page)
 			)
 			game.board.rally_practice = id == &"practice_rally"
+			if not game.board.rally_practice:
+				court.view._court.match_venue = menu.venue as Menu.Hall.Venue
 			_launch(game, menu.page)
 		&"court_player", &"court_hand":
 			_change_card(direction, id == &"court_hand")

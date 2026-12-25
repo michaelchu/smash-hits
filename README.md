@@ -12,7 +12,7 @@ A 3D badminton game for singles and doubles. Play against the computer, invite f
 
 Step onto Court 01 and experience the speed, precision, and intensity of badminton. Master delicate net shots, unleash powerful jump smashes, and dive across the court to keep the rally alive.
 
-Press **F6** during a match to cycle through Court 01, Harbor Open and Summit Masters. Free rallies and drills take place in Smash Academy.
+In Single Player, highlight **Court** after Format to preview one venue at a time. Use left and right or tap the preview arrows to choose a court for Singles or Doubles. Press **F6** during a match to cycle through Court 01, Harbor Open and Summit Masters. Free rallies and drills take place in Smash Academy.
 
 Every shot is a decision. Draw your opponent forward with a deceptive drop, push them into the backcourt with a deep clear, or wait for the perfect opportunity to attack.
 

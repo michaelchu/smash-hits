@@ -113,7 +113,7 @@ static func setup(
 	menu.trail = "PRACTICE   /   FREE RALLY" if free else "PLAY   /   SINGLE PLAYER"
 	var doubles := mode == &"doubles"
 	var title := "Doubles" if doubles else "Singles"
-	var note := "Choose your opponent and match length"
+	var note := "Choose your court, opponent and match length"
 	var items: Array[Menu.Entry] = [Menu.Entry.new(&"start", "Start match")]
 	if free:
 		items[0] = Menu.Entry.new(&"practice_rally", "Start rally")
@@ -143,6 +143,11 @@ static func setup(
 		items.append(
 			Menu.Entry.new(
 				&"format", "Format", FORMATS[options.format], FORMAT_TIPS[options.format], true
+			)
+		)
+		items.append(
+			Menu.Entry.new(
+				&"venue", "Court", Menu.VENUES[menu.venue], "Choose the venue for this match.", true
 			)
 		)
 	var first := Menu.Roster.identity(roster[1])
