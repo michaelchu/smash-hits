@@ -30,7 +30,7 @@ The **Division** selector works in single-player matches, free rallies, local do
 
 ### Mixed doubles
 
-In **Play → Single player → Doubles**, select **Mixed Doubles** under **Division**. **Play as** selects Player 3 (woman) or Player 1 (man). Your partner takes the other kit. The opponents are Player 2 (woman) and Player 4 (man). The choice lasts for this session and applies to all three scoring formats.
+In **Quick Match → Single player → Doubles**, select **Mixed Doubles** under **Division**. **Play as** selects Player 3 (woman) or Player 1 (man). Your partner takes the other kit. The opponents are Player 2 (woman) and Player 4 (man). The choice lasts for this session and applies to all three scoring formats.
 
 With Default players in mixed play, Players 2 and 3 have priority on net shots and drops, and Players 1 and 4 on clears and lifts, only when both partners can intercept at the same time and are nearly the same distance away. For named [players](players.md), the greater relative advantage in net play and agility breaks these ties at the front, and the other partner gets priority at the back. Either player can rotate, cover an open lane or make a legal interception. The designated receiver still takes the serve. Individual energy and recovery follow each player's actions. Kit choice does not change physical attributes.
 
@@ -48,7 +48,7 @@ These rules follow Diagram A and Laws 1, 9, 11 and 13 in the [BWF 2025 edition](
 
 ## Playing with Player 3
 
-Choose **Play → Single player → Doubles**. You are Player 1. Your partner, Player 3, is an all-rounder at Normal skill. The difficulty and style controls change both opponents. Use the singles controls, including **Space** for Hit and **K** for a short serve. Leave a serve meant for Player 3 alone. After the serve you can intercept any legal return.
+Choose **Quick Match → Single player → Doubles**. You are Player 1. Your partner, Player 3, is an all-rounder at Normal skill. The difficulty and style controls change both opponents. Use the singles controls, including **Space** for Hit and **K** for a short serve. Leave a serve meant for Player 3 alone. After the serve you can intercept any legal return.
 
 | When you… | Watch for… |
 | --- | --- |

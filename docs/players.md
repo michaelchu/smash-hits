@@ -8,7 +8,7 @@ Press **Tab** to switch between settings and cards. Use the arrow keys to move a
 
 Select a card and press **H**, or click its **L** or **R** label. Each slot remembers the chosen hand. Selecting a different athlete starts with that athlete’s natural hand. Default normally plays right-handed on the near team and left-handed on the far team. Changing hands preserves the athlete’s appearance and ratings. It changes the serve position, stroke side, footwork and racket animation.
 
-Use **Racket hand** in Training and World Tour player profiles, online setup and the doubles room. In World Tour, save your choice before the first result locks your player for the season. In online doubles, each human controls their own choice.
+Use **Racket hand** in Training player profiles, online setup and the doubles room. World Tour athletes use their natural racket hand. In online doubles, each human controls their own choice.
 
 The [card portraits](../src/presentation/court_portraits.gd) render the same 3D meshes and materials as the court. Each seat uses its match uniform, including the near-side swap when you play as the woman in Mixed Doubles. The menu renders the portraits once per roster or division change.
 
@@ -41,9 +41,9 @@ The AI uses the same profile motion settings as the simulated player. Style sets
 
 ## Saving and testing
 
-Lineups are saved per mode in settings. Men’s Doubles, each Mixed Doubles role, Women’s Doubles and Open remember separate selections. Training and World Tour have a **Player profile** row. The first recorded result in a Tour season locks the athlete until the next season. Maya fills the chosen rival's draw position. Default keeps the original seven opponents.
+Lineups are saved per mode in settings. Men’s Doubles, each Mixed Doubles role, Women’s Doubles and Open remember separate selections. Training has a **Player profile** row. [World Tour](progression.md) uses its own international singles and doubles rosters. Confirming the career locks your athlete and discipline for that save.
 
-Under **Play → Online multiplayer**, choose **Singles** or **LAN** to set your player and racket hand. In doubles, choose them in the room before readying up. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
+Under **Quick Match → Online multiplayer**, choose **Singles** or **LAN** to set your player and racket hand. In doubles, choose them in the room before readying up. Each network peer supplies their own profile. Both copies need the same roster order, tuning and game version. Stable profile IDs are assigned in [roster.gd](../src/players/roster.gd). Append new entries without renumbering existing entries.
 
 The [lineup selector](../src/players/selection.gd) filters both local and online choices. Online mixed doubles uses the same seat order as the local mixed lineup with a man in seat 0. Default can occupy multiple seats. After changing the roster or mixed eligibility, run `godot --headless --script tools/relay/generate_roster.gd` from the project root and commit the generated Go seat masks with the roster. The profile tests check the generated file against every profile and seat.
 

@@ -143,7 +143,22 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_ESCAPE)
 	_press(KEY_DOWN)
 	_press(KEY_ENTER)
-	check.call(app.menu.page == &"tour" and app.career.rank == 8, "Tour opens from the title")
+	check.call(app.menu.page == &"careers", "Fresh tour starts at career management")
+	for i in 7:
+		_press(KEY_ENTER)
+	check.call(
+		(
+			app.menu.page == &"tour"
+			and app.career.rank == 128
+			and app.career.expanded
+			and not app.menu.rows.any(
+				func(row: Game.Menu.Entry) -> bool: return row.id == &"players"
+			)
+		),
+		"Tour opens from the title"
+	)
+	_press(KEY_ENTER)
+	check.call(app.menu.page == &"preview", "Match preview before launch")
 	_press(KEY_ENTER)
 	check.call(
 		(
@@ -159,7 +174,10 @@ func run(check: Callable, root: Window) -> bool:
 	_press(KEY_V)
 	court._physics_process(DT)
 	check.call(
-		court.simulation.board.target == 11 and court.simulation.difficulty == 0,
+		(
+			court.simulation.board.target == 11
+			and court.simulation.difficulty == app._tour.fixture.difficulty
+		),
 		"Competition settings stay locked"
 	)
 	for point in 10:
@@ -180,6 +198,8 @@ func run(check: Callable, root: Window) -> bool:
 		"A completed fixture saves automatically once"
 	)
 	_press(KEY_SPACE)
+	check.call(app.menu.page == &"result", "Match report follows play")
+	_press(KEY_ENTER)
 	var saved := Game.Tour.new(27, app.career_path)
 	check.call(
 		(
@@ -190,6 +210,7 @@ func run(check: Callable, root: Window) -> bool:
 		),
 		"Reopen exactly the next event"
 	)
+	_press(KEY_ESCAPE)
 	_press(KEY_ESCAPE)
 	_press(KEY_UP)
 	_press(KEY_UP)
@@ -428,7 +449,11 @@ func _press(code: Key) -> void:
 func _save_retry(app: Game, check: Callable, temp: DirAccess) -> void:
 	# Simulate an unavailable save location and restore it for the retry.
 	app.career_path = temp.get_current_dir().path_join("season/tour.json")
+	temp.make_dir("season")
 	app._choose(&"tour", 1)
+	for i in 7:
+		_press(KEY_ENTER)
+	temp.rename("season", "offline")
 	app._choose(&"fixture", 1)
 	for point in 10:
 		app.court.simulation.board.award(1)
@@ -448,7 +473,8 @@ func _save_retry(app: Game, check: Callable, temp: DirAccess) -> void:
 	_press(KEY_ESCAPE)
 	app._choose(&"home", 1)
 	check.call(app.menu.page == &"problem", "The pause menu preserves a failed save too")
-	temp.make_dir("season")
+	temp.rename("offline", "season")
+	_press(KEY_ENTER)
 	_press(KEY_ENTER)
 	var restored := Game.Tour.new(27, app.career_path)
 	check.call(

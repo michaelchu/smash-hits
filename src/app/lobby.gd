@@ -46,7 +46,7 @@ func show(focus := 0) -> void:
 	close()
 	code = ""
 	_four = false
-	menu.trail = "HOME   /   PLAY"
+	menu.trail = "HOME   /   QUICK MATCH"
 	var items: Array[Menu.Entry] = [
 		Menu.Entry.new(&"online_singles", "Singles", "2 players"),
 		Menu.Entry.new(&"online_doubles", "Doubles", "2–4 players")

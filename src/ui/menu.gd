@@ -3,6 +3,7 @@ extends "res://src/ui/canvas.gd"
 signal chosen(action: StringName, amount: int)
 signal focused
 
+const TourPanel := preload("res://src/ui/tour_panel.gd")
 const Cards := preload("res://src/ui/court_cards.gd")
 const Help := preload("res://src/ui/how_to_play.gd")
 const RoomCard := preload("res://src/ui/room_card.gd")
@@ -19,6 +20,7 @@ class Entry:
 	var value: String
 	var hint: String
 	var adjustable: bool
+	var flag := ""
 	var editable := false
 	var disabled := false
 	var warning := ""
@@ -31,6 +33,7 @@ class Entry:
 		adjustable = cycle
 
 
+var tour_panel: TourPanel
 var room: RoomCard
 var browser := OS.has_feature("web")
 var touch := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
@@ -93,6 +96,7 @@ func show_page(
 	if page != id:
 		_arrival = 0.0
 	cards = Cards.new()
+	tour_panel = null
 	page = id
 	heading = title
 	subtitle = note
@@ -104,6 +108,8 @@ func show_page(
 
 
 func _process(delta: float) -> void:
+	if visible and tour_panel and tour_panel.advance(delta):
+		queue_redraw()
 	if visible and _arrival < 1.0:
 		_arrival = minf(1.0, _arrival + delta * 6.5)
 		queue_redraw()
@@ -118,7 +124,7 @@ func _spacing() -> float:
 func _row_y() -> float:
 	if page == &"pairing" and paired_count >= 0:
 		return FIRST + 212
-	if page == &"players":
+	if page in [&"players", &"international", &"partnerships"]:
 		return 480.0
 	return FIRST + (details.size() * 42.0 + 23.0 if not details.is_empty() else 0.0)
 
@@ -153,6 +159,19 @@ func cancel_requested(event: InputEvent) -> bool:
 	)
 
 
+func _scroll_list(event: InputEvent) -> bool:
+	if (
+		event is InputEventMouseButton
+		and event.pressed
+		and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	):
+		for row in rows:
+			if row.id == &"list_page":
+				chosen.emit(row.id, 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+				return true
+	return false
+
+
 func handle(event: InputEvent) -> void:
 	# Use the same hit regions for taps, cards and clicks. Web mouse emulation
 	# is disabled so one tap cannot activate a row on the next page too.
@@ -169,7 +188,12 @@ func handle(event: InputEvent) -> void:
 
 
 func _handle_menu_input(event: InputEvent) -> void:
-	if not visible or rows.is_empty() or (not cards.ids.is_empty() and _card_input(event)):
+	if (
+		not visible
+		or rows.is_empty()
+		or _scroll_list(event)
+		or (not cards.ids.is_empty() and _card_input(event))
+	):
 		return
 	if event is InputEventMouse:
 		var at: Vector2 = event.position
@@ -237,10 +261,12 @@ func _draw() -> void:
 		label(trail, 300, 67, 15, MINT, bold)
 		if not cards.ids.is_empty():
 			cards.draw(self)
-		label(heading, LEFT, 144, 45, PAPER, italic)
+		label(heading, LEFT, 144, TourPanel.fit(self, heading, 720, 45, italic), PAPER, italic)
 	label(subtitle, LEFT + 2, 182, 18, SOFT)
-	if page == &"players":
+	if page in [&"players", &"international", &"partnerships"]:
 		_ratings()
+	if tour_panel:
+		tour_panel.draw(self, selected)
 	if page == &"four" and room:
 		room.draw(self)
 	if page == &"pairing" and paired_count >= 0:
@@ -257,7 +283,11 @@ func _draw() -> void:
 			label(data[1], LEFT + column, y + 26, 17, PAPER)
 		else:
 			var mine := entry.contains("You")
-			label(entry, LEFT + 3, y + 26, 18, MINT if mine else PAPER, bold if mine else regular)
+			var font := bold if mine else regular
+			var px := 18
+			while px > 12 and measure(entry, px, font) > WIDTH:
+				px -= 1
+			label(entry, LEFT + 3, y + 26, px, MINT if mine else PAPER, font)
 		block(LEFT, y + 39, WIDTH, 1, Color(LINE, 0.6))
 		y += 42
 	for i in rows.size():
@@ -410,8 +440,18 @@ func _row(entry: Entry, y: float, active: bool) -> void:
 		)
 	else:
 		block(left + 14, y + _spacing() - 3, WIDTH - 29, 1, Color(LINE, 0.63))
-	label(entry.title, left + 25, y + 36, 23, fg, bold)
 	var value := entry.value + ("_" if active and entry.editable else "")
+	var offset := 25 if entry.flag.is_empty() else 62
+	TourPanel.flag(self, entry.flag, left + 17, y + 15)
+	var width := WIDTH - offset - 80 - measure(value, 17, bold)
+	label(
+		entry.title,
+		left + offset,
+		y + 36,
+		TourPanel.fit(self, entry.title, width, 23, bold),
+		fg,
+		bold
+	)
 	if value != "":
 		var w := measure(value, 17, bold)
 		label(value, right - w - 48, y + 34, 17, accent, bold)
@@ -431,7 +471,14 @@ func _chevron(x: float, y: float, side: float, color: Color) -> void:
 func _ratings() -> void:
 	var athlete := Roster.player(athlete_id)
 	block(LEFT, 205, WIDTH, 260, Color(INK, 0.86))
-	label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
+	if page in [&"international", &"partnerships"]:
+		TourPanel.flag(self, athlete.association, LEFT + 20, 217)
+		var detail := "POTENTIAL   %d" % athlete.potential
+		if page == &"partnerships":
+			detail = "CHEMISTRY   %d%%" % Roster.Teams.chemistry(athlete_id)
+		label(detail, LEFT + 80, 237, 17, SOFT, bold)
+	else:
+		label("ATTRIBUTES", LEFT + 18, 237, 14, SOFT, bold)
 	label("OVR   %d" % athlete.overall(), LEFT + 365, 237, 17, MINT, bold)
 	for i in athlete.ratings.size():
 		var y := 264 + i * 26

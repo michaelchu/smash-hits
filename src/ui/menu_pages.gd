@@ -3,7 +3,6 @@ extends RefCounted
 const Menu := preload("res://src/ui/menu.gd")
 const Options := preload("res://src/app/options.gd")
 const Tactics := preload("res://src/controllers/tactics.gd")
-const Tour := preload("res://src/progression/tour.gd")
 const Training := preload("res://src/progression/training.gd")
 const FORMATS := ["Classic 21", "Fifteen", "Quick 11"]
 const FORMAT_TIPS := [
@@ -29,9 +28,9 @@ const DRILL_TIPS := [
 
 static func home(menu: Menu, selection: int) -> void:
 	var items: Array[Menu.Entry] = [
-		Menu.Entry.new(&"play", "Play", "Solo / Local / Online"),
+		Menu.Entry.new(&"play", "Quick Match", "Solo / Local / Online"),
 		Menu.Entry.new(&"practice", "Practice", "Free rally / Drills"),
-		Menu.Entry.new(&"tour", "World Tour"),
+		Menu.Entry.new(&"tour", "World Tour", "Career / Rankings"),
 		Menu.Entry.new(&"settings", "Settings"),
 		Menu.Entry.new(&"help", "How to play"),
 	]
@@ -46,11 +45,11 @@ static func branch(menu: Menu, page: StringName, focus := 0) -> void:
 	var items: Array[Menu.Entry] = []
 	var title := "Single player"
 	var note := "Choose a match against the CPU."
-	menu.trail = "HOME   /   PLAY"
+	menu.trail = "HOME   /   QUICK MATCH"
 	match page:
 		&"play":
 			menu.trail = "HOME"
-			title = "Play"
+			title = "Quick Match"
 			note = "Who’s playing?"
 			items.assign(
 				[
@@ -277,48 +276,4 @@ static func training(menu: Menu, speed_index := 0, selection := 0, id := 0) -> v
 		rows,
 		PackedStringArray(),
 		selection
-	)
-
-
-static func tour(menu: Menu, career: Tour) -> void:
-	var note := (
-		"Season %d     /     Rank %d     /     %d pts" % [career.season, career.rank, career.points]
-	)
-	var next := career.next_match()
-	var first := Menu.Entry.new(&"season", "New season")
-	if next:
-		first = Menu.Entry.new(&"fixture", "Play " + next.opponent, FORMATS[next.mode])
-	var summary := career.last_result
-	if summary == "":
-		summary = "Results save after each match."
-	var draw := PackedStringArray([career.round_name + "|" + summary])
-	if next:
-		draw.append(
-			"Opponent|" + Tactics.STYLES[next.style] + "   /   " + Tactics.LEVELS[next.difficulty]
-		)
-	else:
-		draw.append(
-			(
-				"Titles|%d     •     %d wins     •     %d losses"
-				% [career.titles, career.wins, career.losses]
-			)
-		)
-	var items: Array[Menu.Entry] = [
-		first, Menu.Entry.new(&"bracket", "Draw"), Menu.Entry.new(&"standings", "Standings")
-	]
-	var who := Tour.Roster.player(career.athlete).title
-	if career.can_choose:
-		items.append(
-			Menu.Entry.new(
-				&"players",
-				"Player profile",
-				who,
-				"Your first result sets your player for the season."
-			)
-		)
-	else:
-		draw.append("Player|" + who)
-	items.append(Menu.Entry.new(&"back", "Back"))
-	menu.show_page(
-		&"tour", "World tour" if career.complete else career.event_name, note, items, draw
 	)

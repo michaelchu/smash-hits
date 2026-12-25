@@ -45,8 +45,8 @@ func _ready() -> void:
 	add_child(menu)
 	menu.chosen.connect(_choose)
 	_tour.launch.connect(_launch.bind(&"tour"))
-	_tour.show_tour.connect(_show_tour)
-	_tour.result_checked.connect(_return_to_tour)
+	_tour.portrait.connect(func(id: int) -> void: _portrait.select_player(false, id))
+	_tour.leave.connect(_home)
 	court.match_finished.connect(_finish)
 	court.disconnected.connect(_disconnected)
 	_apply_settings()
@@ -65,7 +65,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if _on_title:
-		_portrait.animate(dt, menu.page != &"four" and menu.cards.ids.is_empty())
+		var show_player := menu.page != &"four" and menu.cards.ids.is_empty()
+		_portrait.animate(dt, show_player and menu.tour_panel == null)
 
 
 func _notification(what: int) -> void:
@@ -101,6 +102,9 @@ func _physics_process(dt: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if menu.visible:
+		if _tour.active and _tour.input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if not lobby.type_field(event):
 			menu.handle(event)
 		get_viewport().set_input_as_handled()
@@ -143,6 +147,7 @@ func _playing(active: bool) -> void:
 
 
 func _home() -> void:
+	_tour.active = false
 	Pairing.close(court)
 	lobby.close()
 	court.link = null
@@ -214,21 +219,14 @@ func _profiles(id: StringName, direction: int) -> void:
 	if id == &"players":
 		pick.origin = menu.page
 		pick.draft = pick.players(menu.page)
-		if pick.origin == &"tour":
-			pick.draft[0] = career.athlete
 	elif id == &"hand":
 		pick.draft[0] = Menu.Roster.toggle(pick.draft[0])
 	elif id in [&"back", &"confirm_players"]:
 		if id == &"confirm_players":
-			if pick.origin == &"tour":
-				career.select_player(pick.draft[0])
 			pick.saved[pick.origin] = pick.draft.duplicate()
 			_save_options()
 		_portrait.select_player(false)
-		if pick.origin == &"training":
-			_show_training()
-		else:
-			_show_tour()
+		_show_training()
 		return
 	else:
 		pick.draft[0] = Options.Selection.next_profile(pick.origin, pick.draft, 0, direction)
@@ -261,6 +259,10 @@ func _change_card(direction: int, hand: bool) -> void:
 
 
 func _choose(id: StringName, direction: int) -> void:
+	if _tour.active:
+		court.sound.ui(id != &"back")
+		_tour.choose(id, direction)
+		return
 	if id == &"players" or menu.page == &"players":
 		_profiles(id, direction)
 		return
@@ -374,8 +376,11 @@ func _choose(id: StringName, direction: int) -> void:
 				options.lineup(&"training")
 			)
 			_launch(game, &"training", Training.new(game, menu.selected, _practice_speed))
-		&"tour", &"fixture", &"season", &"standings", &"bracket", &"retry":
-			_tour.choose(id, career_path, options, court.simulation.board.winner)
+		&"tour":
+			_tour.open(career_path)
+		&"retry":
+			_tour.finish(court.simulation.board.winner, court.simulation)
+			_return_to_tour()
 
 
 func _back() -> void:
@@ -391,8 +396,6 @@ func _back() -> void:
 		&"singles", &"doubles":
 			_portrait.select_player(false)
 			Pages.branch(menu, &"free" if _free else &"solo", int(menu.page == &"doubles"))
-		&"standings", &"bracket":
-			_show_tour()
 		_:
 			if _on_title:
 				_home()
@@ -430,16 +433,11 @@ func _show_training(selection := 0) -> void:
 	Pages.training(menu, _practice_speed, selection, id)
 
 
-func _show_tour() -> void:
-	_portrait.select_player(false, career.athlete)
-	Pages.tour(menu, career)
-
-
 func _finish(winner: int) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.get_interface("window").SMASH_FINISHED = true
 	if mode == &"tour":
-		_tour.finish(winner)
+		_tour.finish(winner, court.simulation)
 
 
 func _unsaved_result() -> bool:
@@ -452,4 +450,4 @@ func _return_to_tour() -> void:
 		_tour.save_problem()
 		return
 	_home()
-	_show_tour()
+	_tour.report()

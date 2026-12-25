@@ -1,6 +1,6 @@
 # Smash Hits
 
-A 3D badminton game for singles and doubles. Play against the computer, invite friends to a private match, or compete across three World Tour tournaments.
+A 3D badminton game for singles and doubles. Play against the computer, invite friends to a private match, or compete on the international World Tour.
 
 **[Play Smash Hits](https://smash-hits.fly.dev/)** · [Release notes](CHANGELOG.md) · [Multiplayer guide](docs/network.md)
 
@@ -20,14 +20,14 @@ Whether you're picking up a racket for the first time or chasing a World Tour ch
 
 - **[Singles](docs/opponents.md#singles)** — Choose from five opponent styles, three difficulty levels and three [scoring formats](docs/rules.md). On Normal and Hard, opponents adapt to your shot patterns during the match.
 - **[Doubles](docs/doubles.md)** — Play in the Men’s, Women’s, Mixed or Open division. Computer partners cover the net when you attack from the back and move alongside you to defend.
-- **[World Tour](docs/progression.md)** — Enter the Harbor Open, Orchard Cup and Summit Masters. Results and standings save after each match so you can resume your season.
+- **[World Tour](docs/progression.md)** — Plan an 18-event season, defend ranking points and qualify for the World Tour Finals. Choose one of five disciplines, scout opponents and track results across seasons in five independent save slots.
 - **[Practice](docs/training.md)** — Rally freely or work on clears, drops, smashes, footwork and dives. Each drill includes eight feeds at your choice of full, 75% or half speed.
 
 ## Playing with friends
 
 **Local multiplayer** supports two players on a shared keyboard. Play against each other or team up in doubles. The Mac app also supports [two separate keyboards](docs/network.md#two-keyboards-on-mac).
 
-**Online multiplayer** supports private rooms for two to four players. Choose **Play → Online multiplayer**, select singles or doubles, then create a room and select **Copy invite link**. Friends can open the link to join directly. In doubles, computer players fill any open seats.
+**Online multiplayer** supports private rooms for two to four players. Choose **Quick Match → Online multiplayer**, select singles or doubles, then create a room and select **Copy invite link**. Friends can open the link to join directly. In doubles, computer players fill any open seats.
 
 ## Project documentation
 

@@ -7,7 +7,9 @@ const Tour := preload("res://src/progression/tour.gd")
 
 func run(check: Callable, _root: Window) -> bool:
 	_draw(check)
-	for route in 64:
+	_large_draws(check)
+	_circuit(check)
+	for route in 343:
 		check.call(
 			_play_season(route), "Knockout route %d advances, eliminates and awards once" % route
 		)
@@ -26,21 +28,21 @@ func run(check: Callable, _root: Window) -> bool:
 
 
 func _draw(check: Callable) -> void:
-	var tour := Tour.new(27)
+	var tour := Tour.new(27, "", 7)
 	var opener := tour.next_match()
 	check.call(
-		tour.rank == 8 and tour.points == 0 and opener.difficulty == Tactics.Difficulty.EASY,
-		"An unranked newcomer faces a local opponent"
+		tour.rank == 64 and tour.points == 0 and tour.expanded,
+		"New seasons start with international singles"
 	)
 	check.call(
 		(
-			tour.bracket_lines() == Tour.new(27).bracket_lines()
-			and tour.bracket_lines() != Tour.new(71).bracket_lines()
+			tour.bracket_lines() == Tour.new(27, "", 7).bracket_lines()
+			and tour.bracket_lines() != Tour.new(71, "", 7).bracket_lines()
 		),
 		"A seed reproduces the draw"
 	)
 	check.call(
-		tour.bracket_lines().size() == 7 and tour.standings().size() == 8,
+		tour.bracket_lines().size() == 63 and tour.standings().size() == 64,
 		"Display the entire draw and ranking"
 	)
 	check.call(
@@ -54,46 +56,48 @@ func _draw(check: Callable) -> void:
 	var rival := opener.opponent
 	opener.opponent = "Changed"
 	check.call(tour.next_match().opponent == rival, "The menu receives a fixture snapshot")
-	var draw := tour.bracket_lines()
+	var draw := tour.round_lines(0, 0)
+	var match_index := 0
+	while not draw[match_index].contains("You"):
+		match_index += 1
 	tour.record_result(opener.seed_value, 0)
 	var next := tour.next_match()
 	check.call(
 		(
-			draw[0].contains(next.opponent)
-			and tour.bracket_lines()[4].contains("You")
-			and tour.bracket_lines()[4].contains(next.opponent)
+			draw[match_index ^ 1].contains(next.opponent)
+			and tour.round_lines(0, 1)[match_index >> 1].contains("You")
 		),
-		"The adjacent winner reaches your semifinal"
+		"Adjacent winner advances"
 	)
 	check.call(
-		tour.record_result(opener.seed_value, 0) != OK and tour.wins == 1 and tour.points == 10,
+		tour.record_result(opener.seed_value, 0) != OK and tour.wins == 1 and tour.points == 2,
 		"A duplicate result cannot award a second round"
 	)
 
 
-# Each two-bit digit is one event's number of victories (0–3). This covers
+# Each base-seven digit is one event's number of victories (0–6). This covers
 # every possible path through the three draws, with different initial seeds.
 func _play_season(route: int) -> bool:
-	var tour := Tour.new(route)
+	var tour := Tour.new(route, "", 7)
 	var wins := 0
 	var titles := 0
 	var points := 0
 	var seeds := {}
 	for event in 3:
-		var victories := (route >> (2 * event)) & 3
+		var victories := floori(route / pow(7, event)) % 7
 		var rivals := {}
-		for stage in mini(victories + 1, 3):
+		for stage in mini(victories + 1, 6):
 			var fixture := tour.next_match()
 			if (
 				fixture == null
 				or tour.event_index != event
-				or tour.round_name != Tour.ROUNDS[stage]
+				or tour.round_name != Tour.Model.ROUNDS[stage]
 			):
 				return false
 			if rivals.has(fixture.opponent) or seeds.has(fixture.seed_value):
 				return false
 			var expected := (
-				Board.Format.FIFTEEN if event == 2 and stage == 2 else Board.Format.QUICK
+				Board.Format.FIFTEEN if event == 2 and stage == 5 else Board.Format.QUICK
 			)
 			if fixture.mode != expected:
 				return false
@@ -102,8 +106,8 @@ func _play_season(route: int) -> bool:
 			if tour.record_result(fixture.seed_value, int(stage == victories)) != OK:
 				return false
 		wins += victories
-		titles += int(victories == 3)
-		points += [0, 10, 30, 70][victories]
+		titles += int(victories == 6)
+		points += [0, 2, 6, 12, 22, 42, 82][victories]
 		if (
 			tour.wins != wins
 			or tour.losses != event + 1 - titles
@@ -116,7 +120,7 @@ func _play_season(route: int) -> bool:
 		tour.complete
 		and tour.next_match() == null
 		and tour.record_result(0, 0) != OK
-		and tour.bracket_lines()[6].contains("beat")
+		and not tour.bracket_lines()[62].contains("TBD")
 		and (titles != 3 or tour.rank == 1)
 	)
 
@@ -146,12 +150,12 @@ func _snapshot(tour: Tour) -> Array:
 
 
 func _resume(check: Callable, path: String) -> void:
-	var tour := Tour.new(49, path)
+	var tour := Tour.new(49, path, 7)
 	check.call(
 		tour.restore() == ERR_FILE_NOT_FOUND and not FileAccess.file_exists(path),
 		"Starting a new tour does not create a save"
 	)
-	for side: int in [0, 1, 0, 0, 0, 0, 0, 0]:
+	for side: int in [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]:
 		var current := tour.next_match()
 		check.call(
 			tour.record_result(current.seed_value, side) == OK, "Persist result before advancing"
@@ -191,6 +195,16 @@ func _resume(check: Callable, path: String) -> void:
 			and next.points == 170
 		),
 		"Version one reopens at the same season final"
+	)
+	check.call(
+		(
+			next.record_result(35, 0) == OK
+			and next.next_season() == OK
+			and next.expanded
+			and next.restore() == OK
+			and next.expanded
+		),
+		"Original career upgrades after its last final"
 	)
 
 
@@ -290,3 +304,164 @@ func _corrupt(check: Callable, path: String) -> void:
 			),
 			"Invalid progress must remain untouched"
 		)
+
+
+func _large_draws(check: Callable) -> void:
+	var temp := DirAccess.create_temp("expanded-draws")
+	var entrants := [Tour.Roster.World.choice(0), Tour.Roster.World.choice(128)]
+	for event in 3:
+		entrants.append(Tour.Teams.choice(event, 63, 1))
+	for id: int in entrants:
+		var path := temp.get_current_dir().path_join("%d.json" % id)
+		var tour := Tour.new(123, path, 7)
+		check.call(
+			(
+				tour.select_player(id)
+				and tour.standings().size() == 64
+				and tour.bracket_lines().size() == 63
+			),
+			"Full international draw"
+		)
+		var seen := {}
+		for stage in 6:
+			var fixture := tour.next_match()
+			check.call(
+				tour.round_name == Tour.Model.ROUNDS[stage] and not seen.has(fixture.athlete_id),
+				"Unique rivals in all rounds"
+			)
+			seen[fixture.athlete_id] = true
+			check.call(
+				tour.record_result(fixture.seed_value, 0) == OK, "Advance through 64 entries"
+			)
+		check.call(
+			tour.titles == 1 and tour.points == 82 and tour.rank == 1, "First title and points"
+		)
+		for event in 2:
+			tour.record_result(tour.next_match().seed_value, 1)
+		var replay := Tour.new(27, path)
+		check.call(
+			(
+				replay.restore() == OK
+				and replay.complete
+				and replay.standings() == tour.standings()
+				and replay.bracket_lines() == tour.bracket_lines()
+			),
+			"Deterministic tournament replay"
+		)
+		for event in 3:
+			check.call(
+				(
+					replay.round_lines(event, 0) == tour.round_lines(event, 0)
+					and tour.round_lines(event, 0).size() == 32
+				),
+				"Historical results"
+			)
+		check.call(
+			(
+				tour.round_lines(2, 5)[0].contains(", ")
+				and not " ".join(tour.bracket_lines()).contains("TBD")
+			),
+			"AI plays the deciding event final to two games"
+		)
+		check.call(
+			tour.next_season() == OK and tour.expanded and tour.previous_draws.is_empty(),
+			"New season resets results"
+		)
+	_legacy_draw(check, temp.get_current_dir().path_join("old.json"))
+
+
+func _legacy_draw(check: Callable, path: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"version":5,"seed":27,"season":1,"results":"WW","athlete":20000}')
+	file.close()
+	var tour := Tour.new(27, path)
+	check.call(
+		tour.restore() == OK and tour.round_name == "Final" and tour.standings().size() == 8,
+		"Legacy season preserves original draw"
+	)
+	for i in 3:
+		tour.record_result(tour.next_match().seed_value, 1)
+	var saved := Tour.new(27, path)
+	check.call(
+		saved.restore() == OK and saved.complete and saved.next_season() == OK and saved.expanded,
+		"Upgrade between seasons"
+	)
+
+
+func _circuit(check: Callable) -> void:
+	var temp := DirAccess.create_temp("tour-circuit")
+	var choices: Array[int] = [Tour.Roster.World.choice(0), Tour.Roster.World.choice(200)]
+	for i in 3:
+		choices.append(Tour.Teams.choice(i, 10, 1))
+	for id in choices:
+		var path := temp.get_current_dir().path_join(str(id))
+		var tour := Tour.new(29, path)
+		check.call(tour.create(id) == OK and tour.event_count == 18, "Annual calendar")
+		var size := 64 if Tour.Teams.valid(id) else 128
+		check.call(tour.rank == size and tour.eligible, "Full division standings and open entry")
+		var prizes: Array[int] = []
+		for event in tour.event_count:
+			check.call(tour.event_index == event and tour.eligible, "Title holder qualifies")
+			if not tour.eligible:
+				return
+			if event == Tour.Circuit.FINAL:
+				_check_finals(check, tour)
+			for stage in tour.round_count(event):
+				var match_data := tour.next_match()
+				check.call(
+					tour.record_result(match_data.seed_value, 0) == OK, "Record circuit fixture"
+				)
+				if stage == 0:
+					check.call(tour.skip_event() != OK, "Cannot withdraw after a win")
+			prizes.append(Tour.Circuit.award(event, 0))
+		prizes.sort()
+		var expected := 0
+		for i in 10:
+			expected += prizes[-1 - i]
+		check.call(
+			tour.complete and tour.titles == 18 and tour.points == expected,
+			"Only best ten results count"
+		)
+		var final_table := tour.ranked_points()
+		var saved := Tour.new(0, path)
+		check.call(
+			saved.restore() == OK and saved.ranked_points() == final_table,
+			"Restore circuit standings"
+		)
+		check.call(
+			(
+				saved.next_season() == OK
+				and saved.ranked_points() == final_table
+				and saved.circuit.race[0] == 0
+			),
+			"Carry world points, reset race"
+		)
+		for event in saved.event_count:
+			check.call(saved.skip_event() == OK, "Simulate entire event")
+		check.call(
+			(
+				saved.complete
+				and saved.points == 0
+				and saved.losses == 0
+				and saved.finishes.has("Not qualified")
+			),
+			"Skipped results expire without losses"
+		)
+		check.call(
+			(
+				tour.restore() == OK
+				and tour.ranked_points() == saved.ranked_points()
+				and tour.champions == saved.champions
+			),
+			"Rebuild skipped events and title holders"
+		)
+
+
+func _check_finals(check: Callable, tour: Tour) -> void:
+	var counts: Dictionary = {}
+	var finalists := tour.circuit.qualifiers
+	check.call(finalists.size() == 8 and tour.bracket_lines().size() == 7, "Eight Finals entries")
+	for slot in finalists:
+		var code := Tour.Roster.player(tour._field[slot]).association
+		counts[code] = counts.get(code, 0) + 1
+		check.call(counts[code] <= 2, "Finals association cap")

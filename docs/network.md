@@ -2,7 +2,7 @@
 
 ## Online singles
 
-Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each computer. Keep the game in the foreground. Choose **Play → Online multiplayer → Singles**. You can change your player and racket hand here before creating or joining a room.
+Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each computer. Keep the game in the foreground. Choose **Quick Match → Online multiplayer → Singles**. You can change your player and racket hand here before creating or joining a room.
 
 1. The host selects **Create room**, chooses the format and confirms. Select **Copy invite link** and send it privately to one friend. Anyone with the code can take the guest slot. Empty rooms expire after five minutes.
 2. The guest opens the link to start the game and join automatically with their saved player. Alternatively, select **Join room**, type the six-character code and press **Enter** or click **Connect**. Each slot accepts a letter or digit except I, O, 1 and 0. Connect becomes available when all six slots are filled. If the relay cannot find the room, the form shows “Invalid room code” in red with the rejected code and clears the slots for another attempt. The host is Player 1 and serves first. The guest is Player 2. Each sees their own athlete at the bottom. Both use W to move toward the net or aim deep, D to move or aim right, and Space to serve or hit.
@@ -14,7 +14,7 @@ The [relay](../tools/relay/main.go) pairs two sockets using CREATE and JOIN. ROO
 
 ## Online doubles
 
-Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each device. Keep each game visible and use the same release on all devices. Go to **Play → Online multiplayer → Doubles**. One person selects **Create room** and uses **Copy invite link** to invite friends privately. Open the link to enter the doubles lobby directly, or use **Join room** with the six-character code. Anyone with the code can take an open seat during setup.
+Open [Smash Hits](https://smash-hits.fly.dev/) in a desktop browser on each device. Keep each game visible and use the same release on all devices. Go to **Quick Match → Online multiplayer → Doubles**. One person selects **Create room** and uses **Copy invite link** to invite friends privately. Open the link to enter the doubles lobby directly, or use **Join room** with the six-character code. Anyone with the code can take an open seat during setup.
 
 | Players | Setup |
 | --- | --- |
@@ -42,7 +42,7 @@ The [Go relay](../tools/relay/doubles.go) accepts up to 64 doubles rooms. Setup 
 
 ## Local doubles
 
-Choose **Play → Local multiplayer**. Select **Doubles together** for two humans on the near team against two CPUs. Select **Doubles versus** for a human and CPU on each side. Player 1 starts near and serves first. The HUD marks both humans as P1 and P2.
+Choose **Quick Match → Local multiplayer**. Select **Doubles together** for two humans on the near team against two CPUs. Select **Doubles versus** for a human and CPU on each side. Player 1 starts near and serves first. The HUD marks both humans as P1 and P2.
 
 Edit any [court card](players.md) or use the arrows on a keyboard row to choose a human athlete. Local picks save separately for singles and each doubles division. Together and Versus share those picks, keeping Player 2 on the correct team. **Swap controls** exchanges the two keyboard assignments for the session. When pairing separate keyboards, press Space on Keyboard 1 first, then Keyboard 2. Check both assignments before starting.
 
@@ -50,7 +50,7 @@ Directions follow the screen. When playing together both players aim deep toward
 
 ## Two keyboards on Mac
 
-Connect the Bluetooth keyboard to the Mac first. Choose **Play → Local multiplayer**, choose a mode, switch **Controls** to **Two keyboards**, select the format and choose **Pair keyboards**. Press **Space** on each keyboard in the order shown. When both players show **Ready**, click **Start match** or press **Enter**. Press Space again to serve.
+Connect the Bluetooth keyboard to the Mac first. Choose **Quick Match → Local multiplayer**, choose a mode, switch **Controls** to **Two keyboards**, select the format and choose **Pair keyboards**. Press **Space** on each keyboard in the order shown. When both players show **Ready**, click **Start match** or press **Enter**. Press Space again to serve.
 
 Either Shift key slows only the player using that keyboard. Both players use **WASD** to move and aim, **Space** to serve or hit, **K** to serve short and **J K L I O** for clear, drop, smash, drive and slice. Directions follow the screen, so near players approach the net with W and far players with S. Use Esc for pause, restart and replay.
 
@@ -58,7 +58,7 @@ If macOS asks, allow the requesting app under **System Settings → Privacy & Se
 
 ## Share a keyboard
 
-Choose **Play → Local multiplayer → Singles**, select a format and start the match. Both players move in screen directions. Each player's stamina appears under their name. The serving player has a dot next to their score. Press **Esc** for replay, controls, settings or a restart. Switching away pauses a shared match.
+Choose **Quick Match → Local multiplayer → Singles**, select a format and start the match. Both players move in screen directions. Each player's stamina appears under their name. The serving player has a dot next to their score. Press **Esc** for replay, controls, settings or a restart. Switching away pauses a shared match.
 
 | Action | Player 1, near | Player 2, far |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ For quick taps, hold the movement keys toward the target until contact. For exam
 
 ## Host and join on a private LAN
 
-On the first Mac, choose **Play → Online multiplayer → LAN → Host a match**, select the address and format, then **Start hosting**. On the other Mac, choose **Join a match**, type the displayed address, press Enter to select **Connect**, then Enter to connect. Each player uses the [standard controls](../README.md). Esc opens a disconnect menu while the match continues. Replay and restart are unavailable during a network match.
+On the first Mac, choose **Quick Match → Online multiplayer → LAN → Host a match**, select the address and format, then **Start hosting**. On the other Mac, choose **Join a match**, type the displayed address, press Enter to select **Connect**, then Enter to connect. Each player uses the [standard controls](../README.md). Esc opens a disconnect menu while the match continues. Replay and restart are unavailable during a network match.
 
 Use the same game build on both sides. The host plays the near side and chooses the singles format. The guest plays the far side. Both see the same court, so W moves toward the back of the screen and D moves right for both players. During a swing, the host aims deep with W and the guest aims deep with S. After the result, either player can start a rematch.
 

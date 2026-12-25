@@ -72,6 +72,9 @@ func _init(
 		# attempts more stretched interceptions. Keep the same help for all seats.
 		if _coverage:
 			stats.precision *= config.doubles_error_ratio
+			if Roster.Teams.valid(index) and Roster.slot(ids, id ^ 2) == (index ^ 1):
+				var cohesion := (Roster.Teams.chemistry(index) - 80) / 20.0
+				stats.precision *= 1.0 - config.chemistry_error_range * cohesion
 		var speed := stats.motion.human_speed if controlled else stats.motion.cpu_speed
 		players.append(Footwork.new(config, 1.0 if Seats.team_of(id) == 0 else -1.0, speed, stats))
 		players[id].human_controlled = controlled
@@ -97,6 +100,14 @@ func _init(
 func net_specialist(team: int) -> int:
 	var first := players[team].stats.id
 	var second := players[team + 2].stats.id
+	if Roster.Teams.valid(first) and second == (first ^ 1):
+		var a := Roster.player(first)
+		var b := Roster.player(second)
+		if a.style != b.style:
+			if a.style == Tactics.Style.TECHNICIAN or b.style == Tactics.Style.ATTACKER:
+				return team
+			if b.style == Tactics.Style.TECHNICIAN or a.style == Tactics.Style.ATTACKER:
+				return team + 2
 	if first or second:
 		var edge := Roster.player(first).front_score() - Roster.player(second).front_score()
 		if edge != 0:
