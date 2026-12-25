@@ -1,6 +1,9 @@
 extends RefCounted
 
+const PANEL := Rect2(650, 92, 574, 630)
 const SWAP := Rect2(675, 646, 524, 54)
+# Tap width of the change arrows at each end of a selected card.
+const ARROW := 52.0
 const TOGGLE_HAND := 2
 const Canvas := preload("res://src/ui/canvas.gd")
 const Roster := preload("res://src/players/roster.gd")
@@ -16,6 +19,7 @@ var roles := PackedStringArray()
 var portraits: Portraits
 var seat := -1
 var editing := false
+var touch := false
 
 
 func bounds(index: int) -> Rect2:
@@ -78,7 +82,7 @@ func _click(at: Vector2) -> int:
 		if _hand_rect(i).has_point(at):
 			return TOGGLE_HAND
 		var dx := at.x - rect.get_center().x
-		if focused and absf(dx) > rect.size.x / 2 - 30:
+		if focused and absf(dx) > rect.size.x / 2 - ARROW:
 			return signi(int(dx))
 		return 0
 	seat = -1
@@ -87,13 +91,13 @@ func _click(at: Vector2) -> int:
 
 
 func draw(ui: Canvas, action: StringName, title: String, value: String, tip: String) -> void:
-	ui.block(650, 92, 574, 630, Canvas.PANEL)
+	ui.draw_rect(PANEL, Canvas.PANEL)
 	ui.block(650, 92, 574, 4, Canvas.MINT)
 	ui.label("Lineup", 676, 139, 28, Canvas.PAPER, ui.bold)
 	var hint := (
-		"Select a player   /   Tab"
+		("Tap a player to change" if touch else "Select a player   /   Tab")
 		if seat < 0
-		else ("Changing player" if editing else "Enter to edit")
+		else ("Changing player" if editing else ("Tap to edit" if touch else "Enter to edit"))
 	)
 	ui.label(hint, 1198 - ui.measure(hint, 16), 137, 16, Canvas.SOFT)
 	var split := local and roles[1].begins_with("P2")

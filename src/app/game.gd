@@ -12,6 +12,7 @@ const TitleStage := preload("res://src/presentation/title_stage.gd")
 const Options := preload("res://src/app/options.gd")
 const Pages := preload("res://src/ui/menu_pages.gd")
 const Menu := preload("res://src/ui/menu.gd")
+const Display := preload("res://src/ui/display.gd")
 const Training := preload("res://src/progression/training.gd")
 const Tour := preload("res://src/progression/tour.gd")
 const CourtScene := preload("res://scenes/matches/singles.tscn")
@@ -50,6 +51,9 @@ func _ready() -> void:
 	court.match_finished.connect(_finish)
 	court.disconnected.connect(_disconnected)
 	_apply_settings()
+	if OS.has_feature("web"):
+		get_window().size_changed.connect(_fit_display)
+		_fit_display()
 	# Compile the live court materials behind the splash. The title uses
 	# different lighting and otherwise defers this work to the first serve.
 	if DisplayServer.get_name() != "headless":
@@ -69,6 +73,18 @@ func _process(dt: float) -> void:
 			menu.page not in [&"four", &"training", &"locals"] and menu.cards.ids.is_empty()
 		)
 		_portrait.animate(dt, show_player and menu.tour_panel == null and menu.draw_view == null)
+
+
+func _fit_display() -> void:
+	var window := get_window()
+	window.scaling_3d_scale = Display.court_scale(window.size)
+	use_phone_layout(Display.is_phone())
+
+
+func use_phone_layout(phone: bool) -> void:
+	menu.phone = phone
+	_tour.use_phone_layout(phone)
+	court.view.use_phone_layout(phone)
 
 
 func _notification(what: int) -> void:
@@ -418,7 +434,9 @@ func _choose(id: StringName, direction: int) -> void:
 				Simulation.Lineup.Pair.OPEN,
 				options.lineup(&"training")
 			)
-			_launch(game, &"training", Training.new(game, menu.selected, _practice_speed))
+			var drill := Training.new(game, menu.selected, _practice_speed)
+			drill.touch = menu.touch
+			_launch(game, &"training", drill)
 		&"tour":
 			_tour.open(career_path)
 		&"retry":

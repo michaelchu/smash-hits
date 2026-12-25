@@ -206,7 +206,11 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   .court { font-size: 2.2cqw; }
 }
 @media (pointer: coarse) {
-  .touch { display: block; text-align: center; }
+  .touch { display: block; }
+  .touch dl { grid-template-columns: auto 1fr; margin: .8rem 0; }
+  .touch dt { font-weight: 700; }
+  .touch dd { text-align: left; }
+  .quick-start, .bindings, .tips { display: none; }
 }
 
 #install, #accept { color: var(--mint); }
@@ -331,6 +335,13 @@ dd { margin: 0; text-align: right; color: var(--muted); }
   }
   #hit span { position: absolute; top: 49%; font-size: 17px; }
   #hit small { position: absolute; top: 68%; font-size: 9px; letter-spacing: .04em; }
+  #hit em { position: absolute; font-size: 9px; font-style: normal; color: #a7d0dc; }
+  #hit .up { top: 8%; }
+  #hit .down { bottom: 8%; }
+  #hit.serving .up, #hit[data-pointer] small, #hit.aiming em { visibility: hidden; }
+  #hit[data-stroke="Smash"] span { color: var(--mint); }
+  #hit[data-stroke="Drop"] span, #hit[data-stroke="Short"] span { color: #ffc165; }
+  #hit[data-stroke="Clear"] span { color: #ff9d5c; }
   #hit::before {
     content: "";
     position: absolute;
@@ -390,4 +401,41 @@ dd { margin: 0; text-align: right; color: var(--muted); }
     font-size: .8rem;
   }
   #match-tools button:active { background: #ffc05d; color: var(--navy); }
+}
+
+/* Phones held sideways. The game enlarges its own menus on the same query. */
+@media (pointer: coarse) and (max-height: 500px) {
+  nav {
+    top: 8px;
+    bottom: auto;
+    right: 6px;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  nav { gap: 6px; background: none; }
+  nav button { min-width: 48px; min-height: 48px; justify-content: center; background: #071929dc; }
+  /* The label stays available to screen readers beside the icon. */
+  #install { font-size: 0; }
+  #install::before {
+    content: "";
+    width: 26px;
+    height: 26px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 20h16'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  #help svg { display: block; width: 26px; height: 26px; }
+  #help span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #offer { bottom: 8px; }
+  #pad #match-toggle { width: 52px; height: 52px; }
+  #match-toggle svg { width: 26px; height: 26px; }
+  #pad #match-actions button { width: 168px; min-height: 52px; font-size: 1rem; }
+  #hit span { font-size: 15px; }
+  #hit small { font-size: 8.5px; }
+  #hit em { font-size: 8.5px; }
 }

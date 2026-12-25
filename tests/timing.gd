@@ -91,6 +91,7 @@ func run(check: Callable, _root: Window) -> bool:
 			"Low return quality for " + action
 		)
 
+	_low_retry(check)
 	var short := Match.new()
 	short.config.max_launch_speed = 1.0
 	short.step(DT, Vector2.ZERO, 0, &"serve")
@@ -149,3 +150,28 @@ func _same_rally(shot: StringName, seed_value: int) -> bool:
 		if slow.waiting or returns == 4:
 			return returns > 0
 	return false
+
+
+## An early smash can expire before the shuttle arrives. Once it is within
+## reach, no hint may claim it is too low while the same key still returns it.
+func _low_retry(check: Callable) -> void:
+	for action: StringName in [&"smash", &"drive", &"slice"]:
+		var game := Match.new()
+		game.waiting = false
+		game.receiver = Match.HUMAN
+		game.bird = game.human + Vector3(0, 1.5, -2.7)
+		game.velocity = Vector3.BACK * 9
+		game.step(DT, Vector2.ZERO, 0, action)
+		var missed := false
+		for tick in 60:
+			game.step(DT, Vector2.ZERO, 0, &"")
+			missed = missed or not game.feedback.is_empty()
+			if game.human_feet.swing == &"" and game.reachable(game.human):
+				break
+		check.call(
+			missed and game.receiver == Match.HUMAN and game.reachable(game.human),
+			"An early %s expires before the shuttle arrives" % action
+		)
+		check.call(game.feedback.is_empty(), "No false height hint after an early %s" % action)
+		game.step(DT, Vector2.ZERO, 0, action)
+		check.call(game.receiver == Match.CPU, "The same key still returns a low %s" % action)

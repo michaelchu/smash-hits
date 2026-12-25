@@ -9,6 +9,7 @@ const Cards := preload("res://src/ui/court_cards.gd")
 const Preview := preload("res://src/ui/menu_preview.gd")
 const Help := preload("res://src/ui/how_to_play.gd")
 const RoomCard := preload("res://src/ui/room_card.gd")
+const PhoneLayout := preload("res://src/ui/phone_layout.gd")
 const Roster := preload("res://src/players/roster.gd")
 const Hall := preload("res://src/presentation/hall.gd")
 const VENUES := ["Court 01", "Harbor Open", "Summit Masters"]
@@ -17,6 +18,9 @@ const LEFT := 66.0
 const WIDTH := 468.0
 const FIRST := 218.0
 const ROW := 58.0
+const PHONE_FOOTER := 92.0
+# About 11 CSS pixels on a 390 pixel tall phone.
+const PHONE_TEXT := 22.0
 
 
 class Entry:
@@ -46,6 +50,11 @@ var tour_panel: TourPanel
 var room: RoomCard
 var browser := OS.has_feature("web")
 var touch := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
+var phone := false:
+	set(value):
+		phone = value
+		legible = PHONE_TEXT if phone else 0.0
+		queue_redraw()
 var athlete_id := 0
 var swapped_keys := false
 var partners := false
@@ -63,7 +72,6 @@ var details := PackedStringArray()
 var _photos: Dictionary[int, Texture2D] = {}
 var _portraits: Cards.Portraits
 var _veil := GradientTexture2D.new()
-var _arrival := 0.0
 
 
 func _ready() -> void:
@@ -110,8 +118,6 @@ func show_page(
 		guide.partners = partners if guide.shared else false
 	if id == &"training" and focus_index < 5:
 		drill_focus = focus_index
-	if page != id:
-		_arrival = 0.0
 	cards = Cards.new()
 	draw_view = null
 	tour_panel = null
@@ -127,9 +133,6 @@ func show_page(
 
 func _process(delta: float) -> void:
 	if visible and tour_panel and tour_panel.advance(delta):
-		queue_redraw()
-	if visible and _arrival < 1.0:
-		_arrival = minf(1.0, _arrival + delta * 6.5)
 		queue_redraw()
 
 
@@ -170,6 +173,39 @@ func _top(index: int) -> float:
 			if index >= 2:
 				extra = 22
 	return _row_y() + index * _spacing() + extra
+
+
+func _footer() -> float:
+	if not phone:
+		return 57.0
+	return PHONE_FOOTER if page == &"standings" else 0.0
+
+
+# The side panel each page draws, in the desktop coordinates.
+func _side_panel() -> Rect2:
+	if not cards.ids.is_empty():
+		return Cards.PANEL
+	if tour_panel:
+		return TourPanel.PANEL
+	if page in [&"training", &"locals"]:
+		return Preview.PANEL
+	return RoomCard.PANEL if page == &"four" and room else Rect2()
+
+
+func _phone_layout() -> PhoneLayout:
+	var ratings := page in [&"players", &"international", &"partnerships"]
+	var top := 205.0 if ratings else FIRST
+	var bottom := _top(rows.size() - 1) + _spacing()
+	# Reserve the tip line even when the selected row has none, so rows keep
+	# their size as the selection moves.
+	if not rows[0].warning.is_empty():
+		bottom += 44.0
+	elif cards.ids.is_empty() and page != &"training":
+		for row in rows:
+			if not row.hint.is_empty():
+				bottom += 38.0
+				break
+	return PhoneLayout.new(size, Rect2(LEFT, top, WIDTH, bottom - top), _side_panel(), _footer())
 
 
 func _select(index: int) -> void:
@@ -227,7 +263,7 @@ func handle(event: InputEvent) -> void:
 		if not event.pressed or event.canceled:
 			return
 		touch = true
-		if page == &"standings" and event.position.y >= size.y - 57:
+		if page == &"standings" and event.position.y >= size.y - _footer():
 			chosen.emit(&"list_page", -1 if event.position.x < size.x / 2 else 1)
 			return
 		var click := InputEventMouseButton.new()
@@ -235,10 +271,14 @@ func handle(event: InputEvent) -> void:
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = true
 		event = click
+	if phone and page != &"help" and not draw_view and not rows.is_empty():
+		event = _phone_layout().to_layout(event)
 	_dispatch(event)
 
 
 func _dispatch(event: InputEvent) -> void:
+	guide.phone = phone
+	guide.touch = touch
 	if visible and page == &"help" and guide.handle(event):
 		queue_redraw()
 		return
@@ -270,7 +310,8 @@ func _dispatch(event: InputEvent) -> void:
 			or event is InputEventJoypadMotion
 		):
 			return
-		var action := &"back" if cancel_requested(event) else draw_view.input(event)
+		draw_view.phone = phone
+		var action := &"back" if cancel_requested(event) else draw_view.input(event, size)
 		if action:
 			chosen.emit(action, 1)
 		queue_redraw()
@@ -324,7 +365,7 @@ func _pointer(event: InputEventMouse) -> void:
 			event is InputEventMouseButton
 			and event.pressed
 			and event.button_index == MOUSE_BUTTON_LEFT
-			and Help.BACK.has_point(at)
+			and guide.target(Help.BACK).has_point(at)
 		):
 			chosen.emit(&"back", 0)
 		return
@@ -386,44 +427,77 @@ func _draw() -> void:
 	if rows.is_empty():
 		return
 	if page == &"help":
+		guide.touch = touch
 		guide.draw(self, browser)
 		return
-	var fade := 1.0 - pow(1.0 - _arrival, 3.0)
 	draw_texture_rect(_veil, Rect2(Vector2.ZERO, size), false)
 	if draw_view:
+		draw_view.phone = phone
+		# The draw packs names into fixed boxes, so keep its own text sizes.
+		legible = 0.0
 		draw_view.draw(self)
+		legible = PHONE_TEXT if phone else 0.0
 		return
-	draw_set_transform(Vector2(-18.0 * (1.0 - fade), 0.0))
-	if page == &"home":
+	var layout := _phone_layout() if phone else null
+	if layout:
+		_phone_heading(layout)
+		use_layout(layout.panel)
+	elif page == &"home":
 		wordmark(LEFT, 139, 56)
 	else:
 		wordmark(LEFT, 69, 22)
 		label(trail, 300, 67, 15, MINT, bold)
-		if _previewing():
-			_draw_venue()
-		elif not cards.ids.is_empty():
-			cards.draw(
-				self,
-				rows[selected].id,
-				rows[selected].title,
-				rows[selected].value,
-				rows[selected].hint
-			)
 		label(heading, LEFT, 144, TourPanel.fit(self, heading, 720, 45, italic), PAPER, italic)
-	label(subtitle, LEFT + 2, 182, 18, SOFT)
-	if page in [&"players", &"international", &"partnerships"]:
-		_ratings()
+	if not layout:
+		label(subtitle, LEFT + 2, 182, 18, SOFT)
+	_draw_side()
+	if layout:
+		use_layout(layout.column)
+	_draw_column()
+	use_layout(Transform2D.IDENTITY)
+	_draw_footer()
+
+
+func _phone_heading(layout: PhoneLayout) -> void:
+	if page == &"home":
+		wordmark(LEFT, 60, 46)
+	else:
+		var width := WIDTH * layout.column.get_scale().x
+		label(heading, LEFT, 64, TourPanel.fit(self, heading, width, 48, italic), PAPER, italic)
+	label(subtitle, LEFT + 2, 102, 20, SOFT)
+
+
+func _draw_side() -> void:
+	if _previewing():
+		_draw_venue()
+	elif not cards.ids.is_empty():
+		var row := rows[selected]
+		cards.touch = touch
+		cards.draw(self, row.id, row.title, row.value, row.hint)
 	if page == &"training":
-		Preview.training(self, drill_focus, rows[drill_focus].hint)
-		label("DRILL SETUP    /    TAB", LEFT + 18, _top(5) - 10, 15, MINT, bold)
+		Preview.training(self, drill_focus, rows[drill_focus].hint, touch)
 	if page == &"locals":
 		Preview.local(self, mini(selected, 2))
-	if page == &"settings":
-		label("GAMEPLAY", LEFT + 18, _top(4) - 12, 15, MINT, bold)
 	if tour_panel:
 		tour_panel.draw(self, selected)
 	if page == &"four" and room:
 		room.draw(self)
+
+
+func _draw_column() -> void:
+	if page in [&"players", &"international", &"partnerships"]:
+		_ratings()
+	if page == &"training":
+		label(
+			"DRILL SETUP" if touch else "DRILL SETUP    /    TAB",
+			LEFT + 18,
+			_top(5) - 10,
+			15,
+			MINT,
+			bold
+		)
+	if page == &"settings":
+		label("GAMEPLAY", LEFT + 18, _top(4) - 12, 15, MINT, bold)
 	if page == &"pairing" and paired_count >= 0:
 		_pairing_cards()
 	var y := FIRST
@@ -464,7 +538,16 @@ func _draw() -> void:
 	if not tip.is_empty():
 		var bottom := _top(rows.size() - 1) + _spacing() + 30.0
 		label(tip, LEFT + 2, bottom, 16, MINT)
-	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_footer() -> void:
+	if phone:
+		if page == &"standings":
+			var y := size.y - PHONE_FOOTER
+			block(0, y, size.x, PHONE_FOOTER, PANEL)
+			center("‹   Previous rankings", size.x * 0.25, y + 56, 26, MINT, bold)
+			center("Next rankings   ›", size.x * 0.75, y + 56, 26, MINT, bold)
+		return
 	block(0, size.y - 57, size.x, 57, PANEL)
 	if touch and page == &"standings":
 		center("‹   Previous rankings", size.x * 0.25, size.y - 22, 18, MINT, bold)

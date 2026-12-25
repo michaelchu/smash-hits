@@ -14,6 +14,7 @@ const FLOOR_STEP := 1.0 / 30.0
 
 var seconds := INF
 var pickup_window := 0.0
+var kind: StringName
 var _config: Config
 var _flight: Flight
 var _path: Contacts
@@ -32,6 +33,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 	if game.serve_input == Game.ServeInput.AIMING and side == game.server_id:
 		return _landing(game.bird, game.lineup.players[side], game.serve_shot())
 	seconds = INF
+	kind = &""
 	if (
 		game.waiting
 		or game.receiver != Seats.team_of(side)
@@ -43,6 +45,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 		return Vector3.INF
 	var feet := _feet[Seats.team_of(side)]
 	feet.copy_motion(actual)
+	feet.intent = actual.intent
 	var target := game.lineup.target
 	var wait := target.jump_wait(actual, lead)
 	var action := actual.charge_shot
@@ -69,6 +72,7 @@ func predict(game: Game, side: int, lead := 0.0) -> Vector3:
 		game.lineup.auto_plan(side)
 	)
 	feet.quality = shot.quality
+	kind = shot.kind
 	return _landing(point, feet, shot)
 
 

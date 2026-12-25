@@ -296,7 +296,8 @@ func _paired_tick(dt: float) -> void:
 
 func _present(delta: float) -> void:
 	frame = _builder.capture(replay, training, link, competition, view.guide.enabled)
-	controls.show_charge(frame.charge if frame.charging else 0.0)
+	controls.show_charge(frame.charge if frame.charging else 0.0, frame.stroke)
+	controls.show_service(frame.can_serve)
 	_capture_tactics()
 	view.sync(frame, delta)
 	sound.sync(frame, delta)

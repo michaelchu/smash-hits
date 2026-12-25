@@ -134,7 +134,9 @@ func restore() -> Error:
 		elif eligible:
 			_advance(result == "W")
 		else:
+			_settle()
 			return ERR_FILE_CORRUPT
+	_settle()
 	return OK
 
 
@@ -241,6 +243,7 @@ func record_result(seed_value: int, winner: int, mark := "") -> Error:
 	if status == OK:
 		_marks = marks
 		_advance(won)
+		_settle()
 	return status
 
 
@@ -384,6 +387,13 @@ func _open_draw(skip := false) -> void:
 	_draw.append(field)
 
 
+## Refresh standings partway through an event. Completed events recount
+## themselves, so replaying a save avoids a full recount for every round.
+func _settle() -> void:
+	if circuit and not complete and _draw.size() > 1:
+		circuit.recount(_points, event_index)
+
+
 func _advance(won: bool) -> void:
 	var fixture := next_match()
 	var stage := _draw.size() - 1
@@ -404,6 +414,8 @@ func _advance(won: bool) -> void:
 func _finish_event(won: bool, rival: String, stage: int, absent := "") -> void:
 	while _draw.back().size() > 1:
 		_resolve_round(false)
+	if circuit:
+		circuit.recount(_points, event_index)
 	champions.append(_name(_draw.back()[0]))
 	finishes.append(
 		(
@@ -467,9 +479,7 @@ func _resolve_round(won: bool) -> void:
 			_points[winner] += (Model.POINTS if expanded else POINTS)[_draw.size() - 1]
 		survivors.append(winner)
 	if circuit:
-		circuit.finish_round(
-			_points, event_index, field, survivors, _rounds().size() - _draw.size()
-		)
+		circuit.finish_round(event_index, field, survivors, _rounds().size() - _draw.size())
 	_scores.append(scores)
 	_draw.append(survivors)
 

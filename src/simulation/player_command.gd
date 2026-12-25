@@ -14,7 +14,8 @@ const CHARGES := {
 
 var movement: Vector2
 var aim: float
-# Positive is deep from either end. INF retains keyboard steering from movement.
+# Touch only. Up (1) asks for a clear, down (-1) for a drop or short serve.
+# INF retains keyboard steering from movement.
 var swipe_depth := INF
 var action: StringName
 var sprint: bool

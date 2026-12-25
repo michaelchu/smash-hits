@@ -12,17 +12,36 @@
   let stopped = false;
 
   // Godot reads the backing size on each frame with canvasResizePolicy 0.
-  // Preserve the original pixel budget while matching the available rectangle.
+  // Match the screen's own pixels so text stays sharp, up to about 5 megapixels.
+  // Godot renders the 3D court at a lower scale within this canvas.
+  const PIXEL_LIMIT = 2880 * 1800;
+  const SIDE_LIMIT = 4096;
+  let resized = true;
+  let density = 0;
   function resizeCourt() {
+    // Browser zoom and moving between monitors can change only the density.
+    if (!resized && density === devicePixelRatio) return;
     const {width, height} = canvas.getBoundingClientRect();
     if (!width || !height) return;
-    const scale = Math.min(Math.sqrt(1280 * 800 / (width * height)), 2048 / Math.max(width, height));
+    resized = false;
+    density = devicePixelRatio;
+    const scale = Math.min(density, Math.sqrt(PIXEL_LIMIT / (width * height)),
+      SIDE_LIMIT / Math.max(width, height));
     const w = Math.round(width * scale);
     const h = Math.round(height * scale);
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
   }
-  new ResizeObserver(resizeCourt).observe(canvas);
+  new ResizeObserver(() => { resized = true; }).observe(canvas);
+
+  // Changing the backing size erases the canvas. Observers run after Godot
+  // draws, so resizing there would paint an empty frame. This loop starts
+  // before the engine's and keeps its place ahead of it, so Godot redraws at
+  // the new size within the same frame.
+  function beforeDraw() {
+    resizeCourt();
+    requestAnimationFrame(beforeDraw);
+  }
 
   function focusCourt() {
     if (controls.open) return;
@@ -91,7 +110,7 @@
         stop("Browser support needed", "Try a recent desktop browser with " + missing.join(", ") + " enabled.");
         return;
       }
-      resizeCourt();
+      beforeDraw();
       const engine = new Engine(window.SMASH_CONFIG);
       await engine.startGame({
         canvas,

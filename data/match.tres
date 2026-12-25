@@ -36,6 +36,7 @@ hit_window = 0.175
 charge_threshold = 0.09
 charge_duration = 0.45
 charge_window = 0.23
+touch_smash_hold = 0.2
 charge_pace = 0.08
 overhead_window = 0.15
 drop_window = 0.25

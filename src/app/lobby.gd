@@ -289,7 +289,14 @@ func _create_room(index: int) -> void:
 
 func _join_room(warning := "") -> void:
 	var field := Menu.Entry.new(
-		&"code", "Room code", code, "Type the six-character code and press Enter."
+		&"code",
+		"Room code",
+		code,
+		(
+			"Tap to enter the six-character code."
+			if menu.touch
+			else "Type the six-character code and press Enter."
+		)
 	)
 	field.warning = warning
 	field.editable = true

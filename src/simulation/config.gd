@@ -105,6 +105,8 @@ const INTERVAL := 1.0 / RATE
 @export var charge_threshold := 0.09
 @export var charge_duration := 0.45
 @export var charge_window := 0.23
+## Holding touch Hit this long asks for a smash. A shorter tap never does.
+@export var touch_smash_hold := 0.2
 @export_range(0.0, 0.15) var charge_pace := 0.08
 @export var swing_cooldown := 0.16
 @export var side_runoff := 0.35

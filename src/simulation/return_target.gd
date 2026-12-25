@@ -105,6 +105,8 @@ func jump_wait(feet: Feet, lead := 0.0) -> float:
 		or feet.recovery > 0.0
 	):
 		return INF
+	if feet.intent in [Feet.Intent.PLACE, Feet.Intent.CLEAR, Feet.Intent.DROP]:
+		return INF
 	var motion := feet.stats.motion
 	var action := feet.charge_shot if feet.charging else feet.swing
 	if action not in [&"", &"hit", &"smash"] or feet.energy < motion.jump_cost:

@@ -14,6 +14,8 @@ const SPEEDS := [1.0, 0.75, 0.5]
 const SPEED_LABELS := ["Full speed", "75%", "50%"]
 
 var actionable := false
+# Name the touch controls in hints. Judging never depends on it.
+var touch := false
 var drill: int
 var speed: float
 var target: Vector3
@@ -65,7 +67,11 @@ func _set_up(restart_set := false) -> void:
 		_court.prepare_dive(side)
 		target = _game.bird.slide(Vector3.UP)
 		radius = 0.0
-		_note = "Miss   •   Press direction and Space together on NOW"
+		_note = (
+			"Miss   •   Push MOVE and tap HIT together on NOW"
+			if touch
+			else "Miss   •   Press direction and Space together on NOW"
+		)
 		return
 	var depth := config.clear.x
 	if drill == Drill.DROP:
@@ -214,12 +220,14 @@ func hint() -> String:
 
 func _dive_hint() -> String:
 	if not _started:
-		return "Space to start   •   Stay centred until NOW"
+		return "%s to start   •   Stay centred until NOW" % ("Tap HIT" if touch else "Space")
 	if _game.receiver == Simulation.CPU:
 		return "Diving block" if _court.diving_hit else "Contact   •   Try a dive"
 	if _game.human_feet.diving:
 		return "Diving!"
 	var keys := "A + Space" if target.x < 0 else "D + Space"
+	if touch:
+		keys = "MOVE %s + HIT" % ("left" if target.x < 0 else "right")
 	var meter := timing_meter()
 	if meter.x < meter.y:
 		return "Get set   •   " + keys

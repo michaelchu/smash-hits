@@ -3,6 +3,7 @@ extends RefCounted
 ## A presentation-only snapshot. No connection or reconnect credentials reach the menu.
 const Canvas := preload("res://src/ui/canvas.gd")
 const Roster := preload("res://src/players/roster.gd")
+const PANEL := Rect2(604, 218, 610, 396)
 const COLORS := [Canvas.MINT, Canvas.GOLD, Color("81cdff"), Color("ff9185")]
 const PLAYERS := ["Player 1", "Player 2", "Player 3", "Player 4"]
 const TEAMS := ["Team A", "Team B"]
@@ -28,8 +29,8 @@ static func role(id: int, division: Roster.Pair) -> String:
 
 
 func draw(ui: Canvas) -> void:
-	var left := 604.0
-	ui.block(left, 218, 610, 396, Canvas.PANEL)
+	var left := PANEL.position.x
+	ui.draw_rect(PANEL, Canvas.PANEL)
 	ui.block(left, 218, 610, 4, Canvas.MINT)
 	ui.label(summary, left + 24, 260, 18, Canvas.PAPER, ui.bold)
 	for team in 2:

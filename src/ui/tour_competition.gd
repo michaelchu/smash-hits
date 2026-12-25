@@ -238,7 +238,7 @@ class MatchCard:
 		previous = c.last_result
 
 	func draw(canvas: Canvas, _selected_row := 0) -> void:
-		canvas.block(601, 198, 617, 517, Canvas.PANEL)
+		canvas.draw_rect(PANEL, Canvas.PANEL)
 		canvas.block(601, 198, 617, 4, Canvas.MINT)
 		canvas.label(heading, 628, 239, 16, Canvas.MINT, canvas.bold)
 		canvas.label(
@@ -251,11 +251,12 @@ class MatchCard:
 			var y := 385 + 76 * i
 			var id := players[i]
 			var player := Catalog.name_of(id)
+			var role := "YOU" if i == 0 else "OPPONENT"
 			canvas.label(
-				"YOU" if i == 0 else "OPPONENT",
+				role,
 				637,
 				y - 3,
-				15,
+				fit(canvas, role, 98, 15, canvas.bold),
 				Canvas.MINT if i == 0 else Canvas.SOFT,
 				canvas.bold
 			)
