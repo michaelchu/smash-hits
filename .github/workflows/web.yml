@@ -55,6 +55,7 @@ jobs:
           "$GODOT" --headless --import
           "$GODOT" --headless --script test.gd
           node --check web/loader.js
+          node tools/web/test_touch.js
           python3 tools/web/build.py
           node --check build/web/game.js
       - name: Test the relay with singles and doubles clients

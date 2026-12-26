@@ -158,7 +158,12 @@
   pad.oncontextmenu = event => event.preventDefault();
   pad.onpointerdown = event => {
     const target = event.target.closest(".thumb");
-    if (!target || target.dataset.pointer) return;
+    if (!target) return;
+    const previous = target.dataset.pointer;
+    // A second finger on Hit must not cancel a live charge. Otherwise the new
+    // thumb takes over, since the browser can lose the old one's release.
+    if (previous && target === hit && !event.isPrimary) return;
+    if (previous) release(Number(previous));
     event.preventDefault();
     canvas.focus({preventScroll: true});
     target.setPointerCapture(event.pointerId);
@@ -173,6 +178,20 @@
     if (stick.dataset.pointer === String(event.pointerId)) move(event);
   };
   pad.onlostpointercapture = pad.onpointerup = pad.onpointercancel = event => release(event.pointerId, event);
+  // Every touch event lists the fingers still down. Let go of a control whose
+  // finger has gone without a pointerup, so it cannot stay stuck at its edge.
+  function reconcile(event) {
+    const touched = [...event.touches].map(touch => touch.target.closest?.(".thumb"));
+    for (const target of [stick, hit]) {
+      const id = target.dataset.pointer;
+      if (!id || touched.includes(target)) continue;
+      // Let a normal pointerup arrive first, or it would count as a cancelled shot.
+      setTimeout(() => { if (target.dataset.pointer === id) release(Number(id)); });
+    }
+  }
+  for (const type of ["touchstart", "touchend", "touchcancel"]) {
+    document.addEventListener(type, reconcile, {capture: true, passive: true});
+  }
   matchMedia("(orientation: portrait)").addEventListener("change", reset);
   window.addEventListener("blur", reset);
   document.addEventListener("visibilitychange", reset);
